@@ -1,0 +1,42 @@
+{
+  "run_name": "qwen_lora_v2",
+  "router": "local_llm",
+  "model_dir": "G:\\AI\\models\\Qwen3-1.7B",
+  "adapter_dir": "training\\outputs\\qwen3_1.7b_lora_v2",
+  "total": 40,
+  "skill_correct": 39,
+  "skill_accuracy": 0.975,
+  "order_no_total": 3,
+  "order_no_correct": 3,
+  "order_no_accuracy": 1.0,
+  "parse_errors": 0,
+  "per_category_accuracy": {
+    "after_sales": 1.0,
+    "general": 1.0,
+    "handoff": 1.0,
+    "negation": 1.0,
+    "order": 1.0,
+    "order_followup": 1.0,
+    "overlap": 0.5,
+    "product": 1.0
+  },
+  "failures": [
+    {
+      "id": "x01",
+      "category": "overlap",
+      "input": "机器人把价格答错了，客户要投诉",
+      "last_order_no": null,
+      "expected_skill": "human-handoff",
+      "predicted_skill": "after-sales",
+      "skill_ok": false,
+      "expected_order_no": null,
+      "predicted_order_no": null,
+      "order_ok": null,
+      "need_clarify": false,
+      "source": "local_llm",
+      "note": "",
+      "raw": "{\"skill\":\"after-sales\",\"order_no\":null,\"need_clarify\":false}",
+      "error": ""
+    }
+  ]
+}

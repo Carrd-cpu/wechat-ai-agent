@@ -86,6 +86,7 @@ wechat-ai-agent/
 │  ├─ routing.py          规则路由器、意图识别、路由决策结构
 │  ├─ local_router.py     本地 Qwen3 JSON 路由器（可选依赖）
 │  ├─ auth.py             PBKDF2 密码、租户/用户、服务端会话
+│  ├─ dataset_checks.py   数据格式、重复、泄漏与跨切分相似度检查
 │  ├─ remote_llm.py       OpenAI 兼容 chat completions 客户端
 │  └─ service.py          CustomerServiceAgent 主流程（按租户隔离）
 ├─ config.json            模型、路由、Agent 人设、安全策略
@@ -93,7 +94,8 @@ wechat-ai-agent/
 ├─ data/                  客户、订单、知识库（只读演示夹具，含 tenant_id）
 ├─ scripts/manage_auth.py 租户/用户/密码管理 CLI
 ├─ tests/                 pytest 自动化测试
-├─ eval/                  40 条冻结路由用例 + 评测脚本 + 结果
+├─ eval/                  旧版 40 条评测集、v2 草案、Schema、标注规范入口与校验脚本
+├─ docs/annotation_guidelines.md  中文路由标注规范（标签规则、切分与质检）
 ├─ training/              合成训练数据生成 + QLoRA 训练 + 说明
 ├─ web/                   仿桌面微信前端
 └─ docs/                  静态介绍页
@@ -167,9 +169,9 @@ LLM_API_KEY=你的Key
 G:\AI\LiteAgent\.venv\Scripts\python.exe -m pytest -q
 ```
 
-当前有 29 个测试，覆盖路由基线、上下文追问、转人工暂停、持久化、限流、
+当前有 37 个测试，覆盖路由基线、上下文追问、转人工暂停、持久化、限流、
 跨客户工具调用防护、模型伪造客户 ID、密码哈希与校验、会话生命周期、登录/Cookie 会话、
-CSRF 校验、多租户数据隔离、admin/agent 角色权限和未知客户校验。
+CSRF 校验、多租户数据隔离、admin/agent 角色权限、未知客户校验，以及数据格式/重复/泄漏检查。
 
 路由评测：
 
@@ -184,10 +186,27 @@ G:\AI\LiteAgent\.venv\Scripts\python.exe eval\run_eval.py --router local_llm --m
 |---|---:|---:|---:|
 | `rules` 关键词基线 | 36/40 = 90.0% | 3/3 = 100% | 0 |
 | `local_llm` 原始 Qwen3-1.7B | 34/40 = 85.0% | 3/3 = 100% | 0 |
-| `qwen_lora_v1`（模板合成数据微调） | 40/40 = 100.0% | 3/3 = 100% | 0 |
+| `qwen_lora_v1`（旧版按行切分训练） | 40/40 = 100.0% | 3/3 = 100% | 0 |
+| `qwen_lora_v2`（修复泄漏后按模板组切分重训） | 39/40 = 97.5% | 3/3 = 100% | 0 |
 
-**重要限制**：训练数据由模板合成、测试集只有 40 条，微调后的 100% 只能证明训练与评测链路可复现，
-不能证明在真实业务分布上的泛化提升。详见 [eval/README.md](eval/README.md) 和 [training/README.md](training/README.md)。
+**重要限制**：训练数据由模板合成、旧测试集只有 40 条；修复训练/验证切分泄漏后重训的 v2 适配器为 97.5%，
+仍只能证明训练与评测链路可复现，不能证明在真实业务分布上的泛化提升。详见 [eval/README.md](eval/README.md) 和 [training/README.md](training/README.md)。
+
+### 数据标注规范与 v2 草案
+
+- 标注规范：[docs/annotation_guidelines.md](docs/annotation_guidelines.md)（标签优先级、否定语义、订单号、need_clarify、切分与质检流程）
+- v2 Schema：`eval/schema_v2.json`
+- v2 测试集草案：`eval/cases_v2_draft.jsonl`，50 条，**当前全部为 `review_status=pending`，尚未人工复核，也未冻结**
+- 泄漏检查脚本：`eval/validate_dataset.py`（可检查 train/dev/test 的格式、重复、跨切分高相似度、`template_group` 泄漏，并输出 SHA256）
+
+```powershell
+G:\AI\LiteAgent\.venv\Scripts\python.exe eval\validate_dataset.py `
+  --train training\data\routing_train.jsonl `
+  --dev training\data\routing_val.jsonl `
+  --test eval\cases_v2_draft.jsonl
+```
+
+校验结果：**0 errors**；当前仅提示 50 条草案待人工复核，以及同一输入在不同 `last_order_no` 上下文下重复出现在同一集合内。该检查还发现并修复了旧版训练/验证集按行随机切分导致的模板泄漏——现在按 `template_group` 分组切分为 290 条 train / 33 条 dev。
 
 ## 六、QLoRA 实验
 
@@ -195,15 +214,15 @@ G:\AI\LiteAgent\.venv\Scripts\python.exe eval\run_eval.py --router local_llm --m
 
 - 基础模型：`Qwen/Qwen3-1.7B`
 - 4-bit NF4 QLoRA，`r=16`，`alpha=32`，目标模块覆盖常见线性层
-- 293 条模板合成训练样本，2 epochs，74 优化步
-- 峰值显存约 3.14 GiB，耗时约 337 秒（RTX 4070 Laptop 8GB）
-- 适配器保存在 `training/outputs/qwen3_1.7b_lora_v1/`，未提交 Git
+- 290 条模板合成训练样本（按 `template_group` 分组切分；33 条验证），2 epochs，73 优化步
+- 峰值显存约 3.14 GiB，耗时约 310 秒（RTX 4070 Laptop 8GB）
+- 适配器保存在 `training/outputs/qwen3_1.7b_lora_v2/`，未提交 Git
 
 ```powershell
 G:\AI\LiteAgent\.venv\Scripts\python.exe training\train_qlora.py `
   --model-dir G:\AI\models\Qwen3-1.7B `
   --train-file training\data\routing_train.jsonl `
-  --output-dir training\outputs\qwen3_1.7b_lora_v1 `
+  --output-dir training\outputs\qwen3_1.7b_lora_v2 `
   --epochs 2 --max-length 512
 ```
 
@@ -212,28 +231,28 @@ G:\AI\LiteAgent\.venv\Scripts\python.exe training\train_qlora.py `
 **这个项目是什么**
 
 > 一个可运行的 AI 客服 Agent 演示：含 Skill 路由、工具调用、规则兜底、会话持久化、人工接管和前端工作台。
-> 我在此基础上完成了模块化重构、客户身份权限修复、21 个自动化测试、40 条冻结评测集，
-> 并跑通了 Qwen3-1.7B 的 QLoRA 技能路由微调与前后对比实验。
+> 我在此基础上完成了模块化重构、客户身份权限修复、多租户登录 MVP、37 个自动化测试、
+> 数据格式/泄漏检查、40 条旧评测集和 50 条待复核 v2 草案，并跑通了 Qwen3-1.7B 的 QLoRA 技能路由微调与前后对比实验。
 
 **为什么规则系统还不够**
 
 > 规则基线在 40 条测试集上达到 90%，但错误集中在“开票/负责人”等词表覆盖不到的表达、
 > “人工智能”误触发人工，以及“不要转人工”这类否定语义。原始 Qwen3-1.7B 零样本是 85%，
-> 两者错误模式不同；QLoRA 试点把测试集做到 100%，但我明确知道这来自模板合成数据，
-> 下一步需要更独立的数据集和多种子实验，不能把这当成泛化结论。
+> 两者错误模式不同；QLoRA 在旧测试集上从 85% 提升到 97.5%（早期版本曾到 100%，但后来发现训练/验证切分泄漏并修复），
+> 但我明确知道这仍来自模板合成数据和很小的测试集，下一步需要更独立的数据集和多种子实验，不能把这当成泛化结论。
 
 **安全与多租户**
 
 > 我给项目做了多租户 MVP：租户、用户、admin/agent 角色、PBKDF2 密码哈希、HttpOnly Cookie 会话和
 > 写请求 CSRF 校验。客户、订单、知识库、会话、工单都按 tenant_id 隔离；模型在工具参数里伪造的
-> customer_id 会被忽略，服务端始终使用登录上下文。29 个测试里有跨租户隔离和角色越权用例。
+> customer_id 会被忽略，服务端始终使用登录上下文。37 个测试里有跨租户隔离和角色越权用例。
 > 我也清楚它不是完整生产鉴权：还缺登录限流、审计、MFA、SSO 和找回密码。
 
 **边界与不足**
 
 > 知识库仍是关键词 + 二元组检索；没有向量检索；SQLite 只适合单机演示；
 > 认证是开发/演示级 MVP，不是生产身份系统；
-> 训练数据是模板合成的小规模试点，评测集只有 40 条；本地模型路由默认关闭，需要额外 GPU 环境。
+> 训练数据是模板合成的小规模试点，旧评测集只有 40 条，新版 50 条测试集仍是待人工复核的草案；本地模型路由默认关闭，需要额外 GPU 环境。
 
 ## 八、已知限制
 

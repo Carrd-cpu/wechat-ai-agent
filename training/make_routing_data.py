@@ -128,7 +128,14 @@ def build_rows() -> list[dict]:
     rows: list[dict] = []
     seen: set[tuple[str, str]] = set()
 
-    def add(category: str, text: str, skill: str | None, order_no: str | None = None, last_order_no: str = "") -> None:
+    def add(
+        category: str,
+        text: str,
+        skill: str | None,
+        order_no: str | None = None,
+        last_order_no: str = "",
+        template_group: str = "",
+    ) -> None:
         text = text.strip()
         key = (text, last_order_no)
         if key in seen:
@@ -137,39 +144,48 @@ def build_rows() -> list[dict]:
         rows.append({
             "id": f"tr_{len(rows) + 1:04d}",
             "category": category,
+            "template_group": template_group,
             "input": text,
             "last_order_no": last_order_no or None,
             "output": answer(skill, order_no),
         })
 
-    for template in ORDER_EXPLICIT:
+    for i, template in enumerate(ORDER_EXPLICIT, 1):
+        group = f"order_explicit_{i:02d}"
         for order in ORDERS:
             for prefix in PREFIXES:
-                add("order", prefix + template.format(order=order), "order-query", order)
-    for template in ORDER_GENERIC:
+                add("order", prefix + template.format(order=order), "order-query", order, template_group=group)
+    for i, template in enumerate(ORDER_GENERIC, 1):
+        group = f"order_generic_{i:02d}"
         for prefix in PREFIXES:
-            add("order", prefix + template, "order-query")
-    for template in ORDER_FOLLOWUP:
+            add("order", prefix + template, "order-query", template_group=group)
+    for i, template in enumerate(ORDER_FOLLOWUP, 1):
+        group = f"order_followup_{i:02d}"
         for context in ORDERS:
-            add("order_followup", template, "order-query", None, context)
-    for template in AFTER_SALES:
+            add("order_followup", template, "order-query", None, context, template_group=group)
+    for i, template in enumerate(AFTER_SALES, 1):
+        group = f"after_sales_{i:02d}"
         for prefix in PREFIXES:
-            add("after_sales", prefix + template, "after-sales")
-    for template in PRODUCT:
+            add("after_sales", prefix + template, "after-sales", template_group=group)
+    for i, template in enumerate(PRODUCT, 1):
+        group = f"product_{i:02d}"
         for prefix in PREFIXES:
-            add("product", prefix + template, "product-consult")
-    for template in HANDOFF:
+            add("product", prefix + template, "product-consult", template_group=group)
+    for i, template in enumerate(HANDOFF, 1):
+        group = f"handoff_{i:02d}"
         for prefix in PREFIXES:
-            add("handoff", prefix + template, "human-handoff")
-    for template, skill, kind in NEGATION:
+            add("handoff", prefix + template, "human-handoff", template_group=group)
+    for i, (template, skill, kind) in enumerate(NEGATION, 1):
+        group = f"negation_{i:02d}"
         if kind == "order":
             for order in ORDERS:
-                add("negation", template.format(order=order), skill, order)
+                add("negation", template.format(order=order), skill, order, template_group=group)
         else:
-            add("negation", template, skill)
-    for template in GENERAL:
+            add("negation", template, skill, template_group=group)
+    for i, template in enumerate(GENERAL, 1):
+        group = f"general_{i:02d}"
         for prefix in PREFIXES:
-            add("general", prefix + template, None)
+            add("general", prefix + template, None, template_group=group)
     return rows
 
 
@@ -180,12 +196,18 @@ def main() -> int:
     for row in rows:
         grouped[row["category"]].append(row)
     train, val = [], []
+    # Split by template_group so variants of one template never cross splits.
     for category in sorted(grouped):
-        items = grouped[category]
-        rng.shuffle(items)
-        n_val = max(1, len(items) // 10)
-        val.extend(items[:n_val])
-        train.extend(items[n_val:])
+        group_map: dict[str, list[dict]] = defaultdict(list)
+        for row in grouped[category]:
+            group_map[row["template_group"]].append(row)
+        groups = list(group_map.values())
+        rng.shuffle(groups)
+        n_val_groups = max(1, len(groups) // 10) if len(groups) > 1 else 0
+        for group_rows in groups[:n_val_groups]:
+            val.extend(group_rows)
+        for group_rows in groups[n_val_groups:]:
+            train.extend(group_rows)
     rng.shuffle(train)
     rng.shuffle(val)
     for i, row in enumerate(train, 1):

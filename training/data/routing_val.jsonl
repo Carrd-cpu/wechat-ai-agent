@@ -1,30 +1,33 @@
-{"id": "val_0001", "category": "order", "input": "麻烦看下订单 ZW20261123012 的进展", "last_order_no": null, "output": {"skill": "order-query", "order_no": "ZW20261123012", "need_clarify": false}}
-{"id": "val_0002", "category": "after_sales", "input": "功能出现故障", "last_order_no": null, "output": {"skill": "after-sales", "order_no": null, "need_clarify": false}}
-{"id": "val_0003", "category": "order", "input": "订单 ZW20261124003 现在进行到哪一步了", "last_order_no": null, "output": {"skill": "order-query", "order_no": "ZW20261124003", "need_clarify": false}}
-{"id": "val_0004", "category": "order", "input": "查一下 ZW20261201005 这笔单子的进度", "last_order_no": null, "output": {"skill": "order-query", "order_no": "ZW20261201005", "need_clarify": false}}
-{"id": "val_0005", "category": "handoff", "input": "我要举报", "last_order_no": null, "output": {"skill": "human-handoff", "order_no": null, "need_clarify": false}}
-{"id": "val_0006", "category": "general", "input": "麻烦问一下，推荐一部好看的电影", "last_order_no": null, "output": {"skill": null, "order_no": null, "need_clarify": false}}
-{"id": "val_0007", "category": "order", "input": "你好，帮我看看 ZW20261201005 发货了没有", "last_order_no": null, "output": {"skill": "order-query", "order_no": "ZW20261201005", "need_clarify": false}}
-{"id": "val_0008", "category": "after_sales", "input": "机器人回答的内容有误", "last_order_no": null, "output": {"skill": "after-sales", "order_no": null, "need_clarify": false}}
-{"id": "val_0009", "category": "order", "input": "帮我查一下订单 ZW20261124003 的最新状态", "last_order_no": null, "output": {"skill": "order-query", "order_no": "ZW20261124003", "need_clarify": false}}
-{"id": "val_0010", "category": "negation", "input": "我不需要人工，你们的数据安全怎么保证", "last_order_no": null, "output": {"skill": "product-consult", "order_no": null, "need_clarify": false}}
-{"id": "val_0011", "category": "product", "input": "能给个报价吗", "last_order_no": null, "output": {"skill": "product-consult", "order_no": null, "need_clarify": false}}
-{"id": "val_0012", "category": "order", "input": "麻烦问一下，查一下 ZW20261201005 这笔单子的进度", "last_order_no": null, "output": {"skill": "order-query", "order_no": "ZW20261201005", "need_clarify": false}}
-{"id": "val_0013", "category": "after_sales", "input": "麻烦问一下，使用过程中出现异常", "last_order_no": null, "output": {"skill": "after-sales", "order_no": null, "need_clarify": false}}
-{"id": "val_0014", "category": "general", "input": "你好，今天天气如何", "last_order_no": null, "output": {"skill": null, "order_no": null, "need_clarify": false}}
-{"id": "val_0015", "category": "order", "input": "麻烦问一下，单号 ZW20261201005 什么时候能交付", "last_order_no": null, "output": {"skill": "order-query", "order_no": "ZW20261201005", "need_clarify": false}}
-{"id": "val_0016", "category": "after_sales", "input": "你好，功能出现故障", "last_order_no": null, "output": {"skill": "after-sales", "order_no": null, "need_clarify": false}}
-{"id": "val_0017", "category": "order_followup", "input": "那还要多久能完成", "last_order_no": "ZW20261201005", "output": {"skill": "order-query", "order_no": null, "need_clarify": false}}
-{"id": "val_0018", "category": "order", "input": "帮我查一下订单 ZW20261122007 的最新状态", "last_order_no": null, "output": {"skill": "order-query", "order_no": "ZW20261122007", "need_clarify": false}}
-{"id": "val_0019", "category": "product", "input": "我们预算是多少比较合适", "last_order_no": null, "output": {"skill": "product-consult", "order_no": null, "need_clarify": false}}
-{"id": "val_0020", "category": "product", "input": "你好，你们有哪些成功案例", "last_order_no": null, "output": {"skill": "product-consult", "order_no": null, "need_clarify": false}}
-{"id": "val_0021", "category": "order", "input": "麻烦问一下，麻烦看下订单 ZW20261123012 的进展", "last_order_no": null, "output": {"skill": "order-query", "order_no": "ZW20261123012", "need_clarify": false}}
-{"id": "val_0022", "category": "order_followup", "input": "那还要多久能完成", "last_order_no": "ZW20261121001", "output": {"skill": "order-query", "order_no": null, "need_clarify": false}}
-{"id": "val_0023", "category": "order", "input": "你好，我们买的系统部署排期到哪一步了", "last_order_no": null, "output": {"skill": "order-query", "order_no": null, "need_clarify": false}}
-{"id": "val_0024", "category": "handoff", "input": "请帮我转接人工客服", "last_order_no": null, "output": {"skill": "human-handoff", "order_no": null, "need_clarify": false}}
-{"id": "val_0025", "category": "handoff", "input": "你好，我要举报", "last_order_no": null, "output": {"skill": "human-handoff", "order_no": null, "need_clarify": false}}
-{"id": "val_0026", "category": "order", "input": "麻烦问一下，我们买的客服系统部署进度怎么样了", "last_order_no": null, "output": {"skill": "order-query", "order_no": null, "need_clarify": false}}
-{"id": "val_0027", "category": "order", "input": "我们买的客服系统部署进度怎么样了", "last_order_no": null, "output": {"skill": "order-query", "order_no": null, "need_clarify": false}}
-{"id": "val_0028", "category": "order_followup", "input": "进度到哪一步了", "last_order_no": "ZW20261121001", "output": {"skill": "order-query", "order_no": null, "need_clarify": false}}
-{"id": "val_0029", "category": "general", "input": "早上好呀", "last_order_no": null, "output": {"skill": null, "order_no": null, "need_clarify": false}}
-{"id": "val_0030", "category": "product", "input": "麻烦问一下，你们这个产品怎么收费", "last_order_no": null, "output": {"skill": "product-consult", "order_no": null, "need_clarify": false}}
+{"id": "val_0001", "category": "order_followup", "template_group": "order_followup_02", "input": "现在的进度是多少", "last_order_no": "ZW20261121001", "output": {"skill": "order-query", "order_no": null, "need_clarify": false}}
+{"id": "val_0002", "category": "order", "template_group": "order_explicit_03", "input": "你好，单号 ZW20261122007 什么时候能交付", "last_order_no": null, "output": {"skill": "order-query", "order_no": "ZW20261122007", "need_clarify": false}}
+{"id": "val_0003", "category": "order", "template_group": "order_explicit_03", "input": "你好，单号 ZW20261124003 什么时候能交付", "last_order_no": null, "output": {"skill": "order-query", "order_no": "ZW20261124003", "need_clarify": false}}
+{"id": "val_0004", "category": "general", "template_group": "general_06", "input": "麻烦问一下，怎么学习 Java", "last_order_no": null, "output": {"skill": null, "order_no": null, "need_clarify": false}}
+{"id": "val_0005", "category": "order", "template_group": "order_explicit_03", "input": "麻烦问一下，单号 ZW20261201005 什么时候能交付", "last_order_no": null, "output": {"skill": "order-query", "order_no": "ZW20261201005", "need_clarify": false}}
+{"id": "val_0006", "category": "after_sales", "template_group": "after_sales_09", "input": "麻烦问一下，使用过程中出现异常", "last_order_no": null, "output": {"skill": "after-sales", "order_no": null, "need_clarify": false}}
+{"id": "val_0007", "category": "order", "template_group": "order_explicit_03", "input": "单号 ZW20261122007 什么时候能交付", "last_order_no": null, "output": {"skill": "order-query", "order_no": "ZW20261122007", "need_clarify": false}}
+{"id": "val_0008", "category": "order", "template_group": "order_explicit_03", "input": "你好，单号 ZW20261121001 什么时候能交付", "last_order_no": null, "output": {"skill": "order-query", "order_no": "ZW20261121001", "need_clarify": false}}
+{"id": "val_0009", "category": "order", "template_group": "order_explicit_03", "input": "麻烦问一下，单号 ZW20261121001 什么时候能交付", "last_order_no": null, "output": {"skill": "order-query", "order_no": "ZW20261121001", "need_clarify": false}}
+{"id": "val_0010", "category": "order", "template_group": "order_explicit_03", "input": "单号 ZW20261123012 什么时候能交付", "last_order_no": null, "output": {"skill": "order-query", "order_no": "ZW20261123012", "need_clarify": false}}
+{"id": "val_0011", "category": "after_sales", "template_group": "after_sales_09", "input": "你好，使用过程中出现异常", "last_order_no": null, "output": {"skill": "after-sales", "order_no": null, "need_clarify": false}}
+{"id": "val_0012", "category": "after_sales", "template_group": "after_sales_09", "input": "使用过程中出现异常", "last_order_no": null, "output": {"skill": "after-sales", "order_no": null, "need_clarify": false}}
+{"id": "val_0013", "category": "order", "template_group": "order_explicit_03", "input": "单号 ZW20261201005 什么时候能交付", "last_order_no": null, "output": {"skill": "order-query", "order_no": "ZW20261201005", "need_clarify": false}}
+{"id": "val_0014", "category": "handoff", "template_group": "handoff_09", "input": "你好，人工客服电话多少", "last_order_no": null, "output": {"skill": "human-handoff", "order_no": null, "need_clarify": false}}
+{"id": "val_0015", "category": "order", "template_group": "order_explicit_03", "input": "麻烦问一下，单号 ZW20261122007 什么时候能交付", "last_order_no": null, "output": {"skill": "order-query", "order_no": "ZW20261122007", "need_clarify": false}}
+{"id": "val_0016", "category": "order", "template_group": "order_explicit_03", "input": "麻烦问一下，单号 ZW20261124003 什么时候能交付", "last_order_no": null, "output": {"skill": "order-query", "order_no": "ZW20261124003", "need_clarify": false}}
+{"id": "val_0017", "category": "order", "template_group": "order_explicit_03", "input": "麻烦问一下，单号 ZW20261123012 什么时候能交付", "last_order_no": null, "output": {"skill": "order-query", "order_no": "ZW20261123012", "need_clarify": false}}
+{"id": "val_0018", "category": "order", "template_group": "order_explicit_03", "input": "单号 ZW20261121001 什么时候能交付", "last_order_no": null, "output": {"skill": "order-query", "order_no": "ZW20261121001", "need_clarify": false}}
+{"id": "val_0019", "category": "product", "template_group": "product_15", "input": "你好，介绍一下产品功能", "last_order_no": null, "output": {"skill": "product-consult", "order_no": null, "need_clarify": false}}
+{"id": "val_0020", "category": "product", "template_group": "product_15", "input": "麻烦问一下，介绍一下产品功能", "last_order_no": null, "output": {"skill": "product-consult", "order_no": null, "need_clarify": false}}
+{"id": "val_0021", "category": "negation", "template_group": "negation_03", "input": "别转人工，我想了解下怎么收费", "last_order_no": null, "output": {"skill": "product-consult", "order_no": null, "need_clarify": false}}
+{"id": "val_0022", "category": "order_followup", "template_group": "order_followup_02", "input": "现在的进度是多少", "last_order_no": "ZW20261123012", "output": {"skill": "order-query", "order_no": null, "need_clarify": false}}
+{"id": "val_0023", "category": "order_followup", "template_group": "order_followup_02", "input": "现在的进度是多少", "last_order_no": "ZW20261201005", "output": {"skill": "order-query", "order_no": null, "need_clarify": false}}
+{"id": "val_0024", "category": "order", "template_group": "order_explicit_03", "input": "你好，单号 ZW20261123012 什么时候能交付", "last_order_no": null, "output": {"skill": "order-query", "order_no": "ZW20261123012", "need_clarify": false}}
+{"id": "val_0025", "category": "order", "template_group": "order_explicit_03", "input": "你好，单号 ZW20261201005 什么时候能交付", "last_order_no": null, "output": {"skill": "order-query", "order_no": "ZW20261201005", "need_clarify": false}}
+{"id": "val_0026", "category": "order_followup", "template_group": "order_followup_02", "input": "现在的进度是多少", "last_order_no": "ZW20261122007", "output": {"skill": "order-query", "order_no": null, "need_clarify": false}}
+{"id": "val_0027", "category": "general", "template_group": "general_06", "input": "怎么学习 Java", "last_order_no": null, "output": {"skill": null, "order_no": null, "need_clarify": false}}
+{"id": "val_0028", "category": "handoff", "template_group": "handoff_09", "input": "麻烦问一下，人工客服电话多少", "last_order_no": null, "output": {"skill": "human-handoff", "order_no": null, "need_clarify": false}}
+{"id": "val_0029", "category": "general", "template_group": "general_06", "input": "你好，怎么学习 Java", "last_order_no": null, "output": {"skill": null, "order_no": null, "need_clarify": false}}
+{"id": "val_0030", "category": "order_followup", "template_group": "order_followup_02", "input": "现在的进度是多少", "last_order_no": "ZW20261124003", "output": {"skill": "order-query", "order_no": null, "need_clarify": false}}
+{"id": "val_0031", "category": "product", "template_group": "product_15", "input": "介绍一下产品功能", "last_order_no": null, "output": {"skill": "product-consult", "order_no": null, "need_clarify": false}}
+{"id": "val_0032", "category": "handoff", "template_group": "handoff_09", "input": "人工客服电话多少", "last_order_no": null, "output": {"skill": "human-handoff", "order_no": null, "need_clarify": false}}
+{"id": "val_0033", "category": "order", "template_group": "order_explicit_03", "input": "单号 ZW20261124003 什么时候能交付", "last_order_no": null, "output": {"skill": "order-query", "order_no": "ZW20261124003", "need_clarify": false}}

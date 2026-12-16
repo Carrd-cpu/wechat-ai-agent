@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "wechat-ai-agent routing case v2",
+  "type": "object",
+  "required": [
+    "id",
+    "category",
+    "template_group",
+    "input",
+    "expected_skill",
+    "expected_need_clarify",
+    "review_status"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{1,63}$"
+    },
+    "category": {
+      "type": "string",
+      "minLength": 1
+    },
+    "template_group": {
+      "type": "string",
+      "minLength": 1
+    },
+    "input": {
+      "type": "string",
+      "minLength": 1
+    },
+    "last_order_no": {
+      "type": ["string", "null"],
+      "pattern": "^[A-Za-z]{2}[0-9]{9,}$"
+    },
+    "expected_skill": {
+      "enum": ["order-query", "after-sales", "product-consult", "human-handoff", null]
+    },
+    "expected_order_no": {
+      "type": ["string", "null"],
+      "pattern": "^[A-Z]{2}[0-9]{9,}$"
+    },
+    "expected_need_clarify": {
+      "type": "boolean"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "source": {
+      "type": "string"
+    },
+    "author": {
+      "type": "string"
+    },
+    "review_status": {
+      "enum": ["pending", "reviewed", "adjudicated"]
+    }
+  },
+  "additionalProperties": false
+}
