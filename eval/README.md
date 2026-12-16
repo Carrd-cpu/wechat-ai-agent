@@ -3,8 +3,9 @@
 ## 文件
 
 - `cases.jsonl`：先前冻结的 40 条中文用例（v1），标注期望 `skill`、可选 `expected_order_no` 和 `last_order_no` 上下文
-- `cases_v2_draft.jsonl`：v2 测试集草案，50 条，**全部为 `review_status=pending`，待人工复核，未冻结、未用于训练或调参**
-- `schema_v2.json`：v2 用例 JSON Schema
+- `cases_v2_draft.jsonl`：v2 测试集草案，50 条，**全部为 `review_status=pending`，待人工复核，未冻结、未用于训练或调参**；在查看过其错误后，后续应作为 dev/开发集使用
+- `cases_v3_draft.jsonl`：全新 v3 测试集草案，80 条，**全部为 `review_status=pending`，尚未人工复核，未冻结、未用于训练或评估**
+- `schema_v2.json`：v2/v3 用例 JSON Schema
 - `validate_dataset.py`：数据格式、重复、跨切分相似度与 `template_group` 泄漏检查
 - `run_eval.py`：支持 `rules`、`local_llm`、`local_llm_fallback` 三种路由
 - `results/`：每组路由的逐条预测与汇总指标
@@ -55,6 +56,26 @@
 - 规则基线在否定、模糊表达、关键词陷阱上仍然较弱。
 
 重要说明：这 50 条草案尚未人工复核；并且我们已经看过这些错误，因此它们更适合作为后续开发的 **开发集/dev 集**，不能再当作最终未污染的 test 集。若要报告最终效果，需要人工复核后建立一个新的、冻结的独立测试集。草案结果文件：`eval/results/rules_v2_draft.*`、`qwen_base_v2_draft.*`、`qwen_lora_v2_draft.*`。
+
+## v3 测试集草案（待人工复核）
+
+为替代已作为 dev 使用的 v2 草案，新增了全新的 `eval/cases_v3_draft.jsonl`：
+
+- 共 80 条，全部 `review_status=pending`、`author=assistant`、`source=assistant_draft_v3`
+- 覆盖：订单查询/上下文追问 18 条、售后 15 条（其中 8 条 `need_clarify=true`）、产品咨询 15 条、人工接管 14 条、难例/否定/关键词陷阱 10 条、通用/范围外 8 条
+- 尚未人工复核，未冻结；**未用于训练，也未用于模型评估**
+- 校验命令（同时与训练集、验证集、v2 草案和旧 v1 测试集对比）：
+
+```powershell
+G:\AI\LiteAgent\.venv\Scripts\python.exe eval\validate_dataset.py `
+  --train training\data\routing_train.jsonl `
+  --dev training\data\routing_val.jsonl `
+  --test eval\cases_v3_draft.jsonl `
+  --extra eval\cases_v2_draft.jsonl `
+  --extra eval\cases.jsonl
+```
+
+检查结果：**0 errors**；80 条草案全部待人工复核。校验脚本现在也兼容旧的 v1 格式，并支持用 `--extra` 传入任意多份参考数据集做重复和泄漏检查。
 
 ## 数据校验与 v2 草案
 

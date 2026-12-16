@@ -121,6 +121,40 @@ def validate_v2_row(row: dict) -> list[str]:
     return errors
 
 
+def validate_v1_row(row: dict) -> list[str]:
+    """Compatibility validation for eval/cases.jsonl (pre-v2 test format)."""
+    errors: list[str] = []
+    if not isinstance(row, dict):
+        return ["row must be a JSON object"]
+    for field in ("id", "input", "expected_skill"):
+        if field not in row:
+            errors.append(f"missing required v1 field: {field}")
+    if not isinstance(row.get("input"), str) or not row["input"].strip():
+        errors.append("input must be a non-empty string")
+    if isinstance(row.get("id"), str) and not ID_RE.match(row["id"]):
+        errors.append("id must match ^[A-Za-z0-9][A-Za-z0-9_-]{1,63}$")
+    skill = row.get("expected_skill")
+    if skill not in ALLOWED_SKILLS:
+        errors.append(f"expected_skill must be one of {ALLOWED_SKILLS}, got {skill!r}")
+    last_order = row.get("last_order_no")
+    if last_order is not None and (not isinstance(last_order, str) or not ORDER_RE.fullmatch(last_order)):
+        errors.append("last_order_no must match [A-Za-z]{2}[0-9]{9,} or be null")
+    expected_order = row.get("expected_order_no")
+    input_text = row.get("input") if isinstance(row.get("input"), str) else ""
+    explicit_orders = _explicit_order_nos(input_text)
+    if expected_order is not None:
+        if not isinstance(expected_order, str) or not ORDER_UPPER_RE.match(expected_order):
+            errors.append("expected_order_no must be uppercase ^[A-Z]{2}[0-9]{9,}$ or null")
+        elif not explicit_orders or expected_order not in explicit_orders:
+            errors.append("expected_order_no does not match an explicit order number in input")
+    if isinstance(skill, str) and skill in ALLOWED_SKILLS:
+        if skill != "order-query" and expected_order is not None:
+            errors.append("expected_order_no must be null for non order-query skills")
+        if skill == "order-query" and expected_order is None and explicit_orders:
+            errors.append(f"input contains explicit order number {explicit_orders} but expected_order_no is null")
+    return errors
+
+
 def validate_legacy_row(row: dict) -> list[str]:
     errors: list[str] = []
     if not isinstance(row, dict):
@@ -172,6 +206,10 @@ def _read_records(split: str, path: Path, errors: list[str], warnings: list[str]
             errors.append(f"{split}:{line_no}: invalid JSON: {exc}")
             continue
         is_legacy = "output" in row and "expected_skill" not in row
+        is_v1 = (
+            "expected_skill" in row
+            and not ({"template_group", "expected_need_clarify", "review_status"} & set(row))
+        )
         if is_legacy:
             row_errors = validate_legacy_row(row)
             fmt = "legacy"
@@ -180,6 +218,14 @@ def _read_records(split: str, path: Path, errors: list[str], warnings: list[str]
             order_no = output.get("order_no")
             need_clarify = output.get("need_clarify")
             review_status = None
+            template_group = row.get("template_group")
+        elif is_v1:
+            row_errors = validate_v1_row(row)
+            fmt = "v1"
+            skill = row.get("expected_skill")
+            order_no = row.get("expected_order_no")
+            need_clarify = row.get("expected_need_clarify")
+            review_status = row.get("review_status")
             template_group = row.get("template_group")
         else:
             row_errors = validate_v2_row(row)

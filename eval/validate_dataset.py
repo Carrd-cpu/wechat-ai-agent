@@ -27,6 +27,12 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--test", required=True, help="Test JSONL (v2 format)")
     parser.add_argument("--train", default=None, help="Train JSONL (legacy or v2)")
     parser.add_argument("--dev", default=None, help="Dev JSONL (legacy or v2)")
+    parser.add_argument(
+        "--extra",
+        action="append",
+        default=[],
+        help="Additional JSONL to check for overlap/leakage (repeatable, e.g. old test or v2 draft)",
+    )
     parser.add_argument("--similarity-threshold", type=float, default=0.8)
     parser.add_argument("--json-out", default=None, help="Optional path to write the full report")
     return parser.parse_args()
@@ -39,6 +45,8 @@ def main() -> int:
         datasets["train"] = Path(args.train)
     if args.dev:
         datasets["dev"] = Path(args.dev)
+    for index, extra in enumerate(args.extra, 1):
+        datasets[f"extra{index}:{Path(extra).stem}"] = Path(extra)
     report = validate_datasets(datasets, similarity_threshold=args.similarity_threshold)
 
     print("Dataset summary:")

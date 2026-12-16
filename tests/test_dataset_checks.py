@@ -139,3 +139,32 @@ def test_repository_draft_dataset_passes_validation():
     assert report["ok"], report["errors"]
     assert report["stats"]["test"]["rows"] == 50
     assert report["stats"]["test"]["pending_review"] == 50
+
+
+def test_v1_format_is_compatible(tmp_path):
+    train = _write_jsonl(tmp_path / "v1.jsonl", [{
+        "id": "o01",
+        "category": "order",
+        "input": "查一下订单 ZW20261115001",
+        "expected_skill": "order-query",
+        "expected_order_no": "ZW20261115001",
+    }])
+    test = _write_jsonl(tmp_path / "test.jsonl", [_v2()])
+    report = validate_datasets({"train": train, "test": test})
+    assert report["ok"], report["errors"]
+    assert report["stats"]["train"]["format"] == ["v1"]
+
+
+def test_repository_v3_draft_is_clean_against_all_existing_sets():
+    datasets = {
+        "train": ROOT / "training" / "data" / "routing_train.jsonl",
+        "dev": ROOT / "training" / "data" / "routing_val.jsonl",
+        "test": ROOT / "eval" / "cases_v3_draft.jsonl",
+        "extra1:cases_v2_draft": ROOT / "eval" / "cases_v2_draft.jsonl",
+        "extra2:cases": ROOT / "eval" / "cases.jsonl",
+    }
+    report = validate_datasets(datasets)
+    assert report["ok"], report["errors"]
+    assert report["stats"]["test"]["rows"] == 80
+    assert report["stats"]["test"]["pending_review"] == 80
+    assert report["stats"]["extra2:cases"]["format"] == ["v1"]

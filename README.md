@@ -169,7 +169,7 @@ LLM_API_KEY=你的Key
 G:\AI\LiteAgent\.venv\Scripts\python.exe -m pytest -q
 ```
 
-当前有 37 个测试，覆盖路由基线、上下文追问、转人工暂停、持久化、限流、
+当前有 39 个测试，覆盖路由基线、上下文追问、转人工暂停、持久化、限流、
 跨客户工具调用防护、模型伪造客户 ID、密码哈希与校验、会话生命周期、登录/Cookie 会话、
 CSRF 校验、多租户数据隔离、admin/agent 角色权限、未知客户校验，以及数据格式/重复/泄漏检查。
 
@@ -196,7 +196,8 @@ G:\AI\LiteAgent\.venv\Scripts\python.exe eval\run_eval.py --router local_llm --m
 
 - 标注规范：[docs/annotation_guidelines.md](docs/annotation_guidelines.md)（标签优先级、否定语义、订单号、need_clarify、切分与质检流程）
 - v2 Schema：`eval/schema_v2.json`
-- v2 测试集草案：`eval/cases_v2_draft.jsonl`，50 条，**当前全部为 `review_status=pending`，尚未人工复核，也未冻结**
+- v2 测试集草案：`eval/cases_v2_draft.jsonl`，50 条，**当前全部为 `review_status=pending`，尚未人工复核，也未冻结**；已用于初步错误分析，后续应作为 dev/开发集
+- v3 测试集草案：`eval/cases_v3_draft.jsonl`，80 条，**当前全部为 `review_status=pending`，尚未人工复核，未冻结、未用于训练或评估**
 - 泄漏检查脚本：`eval/validate_dataset.py`（可检查 train/dev/test 的格式、重复、跨切分高相似度、`template_group` 泄漏，并输出 SHA256）
 
 ```powershell
@@ -206,7 +207,7 @@ G:\AI\LiteAgent\.venv\Scripts\python.exe eval\validate_dataset.py `
   --test eval\cases_v2_draft.jsonl
 ```
 
-校验结果：**0 errors**；当前仅提示 50 条草案待人工复核，以及同一输入在不同 `last_order_no` 上下文下重复出现在同一集合内。该检查还发现并修复了旧版训练/验证集按行随机切分导致的模板泄漏——现在按 `template_group` 分组切分为 290 条 train / 33 条 dev。
+校验结果：**0 errors**；当前仅提示 50 条 v2 草案和 80 条 v3 草案待人工复核，以及同一输入在不同 `last_order_no` 上下文下重复出现在同一集合内。该检查还发现并修复了旧版训练/验证集按行随机切分导致的模板泄漏——现在按 `template_group` 分组切分为 290 条 train / 33 条 dev。校验脚本也兼容旧 v1 格式，并支持 `--extra` 追加参考数据集（例如 v2 草案、旧 v1 测试集）。
 
 在 50 条 v2 草案上的初步评测（草案尚未人工复核，结果仅作开发参考）：
 
@@ -241,7 +242,7 @@ G:\AI\LiteAgent\.venv\Scripts\python.exe training\train_qlora.py `
 **这个项目是什么**
 
 > 一个可运行的 AI 客服 Agent 演示：含 Skill 路由、工具调用、规则兜底、会话持久化、人工接管和前端工作台。
-> 我在此基础上完成了模块化重构、客户身份权限修复、多租户登录 MVP、37 个自动化测试、
+> 我在此基础上完成了模块化重构、客户身份权限修复、多租户登录 MVP、39 个自动化测试、
 > 数据格式/泄漏检查、40 条旧评测集和 50 条待复核 v2 草案，并跑通了 Qwen3-1.7B 的 QLoRA 技能路由微调与前后对比实验。
 
 **为什么规则系统还不够**
@@ -255,7 +256,7 @@ G:\AI\LiteAgent\.venv\Scripts\python.exe training\train_qlora.py `
 
 > 我给项目做了多租户 MVP：租户、用户、admin/agent 角色、PBKDF2 密码哈希、HttpOnly Cookie 会话和
 > 写请求 CSRF 校验。客户、订单、知识库、会话、工单都按 tenant_id 隔离；模型在工具参数里伪造的
-> customer_id 会被忽略，服务端始终使用登录上下文。37 个测试里有跨租户隔离和角色越权用例。
+> customer_id 会被忽略，服务端始终使用登录上下文。39 个测试里有跨租户隔离和角色越权用例。
 > 我也清楚它不是完整生产鉴权：还缺登录限流、审计、MFA、SSO 和找回密码。
 
 **边界与不足**
