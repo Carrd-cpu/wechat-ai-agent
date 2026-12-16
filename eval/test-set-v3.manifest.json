@@ -1,0 +1,29 @@
+{
+  "name": "test-set-v3",
+  "version": "v3",
+  "file": "eval/test-set-v3.jsonl",
+  "rows": 95,
+  "sha256": "1785e7994b3c27446caf78003b428bec86a0317c6a6037c6ab68c8cccc78bd4a",
+  "frozen_at": "2026-12-16T10:33:57+08:00",
+  "review_status": "reviewed",
+  "reviewed_by": "user",
+  "label_distribution": {
+    "after-sales": 20,
+    "human-handoff": 16,
+    "null": 12,
+    "order-query": 20,
+    "product-consult": 27
+  },
+  "category_distribution": {
+    "after_sales": 16,
+    "general": 4,
+    "handoff": 14,
+    "hard_negative": 10,
+    "order": 14,
+    "order_followup": 5,
+    "product": 17,
+    "weird_robustness": 15
+  },
+  "need_clarify_true": 8,
+  "notes": "Frozen after user confirmation; do not modify after final evaluation."
+}

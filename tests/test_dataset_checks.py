@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 
@@ -166,5 +167,16 @@ def test_repository_test_set_v3_is_clean_against_all_existing_sets():
     report = validate_datasets(datasets)
     assert report["ok"], report["errors"]
     assert report["stats"]["test"]["rows"] == 95
-    assert report["stats"]["test"]["pending_review"] == 95
+    assert report["stats"]["test"]["pending_review"] == 0
     assert report["stats"]["extra2:test-set-v1"]["format"] == ["v1"]
+
+
+def test_frozen_v3_manifest_matches_test_set():
+    test_path = ROOT / "eval" / "test-set-v3.jsonl"
+    manifest_path = ROOT / "eval" / "test-set-v3.manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    rows = [json.loads(line) for line in test_path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    assert manifest["rows"] == len(rows) == 95
+    assert manifest["review_status"] == "reviewed"
+    assert manifest["sha256"] == hashlib.sha256(test_path.read_bytes()).hexdigest()
+    assert all(row["review_status"] == "reviewed" for row in rows)
