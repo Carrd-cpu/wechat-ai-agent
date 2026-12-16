@@ -6,12 +6,21 @@
 - 纯 Python 标准库 + 原生 HTML/CSS/JS，**运行时零第三方依赖**，不用联网也能跑演示
 - 有 API Key 时走 OpenAI 兼容 function calling，没有则自动降级为离线规则引擎
 - 右侧「Agent 运行轨迹」面板展示每一步执行过程
-- 支持关键词规则路由（基线）和本地 Qwen3-1.7B JSON 路由；后者需要额外的训练环境
+- 支持关键词规则路由（基线）和本地 Qwen3-1.7B-base JSON 路由；后者需要额外的训练环境
 - 有自动化测试、冻结评测集与一条可复现的 QLoRA 技能路由训练链路
 - 多租户登录 MVP：租户、用户、`admin`/`agent` 角色、HttpOnly Cookie 会话、CSRF 校验与租户级数据隔离
 
 > 说明：本仓库原先主要是一个演示工程；当前分支完成了模块拆分、SQLite 状态持久化、
 > 客户身份权限修复、自动化测试、路由评测基线，以及模板合成数据上的 QLoRA 试点实验。
+
+## 命名约定
+
+为避免“模型版本”和“数据集版本”混淆，统一使用以下名称：
+
+- 基础模型：`Qwen3-1.7B-base`（路径 `G:\AI\models\Qwen3-1.7B-base`，未修改的原始模型）
+- 训练适配器：`LoRA-adapter-vN`（如 `training/outputs/LoRA-adapter-v3/`）
+- 测试集：`test-set-vN.jsonl`（如 `eval/test-set-v3.jsonl`）
+- 开发集：`dev-set-vN.jsonl`（如 `eval/dev-set-v2.jsonl`）
 
 ## 一、怎么启动
 
@@ -144,7 +153,7 @@ wechat-ai-agent/
 ```json
 "router": {
   "type": "local_llm",
-  "model_dir": "G:/AI/models/Qwen3-1.7B"
+  "model_dir": "G:/AI/models/Qwen3-1.7B-base"
 }
 ```
 
@@ -177,7 +186,7 @@ CSRF 校验、多租户数据隔离、admin/agent 角色权限、未知客户校
 
 ```powershell
 G:\AI\LiteAgent\.venv\Scripts\python.exe eval\run_eval.py --router rules
-G:\AI\LiteAgent\.venv\Scripts\python.exe eval\run_eval.py --router local_llm --model-dir G:\AI\models\Qwen3-1.7B
+G:\AI\LiteAgent\.venv\Scripts\python.exe eval\run_eval.py --router local_llm --model-dir G:\AI\models\Qwen3-1.7B-base
 ```
 
 当前 40 条冻结用例结果：
@@ -185,7 +194,7 @@ G:\AI\LiteAgent\.venv\Scripts\python.exe eval\run_eval.py --router local_llm --m
 | 路由 | Skill accuracy | Order-no accuracy | Parse errors |
 |---|---:|---:|---:|
 | `rules` 关键词基线 | 36/40 = 90.0% | 3/3 = 100% | 0 |
-| `local_llm` 原始 Qwen3-1.7B | 34/40 = 85.0% | 3/3 = 100% | 0 |
+| `local_llm` 原始 Qwen3-1.7B-base | 34/40 = 85.0% | 3/3 = 100% | 0 |
 | `qwen_lora_v1`（旧版按行切分训练） | 40/40 = 100.0% | 3/3 = 100% | 0 |
 | `qwen_lora_v2`（修复泄漏后按模板组切分重训） | 39/40 = 97.5% | 3/3 = 100% | 0 |
 | `qwen_lora_v3`（补齐 clarify/handoff 数据后重训） | 39/40 = 97.5% | 3/3 = 100% | 0 |
@@ -198,15 +207,15 @@ G:\AI\LiteAgent\.venv\Scripts\python.exe eval\run_eval.py --router local_llm --m
 
 - 标注规范：[docs/annotation_guidelines.md](docs/annotation_guidelines.md)（标签优先级、否定语义、订单号、need_clarify、切分与质检流程）
 - v2 Schema：`eval/schema_v2.json`
-- v2 测试集草案：`eval/cases_v2_draft.jsonl`，50 条，**当前全部为 `review_status=pending`，尚未人工复核，也未冻结**；已用于初步错误分析，后续应作为 dev/开发集
-- v3 测试集草案：`eval/cases_v3_draft.jsonl`，80 条，**当前全部为 `review_status=pending`，尚未人工复核，未冻结、未用于训练或评估**；其中 `null` 类只保留客服对话边界（问候、道谢、暂缓联系、收尾），不放与业务无关的通用知识问题
+- v2 测试集草案：`eval/dev-set-v2.jsonl`，50 条，**当前全部为 `review_status=pending`，尚未人工复核，也未冻结**；已用于初步错误分析，后续应作为 dev/开发集
+- v3 测试集草案：`eval/test-set-v3.jsonl`，80 条，**当前全部为 `review_status=pending`，尚未人工复核，未冻结、未用于训练或评估**；其中 `null` 类只保留客服对话边界（问候、道谢、暂缓联系、收尾），不放与业务无关的通用知识问题
 - 泄漏检查脚本：`eval/validate_dataset.py`（可检查 train/dev/test 的格式、重复、跨切分高相似度、`template_group` 泄漏，并输出 SHA256）
 
 ```powershell
 G:\AI\LiteAgent\.venv\Scripts\python.exe eval\validate_dataset.py `
   --train training\data\routing_train.jsonl `
   --dev training\data\routing_val.jsonl `
-  --test eval\cases_v2_draft.jsonl
+  --test eval\dev-set-v2.jsonl
 ```
 
 校验结果：**0 errors**；当前仅提示 50 条 v2 草案和 80 条 v3 草案待人工复核，以及同一输入在不同 `last_order_no` 上下文下重复出现在同一集合内。该检查还发现并修复了旧版训练/验证集按行随机切分导致的模板泄漏——现在按 `template_group` 分组切分为 366 条 train / 44 条 dev。校验脚本也兼容旧 v1 格式，并支持 `--extra` 追加参考数据集（例如 v2 草案、旧 v1 测试集）。
@@ -216,7 +225,7 @@ G:\AI\LiteAgent\.venv\Scripts\python.exe eval\validate_dataset.py `
 | 路由 | Skill accuracy | Need-clarify accuracy |
 |---|---:|---:|
 | 规则基线 | 32/50 = 64.0% | 48/50 = 96.0% |
-| 原始 Qwen3-1.7B | 36/50 = 72.0% | 47/50 = 94.0% |
+| 原始 Qwen3-1.7B-base | 36/50 = 72.0% | 47/50 = 94.0% |
 | QLoRA v2 | 46/50 = 92.0% | 48/50 = 96.0% |
 | QLoRA v3（补充 clarify/handoff 数据后） | 47/50 = 94.0% | 50/50 = 100.0% |
 | QLoRA v4（补充口语化客服数据后） | 48/50 = 96.0% | 49/50 = 98.0% |
@@ -227,18 +236,18 @@ LoRA v2 在换到措辞更独立的新草案后从 97.5% 降到 92.0%；针对 `
 
 完整说明见 [training/README.md](training/README.md)。摘要：
 
-- 基础模型：`Qwen/Qwen3-1.7B`
+- 基础模型：`Qwen/Qwen3-1.7B-base`
 - 4-bit NF4 QLoRA，`r=16`，`alpha=32`，目标模块覆盖常见线性层
 - 537 条模板合成训练样本（按 `template_group` 分组切分；53 条验证；其中 `need_clarify=true` 为 train 39 / val 0），2 epochs，135 优化步
 - 峰值显存约 3.14 GiB，耗时约 766 秒（RTX 4070 Laptop 8GB）
-- 适配器保存在 `training/outputs/qwen3_1.7b_lora_v4/`，未提交 Git
+- 适配器保存在 `training/outputs/LoRA-adapter-v4/`，未提交 Git
 - 训练数据新增：售后工单缺详情（clarify=true）、法务/退款/解约/投诉升级、产品可靠性/能力咨询、否定转人工变体，以及 v4 的口语化/短句/错别字风格客服表达
 
 ```powershell
 G:\AI\LiteAgent\.venv\Scripts\python.exe training\train_qlora.py `
-  --model-dir G:\AI\models\Qwen3-1.7B `
+  --model-dir G:\AI\models\Qwen3-1.7B-base `
   --train-file training\data\routing_train.jsonl `
-  --output-dir training\outputs\qwen3_1.7b_lora_v4 `
+  --output-dir training\outputs\LoRA-adapter-v4 `
   --epochs 2 --max-length 512
 ```
 
@@ -248,12 +257,12 @@ G:\AI\LiteAgent\.venv\Scripts\python.exe training\train_qlora.py `
 
 > 一个可运行的 AI 客服 Agent 演示：含 Skill 路由、工具调用、规则兜底、会话持久化、人工接管和前端工作台。
 > 我在此基础上完成了模块化重构、客户身份权限修复、多租户登录 MVP、39 个自动化测试、
-> 数据格式/泄漏检查、40 条旧评测集和 50 条待复核 v2 草案，并跑通了 Qwen3-1.7B 的 QLoRA 技能路由微调与前后对比实验。
+> 数据格式/泄漏检查、40 条旧评测集和 50 条待复核 v2 草案，并跑通了 Qwen3-1.7B-base 的 QLoRA 技能路由微调与前后对比实验。
 
 **为什么规则系统还不够**
 
 > 规则基线在 40 条测试集上达到 90%，但错误集中在“开票/负责人”等词表覆盖不到的表达、
-> “人工智能”误触发人工，以及“不要转人工”这类否定语义。原始 Qwen3-1.7B 零样本是 85%，
+> “人工智能”误触发人工，以及“不要转人工”这类否定语义。原始 Qwen3-1.7B-base 零样本是 85%，
 > 两者错误模式不同；QLoRA 在旧测试集上从 85% 提升到 97.5%（早期版本曾到 100%，但后来发现训练/验证切分泄漏并修复），
 > 在作为 dev 的 v2 草案上从 92% 提升到 94%，补齐了 need_clarify 和法务/退款/解约的人工接管样本；
 > 口语化扩充的 v4 在 dev 上到 96%，但在旧测试集回落到 95%；我明确知道这仍来自模板合成数据和小数据集，下一步需要人工冻结独立测试集和多种子实验，不能把这当成泛化结论。

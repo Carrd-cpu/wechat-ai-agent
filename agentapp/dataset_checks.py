@@ -122,7 +122,7 @@ def validate_v2_row(row: dict) -> list[str]:
 
 
 def validate_v1_row(row: dict) -> list[str]:
-    """Compatibility validation for eval/cases.jsonl (pre-v2 test format)."""
+    """Compatibility validation for eval/test-set-v1.jsonl (pre-v2 test format)."""
     errors: list[str] = []
     if not isinstance(row, dict):
         return ["row must be a JSON object"]

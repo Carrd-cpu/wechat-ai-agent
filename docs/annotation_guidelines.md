@@ -1,7 +1,7 @@
 # 中文客服技能路由标注规范（v2 草案）
 
 本规范用于构建 `wechat-ai-agent` 的技能路由评测与训练数据。  
-当前第一批 v2 数据位于 `eval/cases_v2_draft.jsonl`，共 50 条，由 AI 助手起草，**尚未经过人工复核，不能直接当作冻结测试集或用于宣称模型效果**。
+当前第一批 v2 数据位于 `eval/dev-set-v2.jsonl`，共 50 条，由 AI 助手起草，**尚未经过人工复核，不能直接当作冻结测试集或用于宣称模型效果**。
 
 ## 1. 任务定义
 
@@ -101,7 +101,7 @@
 G:\AI\LiteAgent\.venv\Scripts\python.exe eval\validate_dataset.py `
   --train training\data\routing_train.jsonl `
   --dev training\data\routing_val.jsonl `
-  --test eval\cases_v2_draft.jsonl
+  --test eval\dev-set-v2.jsonl
 ```
 
 脚本会报告：schema/标签问题、跨集合完全重复、跨集合高相似度、`template_group` 跨集合泄漏，以及各文件的 SHA256。
@@ -117,7 +117,7 @@ G:\AI\LiteAgent\.venv\Scripts\python.exe eval\validate_dataset.py `
 
 ## 6. 当前 v2 草案状态
 
-- 文件：`eval/cases_v2_draft.jsonl`
+- 文件：`eval/dev-set-v2.jsonl`
 - 数量：50 条
 - 状态：`review_status = "pending"`（待人工复核）
 - 作者：AI 助手起草

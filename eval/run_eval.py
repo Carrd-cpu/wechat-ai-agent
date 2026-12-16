@@ -1,8 +1,8 @@
-"""Evaluate skill routing against eval/cases.jsonl.
+"""Evaluate skill routing against eval/test-set-v1.jsonl.
 
 Examples:
     python eval/run_eval.py --router rules
-    python eval/run_eval.py --router local_llm --model-dir G:/AI/models/Qwen3-1.7B
+    python eval/run_eval.py --router local_llm --model-dir G:/AI/models/Qwen3-1.7B-base
     python eval/run_eval.py --router local_llm_fallback
 
 Outputs go to eval/results/<router>.summary.json and .predictions.jsonl.
@@ -28,8 +28,8 @@ from agentapp.storage import load_json  # noqa: E402
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Evaluate skill routing on labeled cases")
     parser.add_argument("--router", choices=["rules", "local_llm", "local_llm_fallback"], default="rules")
-    parser.add_argument("--cases", default=str(ROOT / "eval" / "cases.jsonl"))
-    parser.add_argument("--model-dir", default="G:/AI/models/Qwen3-1.7B")
+    parser.add_argument("--cases", default=str(ROOT / "eval" / "test-set-v1.jsonl"))
+    parser.add_argument("--model-dir", default="G:/AI/models/Qwen3-1.7B-base")
     parser.add_argument("--adapter-dir", default=None, help="Optional LoRA adapter directory")
     parser.add_argument("--run-name", default=None, help="Output file prefix (defaults to --router)")
     parser.add_argument("--results-dir", default=str(ROOT / "eval" / "results"))

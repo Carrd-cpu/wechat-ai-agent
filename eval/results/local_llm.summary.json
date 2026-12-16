@@ -1,6 +1,6 @@
 {
   "router": "local_llm",
-  "model_dir": "G:\\AI\\models\\Qwen3-1.7B",
+  "model_dir": "G:\\AI\\models\\Qwen3-1.7B-base",
   "total": 40,
   "skill_correct": 34,
   "skill_accuracy": 0.85,

@@ -71,7 +71,7 @@ class CustomerServiceAgent:
         if kind == "local_llm":
             from .local_router import LocalModelRouter
 
-            model_dir = cfg.get("model_dir") or os.environ.get("MODEL_DIR") or r"G:/AI/models/Qwen3-1.7B"
+            model_dir = cfg.get("model_dir") or os.environ.get("MODEL_DIR") or r"G:/AI/models/Qwen3-1.7B-base"
             return LocalModelRouter(
                 model_dir=model_dir,
                 fallback_router=RuleRouter(self.skills, handoff_keywords=handoff_keywords),

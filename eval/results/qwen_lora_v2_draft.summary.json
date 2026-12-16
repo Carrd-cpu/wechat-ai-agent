@@ -1,8 +1,8 @@
 {
   "run_name": "qwen_lora_v2_draft",
   "router": "local_llm",
-  "model_dir": "G:\\AI\\models\\Qwen3-1.7B",
-  "adapter_dir": "training\\outputs\\qwen3_1.7b_lora_v2",
+  "model_dir": "G:\\AI\\models\\Qwen3-1.7B-base",
+  "adapter_dir": "training\\outputs\\LoRA-adapter-v2",
   "total": 50,
   "skill_correct": 46,
   "skill_accuracy": 0.92,

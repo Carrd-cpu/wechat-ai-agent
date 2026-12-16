@@ -1,8 +1,8 @@
-"""Generate a small synthetic skill-routing SFT dataset for the Qwen3-1.7B experiment.
+"""Generate a small synthetic skill-routing SFT dataset for the Qwen3-1.7B-base experiment.
 
 IMPORTANT: this is template-generated synthetic data for a pipeline smoke test and
 for bootstrapping a LoRA experiment. It is NOT a substitute for a real labeled
-dataset, and it is kept separate from `eval/cases.jsonl` so the frozen evaluation
+dataset, and it is kept separate from `eval/test-set-v1.jsonl` so the frozen evaluation
 set is not used for training.
 
 Usage:

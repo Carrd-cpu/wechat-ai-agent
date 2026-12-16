@@ -133,7 +133,7 @@ def test_repository_draft_dataset_passes_validation():
     datasets = {
         "train": ROOT / "training" / "data" / "routing_train.jsonl",
         "dev": ROOT / "training" / "data" / "routing_val.jsonl",
-        "test": ROOT / "eval" / "cases_v2_draft.jsonl",
+        "test": ROOT / "eval" / "dev-set-v2.jsonl",
     }
     report = validate_datasets(datasets)
     assert report["ok"], report["errors"]
@@ -155,16 +155,16 @@ def test_v1_format_is_compatible(tmp_path):
     assert report["stats"]["train"]["format"] == ["v1"]
 
 
-def test_repository_v3_draft_is_clean_against_all_existing_sets():
+def test_repository_test_set_v3_is_clean_against_all_existing_sets():
     datasets = {
         "train": ROOT / "training" / "data" / "routing_train.jsonl",
         "dev": ROOT / "training" / "data" / "routing_val.jsonl",
-        "test": ROOT / "eval" / "cases_v3_draft.jsonl",
-        "extra1:cases_v2_draft": ROOT / "eval" / "cases_v2_draft.jsonl",
-        "extra2:cases": ROOT / "eval" / "cases.jsonl",
+        "test": ROOT / "eval" / "test-set-v3.jsonl",
+        "extra1:dev-set-v2": ROOT / "eval" / "dev-set-v2.jsonl",
+        "extra2:test-set-v1": ROOT / "eval" / "test-set-v1.jsonl",
     }
     report = validate_datasets(datasets)
     assert report["ok"], report["errors"]
     assert report["stats"]["test"]["rows"] == 80
     assert report["stats"]["test"]["pending_review"] == 80
-    assert report["stats"]["extra2:cases"]["format"] == ["v1"]
+    assert report["stats"]["extra2:test-set-v1"]["format"] == ["v1"]

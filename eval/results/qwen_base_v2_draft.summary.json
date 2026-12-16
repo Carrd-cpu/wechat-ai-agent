@@ -1,7 +1,7 @@
 {
   "run_name": "qwen_base_v2_draft",
   "router": "local_llm",
-  "model_dir": "G:\\AI\\models\\Qwen3-1.7B",
+  "model_dir": "G:\\AI\\models\\Qwen3-1.7B-base",
   "adapter_dir": null,
   "total": 50,
   "skill_correct": 36,

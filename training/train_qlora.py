@@ -1,13 +1,13 @@
-"""QLoRA fine-tune Qwen3-1.7B for JSON skill routing.
+"""QLoRA fine-tune Qwen3-1.7B-base for JSON skill routing.
 
 Designed for a single 8 GB NVIDIA GPU on Windows using the environment at
 G:/AI/LiteAgent/.venv (torch 2.11.0+cu128, transformers, peft, bitsandbytes).
 
 Example:
     G:/AI/LiteAgent/.venv/Scripts/python.exe training/train_qlora.py \
-        --model-dir G:/AI/models/Qwen3-1.7B \
+        --model-dir G:/AI/models/Qwen3-1.7B-base \
         --train-file training/data/routing_train.jsonl \
-        --output-dir training/outputs/qwen3_1.7b_lora_v1 \
+        --output-dir training/outputs/LoRA-adapter-v5 \
         --epochs 1 --max-length 512
 
 The LoRA adapter is saved to the output directory; the base model is not modified.
@@ -31,9 +31,9 @@ from agentapp.local_router import build_routing_prompt  # noqa: E402
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="QLoRA fine-tuning for skill routing JSON")
-    parser.add_argument("--model-dir", default="G:/AI/models/Qwen3-1.7B")
+    parser.add_argument("--model-dir", default="G:/AI/models/Qwen3-1.7B-base")
     parser.add_argument("--train-file", default=str(ROOT / "training" / "data" / "routing_train.jsonl"))
-    parser.add_argument("--output-dir", default=str(ROOT / "training" / "outputs" / "qwen3_1.7b_lora_v1"))
+    parser.add_argument("--output-dir", required=True, help="Output directory for the LoRA adapter (for example training/outputs/LoRA-adapter-v5)")
     parser.add_argument("--max-length", type=int, default=512)
     parser.add_argument("--epochs", type=int, default=1)
     parser.add_argument("--max-examples", type=int, default=0, help="0 = all examples")

@@ -2,9 +2,9 @@
 
 ## 文件
 
-- `cases.jsonl`：先前冻结的 40 条中文用例（v1），标注期望 `skill`、可选 `expected_order_no` 和 `last_order_no` 上下文
-- `cases_v2_draft.jsonl`：v2 测试集草案，50 条，**全部为 `review_status=pending`，待人工复核，未冻结、未用于训练或调参**；在查看过其错误后，后续应作为 dev/开发集使用
-- `cases_v3_draft.jsonl`：全新 v3 测试集草案，80 条，**全部为 `review_status=pending`，尚未人工复核，未冻结、未用于训练或评估**
+- `test-set-v1.jsonl`：先前冻结的 40 条中文用例（v1），标注期望 `skill`、可选 `expected_order_no` 和 `last_order_no` 上下文
+- `dev-set-v2.jsonl`：v2 测试集草案，50 条，**全部为 `review_status=pending`，待人工复核，未冻结、未用于训练或调参**；在查看过其错误后，后续应作为 dev/开发集使用
+- `test-set-v3.jsonl`：全新 v3 测试集草案，80 条，**全部为 `review_status=pending`，尚未人工复核，未冻结、未用于训练或评估**
 - `schema_v2.json`：v2/v3 用例 JSON Schema
 - `validate_dataset.py`：数据格式、重复、跨切分相似度与 `template_group` 泄漏检查
 - `run_eval.py`：支持 `rules`、`local_llm`、`local_llm_fallback` 三种路由
@@ -25,7 +25,7 @@
 | 路由 | Skill accuracy | Order-no accuracy | Parse errors |
 |---|---:|---:|---:|
 | `rules`（关键词基线） | 36/40 = **90.0%** | 3/3 = 100% | 0 |
-| `local_llm`（原始 Qwen3-1.7B，0-shot） | 34/40 = **85.0%** | 3/3 = 100% | 0 |
+| `local_llm`（原始 Qwen3-1.7B-base，0-shot） | 34/40 = **85.0%** | 3/3 = 100% | 0 |
 | `qwen_lora_v1`（旧版按行切分训练） | 40/40 = **100.0%** | 3/3 = 100% | 0 |
 | `qwen_lora_v2`（修复泄漏、按模板组切分重训） | 39/40 = **97.5%** | 3/3 = 100% | 0 |
 | `qwen_lora_v3`（补充 clarify/handoff 数据后重训） | 39/40 = **97.5%** | 3/3 = 100% | 0 |
@@ -41,12 +41,12 @@
 
 ## v2 草案初步评测（待人工复核，仅作开发参考）
 
-使用 `eval/cases_v2_draft.jsonl`（50 条，`review_status=pending`）做的初步评测：
+使用 `eval/dev-set-v2.jsonl`（50 条，`review_status=pending`）做的初步评测：
 
 | 路由 | Skill accuracy | Order-no accuracy | Need-clarify accuracy | Parse errors |
 |---|---:|---:|---:|---:|
 | `rules` | 32/50 = 64.0% | 5/5 = 100% | 48/50 = 96.0% | 0 |
-| `local_llm` 原始 Qwen3-1.7B | 36/50 = 72.0% | 5/5 = 100% | 47/50 = 94.0% | 0 |
+| `local_llm` 原始 Qwen3-1.7B-base | 36/50 = 72.0% | 5/5 = 100% | 47/50 = 94.0% | 0 |
 | `qwen_lora_v2` | 46/50 = 92.0% | 5/5 = 100% | 48/50 = 96.0% | 0 |
 | `qwen_lora_v3`（补充 clarify/handoff 数据后重训） | 47/50 = 94.0% | 5/5 = 100% | 50/50 = 100.0% | 0 |
 | `qwen_lora_v4`（补充口语化客服数据后） | 48/50 = 96.0% | 5/5 = 100% | 49/50 = 98.0% | 0 |
@@ -64,7 +64,7 @@
 
 ## v3 测试集草案（待人工复核）
 
-为替代已作为 dev 使用的 v2 草案，新增了全新的 `eval/cases_v3_draft.jsonl`：
+为替代已作为 dev 使用的 v2 草案，新增了全新的 `eval/test-set-v3.jsonl`：
 
 - 共 80 条，全部 `review_status=pending`、`author=assistant`、`source=assistant_draft_v3`
 - 覆盖：订单查询/上下文追问 19 条、售后 16 条（其中 8 条 `need_clarify=true`）、产品咨询 17 条、人工接管 14 条、难例/否定/关键词陷阱 10 条、客服边界类 4 条
@@ -76,9 +76,9 @@
 G:\AI\LiteAgent\.venv\Scripts\python.exe eval\validate_dataset.py `
   --train training\data\routing_train.jsonl `
   --dev training\data\routing_val.jsonl `
-  --test eval\cases_v3_draft.jsonl `
-  --extra eval\cases_v2_draft.jsonl `
-  --extra eval\cases.jsonl
+  --test eval\test-set-v3.jsonl `
+  --extra eval\dev-set-v2.jsonl `
+  --extra eval\test-set-v1.jsonl
 ```
 
 检查结果：**0 errors**；80 条草案全部待人工复核。校验脚本现在也兼容旧的 v1 格式，并支持用 `--extra` 传入任意多份参考数据集做重复和泄漏检查。
@@ -91,7 +91,7 @@ G:\AI\LiteAgent\.venv\Scripts\python.exe eval\validate_dataset.py `
 G:\AI\LiteAgent\.venv\Scripts\python.exe eval\validate_dataset.py `
   --train training\data\routing_train.jsonl `
   --dev training\data\routing_val.jsonl `
-  --test eval\cases_v2_draft.jsonl
+  --test eval\dev-set-v2.jsonl
 ```
 
 检查结果：**0 errors**。警告包括：
@@ -108,8 +108,8 @@ G:\AI\LiteAgent\.venv\Scripts\python.exe eval\run_eval.py --router rules
 
 # 原始本地模型
 $env:HF_HUB_OFFLINE='1'
-G:\AI\LiteAgent\.venv\Scripts\python.exe eval\run_eval.py --router local_llm --model-dir G:\AI\models\Qwen3-1.7B
+G:\AI\LiteAgent\.venv\Scripts\python.exe eval\run_eval.py --router local_llm --model-dir G:\AI\models\Qwen3-1.7B-base
 
 # 微调适配器（v4，补充口语化客服数据后重训）
-G:\AI\LiteAgent\.venv\Scripts\python.exe eval\run_eval.py --router local_llm --model-dir G:\AI\models\Qwen3-1.7B --adapter-dir training\outputs\qwen3_1.7b_lora_v4 --run-name qwen_lora_v4
+G:\AI\LiteAgent\.venv\Scripts\python.exe eval\run_eval.py --router local_llm --model-dir G:\AI\models\Qwen3-1.7B-base --adapter-dir training\outputs\LoRA-adapter-v4 --run-name qwen_lora_v4
 ```

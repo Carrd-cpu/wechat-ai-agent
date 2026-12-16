@@ -49,7 +49,7 @@ def build_routing_prompt(text: str, context: dict | None = None, skills=None) ->
 
 
 class LocalModelRouter:
-    """Run local Qwen3-1.7B in 4-bit mode and parse a JSON routing decision."""
+    """Run local Qwen3-1.7B-base in 4-bit mode and parse a JSON routing decision."""
 
     name = "local_llm"
 

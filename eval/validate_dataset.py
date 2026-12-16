@@ -4,7 +4,7 @@ Example:
     python eval/validate_dataset.py \
       --train training/data/routing_train.jsonl \
       --dev training/data/routing_val.jsonl \
-      --test eval/cases_v2_draft.jsonl
+      --test eval/dev-set-v2.jsonl
 Exit code is non-zero when errors are found.
 """
 

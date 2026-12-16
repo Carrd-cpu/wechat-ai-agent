@@ -2,7 +2,7 @@
   "mode": "auto",
   "router": {
     "type": "rules",
-    "model_dir": "G:/AI/models/Qwen3-1.7B"
+    "model_dir": "G:/AI/models/Qwen3-1.7B-base"
   },
   "llm": {
     "base_url": "https://api.deepseek.com/v1",
