@@ -30,18 +30,34 @@ def _load_dotenv(env_file: Path) -> None:
 
 
 class CustomerServiceAgent:
-    def __init__(self, config_path: Path | None = None, data_dir: Path | None = None, store=None, router=None):
+    def __init__(
+        self,
+        config_path: Path | None = None,
+        data_dir: Path | None = None,
+        store=None,
+        router=None,
+        tenant_id: str = "t1",
+    ):
         _load_dotenv(BASE_DIR / ".env")
+        self.tenant_id = tenant_id
         self.data_dir = Path(data_dir) if data_dir else DEFAULT_DATA_DIR
         self.config = load_json(Path(config_path) if config_path else DEFAULT_CONFIG_PATH, {})
         self.kb = KnowledgeBase.load(self.data_dir / "knowledge.json")
-        self.customers = {c["id"]: c for c in load_json(self.data_dir / "customers.json", [])}
-        self.orders = load_json(self.data_dir / "orders.json", [])
+        self.customers = {
+            c["id"]: c
+            for c in load_json(self.data_dir / "customers.json", [])
+            if c.get("tenant_id", "t1") == tenant_id
+        }
+        self.orders = [
+            o
+            for o in load_json(self.data_dir / "orders.json", [])
+            if o.get("tenant_id", "t1") == tenant_id
+        ]
         self.skills = SkillRegistry.load(DEFAULT_SKILLS_DIR)
         self.tools = ToolBox(self)
         self.store = store or SqliteStore(self.data_dir / "state.db")
-        self.sessions = self.store.load_sessions()
-        self.tickets = self.store.load_tickets()
+        self.sessions = self.store.load_sessions(self.tenant_id)
+        self.tickets = self.store.load_tickets(self.tenant_id)
         self._rate: dict[str, deque] = {}
         self._seq = 0
         self.router = router or self._build_router()
@@ -75,6 +91,7 @@ class CustomerServiceAgent:
             "llm_enabled": use_llm,
             "model": self.config["llm"]["model"] if use_llm else "rule-engine",
             "router": getattr(self.router, "name", "rules"),
+            "tenant_id": self.tenant_id,
             "agent_name": self.config["agent"]["name"],
             "company": self.config["agent"]["company"],
             "skills": [s.to_dict() for s in self.skills.skills],
@@ -94,7 +111,7 @@ class CustomerServiceAgent:
         return self.sessions[customer_id]
 
     def persist_session(self, customer_id: str) -> None:
-        self.store.save_session(self.session(customer_id))
+        self.store.save_session(self.tenant_id, self.session(customer_id))
 
     def _next_id(self) -> str:
         self._seq += 1
@@ -116,13 +133,13 @@ class CustomerServiceAgent:
 
     def reset(self, customer_id: str) -> dict:
         self.sessions.pop(customer_id, None)
-        self.store.delete_session(customer_id)
+        self.store.delete_session(self.tenant_id, customer_id)
         self._rate.pop(customer_id, None)
         return self.state(customer_id)
 
     def add_ticket(self, ticket: dict) -> None:
         self.tickets.append(ticket)
-        self.store.add_ticket(ticket)
+        self.store.add_ticket(self.tenant_id, ticket)
 
     def state(self, customer_id: str) -> dict:
         customer = self.customers.get(customer_id, {"id": customer_id, "name": "客户"})

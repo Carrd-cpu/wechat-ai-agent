@@ -41,7 +41,7 @@ class ToolBox:
 
     # --- 知识库检索 ---------------------------------------------------------
     def search_knowledge(self, query: str = "") -> dict:
-        hits = self.agent.kb.search(query or "")
+        hits = self.agent.kb.search(query or "", tenant_id=self.agent.tenant_id)
         if not hits:
             return {"found": False, "results": []}
         return {

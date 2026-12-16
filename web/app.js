@@ -26,6 +26,14 @@
     skillName: $("skillName"),
     skillBody: $("skillBody"),
     skillClose: $("skillClose"),
+    loginOverlay: $("loginOverlay"),
+    loginForm: $("loginForm"),
+    loginTenant: $("loginTenant"),
+    loginUsername: $("loginUsername"),
+    loginPassword: $("loginPassword"),
+    loginError: $("loginError"),
+    userBadge: $("userBadge"),
+    btnLogout: $("btnLogout"),
   };
 
   const QUICK_CHIPS = [
@@ -49,17 +57,41 @@
   let activeTrace = null;
   const skillDetails = {};
 
-  // ---------------- 网络 ----------------
-  // 可选的工作台访问令牌：打开页面时带 ?token=xxx；服务端未设置 WORKSPACE_TOKEN 时无需令牌。
-  const WORKSPACE_TOKEN = new URLSearchParams(window.location.search).get("token") || "";
-  function withAuthHeaders(extra = {}) {
-    return WORKSPACE_TOKEN ? { ...extra, "X-Workspace-Token": WORKSPACE_TOKEN } : extra;
+  // ---------------- 网络与鉴权 ----------------
+  // 登录后使用 HttpOnly Cookie 会话；写请求额外携带 CSRF 令牌。
+  let csrfToken = "";
+  let currentUser = null;
+
+  function showLogin(message = "") {
+    if (!els.loginOverlay) return;
+    els.loginOverlay.classList.add("open");
+    els.loginError.textContent = message;
+    if (els.loginUsername) els.loginUsername.focus();
+  }
+
+  function hideLogin() {
+    if (els.loginOverlay) els.loginOverlay.classList.remove("open");
+  }
+
+  function renderUserBadge() {
+    if (!els.userBadge) return;
+    els.userBadge.textContent = currentUser
+      ? `${currentUser.username} · ${currentUser.tenant_id} · ${currentUser.role}`
+      : "—";
+  }
+
+  async function apiFetch(path, options = {}) {
+    const opts = { ...options, headers: { ...(options.headers || {}) }, credentials: "same-origin" };
+    const method = (opts.method || "GET").toUpperCase();
+    if (csrfToken && method !== "GET") opts.headers["X-CSRF-Token"] = csrfToken;
+    const res = await fetch(path, opts);
+    if (res.status === 401) showLogin("登录已过期，请重新登录");
+    return res;
   }
 
   async function getState(customerId = currentId) {
-    const res = await fetch(`/api/state?customer_id=${encodeURIComponent(customerId)}`, {
-      headers: withAuthHeaders(),
-    });
+    const res = await apiFetch(`/api/state?customer_id=${encodeURIComponent(customerId)}`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return res.json();
   }
 
@@ -67,9 +99,9 @@
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 30000);
     try {
-      const res = await fetch(path, {
+      const res = await apiFetch(path, {
         method: "POST",
-        headers: withAuthHeaders({ "Content-Type": "application/json" }),
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
         signal: controller.signal,
       });
@@ -84,13 +116,59 @@
 
   async function loadSkills() {
     try {
-      const res = await fetch("/api/skills", { headers: withAuthHeaders() });
+      const res = await apiFetch("/api/skills");
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       (data.skills || []).forEach((skill) => {
         skillDetails[skill.name] = skill;
       });
     } catch (err) {
       console.warn("技能详情加载失败", err);
+    }
+  }
+
+  async function handleLogin(event) {
+    event.preventDefault();
+    if (!els.loginError) return;
+    els.loginError.textContent = "";
+    const payload = {
+      tenant: els.loginTenant.value.trim(),
+      username: els.loginUsername.value.trim(),
+      password: els.loginPassword.value,
+    };
+    try {
+      const res = await fetch("/api/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        els.loginError.textContent = data.error || `登录失败（HTTP ${res.status}）`;
+        return;
+      }
+      csrfToken = data.csrf_token || "";
+      currentUser = data.user || null;
+      els.loginPassword.value = "";
+      hideLogin();
+      renderUserBadge();
+      await enterApp();
+    } catch (err) {
+      els.loginError.textContent = err.message || "无法连接后端服务";
+    }
+  }
+
+  async function logout() {
+    try {
+      await fetch("/api/logout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken },
+        credentials: "same-origin",
+        body: "{}",
+      });
+    } finally {
+      window.location.reload();
     }
   }
 
@@ -624,6 +702,8 @@
   }
 
   function bindEvents() {
+    if (els.loginForm) els.loginForm.addEventListener("submit", handleLogin);
+    if (els.btnLogout) els.btnLogout.addEventListener("click", logout);
     els.send.addEventListener("click", sendMessage);
     els.input.addEventListener("keydown", (event) => {
       if (event.key === "Enter" && !event.shiftKey) {
@@ -646,9 +726,7 @@
     });
   }
 
-  async function init() {
-    buildChips();
-    bindEvents();
+  async function enterApp() {
     await loadSkills();
     const state = await getState();
     const messages = state.session.messages || [];
@@ -659,5 +737,25 @@
     els.input.focus();
   }
 
-  init();
+  async function boot() {
+    buildChips();
+    bindEvents();
+    try {
+      const res = await fetch("/api/me", { credentials: "same-origin" });
+      if (!res.ok) {
+        showLogin();
+        return;
+      }
+      const data = await res.json();
+      csrfToken = data.csrf_token || "";
+      currentUser = data.user || null;
+      renderUserBadge();
+      hideLogin();
+      await enterApp();
+    } catch (err) {
+      showLogin("无法连接后端服务，请稍后重试");
+    }
+  }
+
+  boot();
 })();

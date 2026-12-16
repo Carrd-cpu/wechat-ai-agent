@@ -1,8 +1,8 @@
-"""JSON helpers and the SQLite state store.
+"""JSON helpers and the SQLite state store (tenant-scoped).
 
 Demo fixtures (customers / orders / knowledge) stay in JSON files so the project
 remains dependency-free. Mutable state (sessions and tickets) is stored in
-SQLite so concurrent requests and restarts do not corrupt a single JSON blob.
+SQLite, keyed by (tenant_id, ...) so tenants cannot read each other's state.
 """
 
 from __future__ import annotations
@@ -12,6 +12,8 @@ import os
 import sqlite3
 import time
 from pathlib import Path
+
+DEFAULT_TENANT_ID = "t1"
 
 
 def load_json(path: Path, default):
@@ -42,6 +44,7 @@ class SqliteStore:
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self._init_schema()
         self._migrate_legacy_json()
+        self._migrate_legacy_tables()
 
     def _connect(self) -> sqlite3.Connection:
         conn = sqlite3.connect(self.db_path, timeout=10)
@@ -52,19 +55,23 @@ class SqliteStore:
         with self._connect() as conn:
             conn.execute(
                 """
-                CREATE TABLE IF NOT EXISTS sessions (
-                    customer_id TEXT PRIMARY KEY,
+                CREATE TABLE IF NOT EXISTS app_sessions (
+                    tenant_id TEXT NOT NULL,
+                    customer_id TEXT NOT NULL,
                     payload TEXT NOT NULL,
-                    updated_at TEXT NOT NULL
+                    updated_at TEXT NOT NULL,
+                    PRIMARY KEY (tenant_id, customer_id)
                 )
                 """
             )
             conn.execute(
                 """
-                CREATE TABLE IF NOT EXISTS tickets (
-                    ticket_no TEXT PRIMARY KEY,
+                CREATE TABLE IF NOT EXISTS app_tickets (
+                    tenant_id TEXT NOT NULL,
+                    ticket_no TEXT NOT NULL,
                     payload TEXT NOT NULL,
-                    created_at TEXT NOT NULL
+                    created_at TEXT NOT NULL,
+                    PRIMARY KEY (tenant_id, ticket_no)
                 )
                 """
             )
@@ -74,35 +81,70 @@ class SqliteStore:
         sessions_file = self.db_path.parent / "sessions.json"
         tickets_file = self.db_path.parent / "tickets.json"
         with self._connect() as conn:
-            session_count = conn.execute("SELECT COUNT(*) FROM sessions").fetchone()[0]
+            session_count = conn.execute("SELECT COUNT(*) FROM app_sessions").fetchone()[0]
             if session_count == 0 and sessions_file.is_file():
                 legacy = load_json(sessions_file, {})
                 if isinstance(legacy, dict):
                     for customer_id, session in legacy.items():
                         if isinstance(session, dict):
                             conn.execute(
-                                "INSERT OR REPLACE INTO sessions(customer_id, payload, updated_at) VALUES (?, ?, ?)",
-                                (customer_id, json.dumps(session, ensure_ascii=False), now_str()),
+                                "INSERT OR REPLACE INTO app_sessions(tenant_id, customer_id, payload, updated_at) VALUES (?, ?, ?, ?)",
+                                (DEFAULT_TENANT_ID, customer_id, json.dumps(session, ensure_ascii=False), now_str()),
                             )
-            ticket_count = conn.execute("SELECT COUNT(*) FROM tickets").fetchone()[0]
+            ticket_count = conn.execute("SELECT COUNT(*) FROM app_tickets").fetchone()[0]
             if ticket_count == 0 and tickets_file.is_file():
                 legacy = load_json(tickets_file, [])
                 if isinstance(legacy, list):
                     for ticket in legacy:
                         if isinstance(ticket, dict) and ticket.get("ticket_no"):
                             conn.execute(
-                                "INSERT OR REPLACE INTO tickets(ticket_no, payload, created_at) VALUES (?, ?, ?)",
+                                "INSERT OR REPLACE INTO app_tickets(tenant_id, ticket_no, payload, created_at) VALUES (?, ?, ?, ?)",
                                 (
+                                    DEFAULT_TENANT_ID,
                                     ticket["ticket_no"],
                                     json.dumps(ticket, ensure_ascii=False),
                                     ticket.get("created", now_str()),
                                 ),
                             )
 
-    # ---------------- sessions ---------------- #
-    def load_sessions(self) -> dict[str, dict]:
+    def _migrate_legacy_tables(self) -> None:
+        """Import state from the pre-multi-tenant `sessions` / `tickets` tables."""
         with self._connect() as conn:
-            rows = conn.execute("SELECT customer_id, payload FROM sessions").fetchall()
+            tables = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+            if "sessions" in tables and conn.execute("SELECT COUNT(*) FROM app_sessions").fetchone()[0] == 0:
+                rows = conn.execute("SELECT customer_id, payload FROM sessions").fetchall()
+                for row in rows:
+                    try:
+                        payload = json.loads(row["payload"])
+                    except json.JSONDecodeError:
+                        continue
+                    conn.execute(
+                        "INSERT OR REPLACE INTO app_sessions(tenant_id, customer_id, payload, updated_at) VALUES (?, ?, ?, ?)",
+                        (DEFAULT_TENANT_ID, row["customer_id"], json.dumps(payload, ensure_ascii=False), now_str()),
+                    )
+            if "tickets" in tables and conn.execute("SELECT COUNT(*) FROM app_tickets").fetchone()[0] == 0:
+                rows = conn.execute("SELECT ticket_no, payload FROM tickets").fetchall()
+                for row in rows:
+                    try:
+                        payload = json.loads(row["payload"])
+                    except json.JSONDecodeError:
+                        continue
+                    conn.execute(
+                        "INSERT OR REPLACE INTO app_tickets(tenant_id, ticket_no, payload, created_at) VALUES (?, ?, ?, ?)",
+                        (
+                            DEFAULT_TENANT_ID,
+                            row["ticket_no"],
+                            json.dumps(payload, ensure_ascii=False),
+                            payload.get("created", now_str()),
+                        ),
+                    )
+
+    # ---------------- sessions ---------------- #
+    def load_sessions(self, tenant_id: str = DEFAULT_TENANT_ID) -> dict[str, dict]:
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT customer_id, payload FROM app_sessions WHERE tenant_id = ?", (tenant_id,)
+            ).fetchall()
         sessions: dict[str, dict] = {}
         for row in rows:
             try:
@@ -111,22 +153,26 @@ class SqliteStore:
                 continue
         return sessions
 
-    def save_session(self, session: dict) -> None:
+    def save_session(self, tenant_id: str, session: dict) -> None:
         customer_id = session["customer_id"]
         with self._connect() as conn:
             conn.execute(
-                "INSERT OR REPLACE INTO sessions(customer_id, payload, updated_at) VALUES (?, ?, ?)",
-                (customer_id, json.dumps(session, ensure_ascii=False), now_str()),
+                "INSERT OR REPLACE INTO app_sessions(tenant_id, customer_id, payload, updated_at) VALUES (?, ?, ?, ?)",
+                (tenant_id, customer_id, json.dumps(session, ensure_ascii=False), now_str()),
             )
 
-    def delete_session(self, customer_id: str) -> None:
+    def delete_session(self, tenant_id: str, customer_id: str) -> None:
         with self._connect() as conn:
-            conn.execute("DELETE FROM sessions WHERE customer_id = ?", (customer_id,))
+            conn.execute(
+                "DELETE FROM app_sessions WHERE tenant_id = ? AND customer_id = ?", (tenant_id, customer_id)
+            )
 
     # ---------------- tickets ---------------- #
-    def load_tickets(self) -> list[dict]:
+    def load_tickets(self, tenant_id: str = DEFAULT_TENANT_ID) -> list[dict]:
         with self._connect() as conn:
-            rows = conn.execute("SELECT payload FROM tickets ORDER BY rowid").fetchall()
+            rows = conn.execute(
+                "SELECT payload FROM app_tickets WHERE tenant_id = ? ORDER BY rowid", (tenant_id,)
+            ).fetchall()
         tickets: list[dict] = []
         for row in rows:
             try:
@@ -135,10 +181,10 @@ class SqliteStore:
                 continue
         return tickets
 
-    def add_ticket(self, ticket: dict) -> None:
+    def add_ticket(self, tenant_id: str, ticket: dict) -> None:
         ticket_no = ticket["ticket_no"]
         with self._connect() as conn:
             conn.execute(
-                "INSERT OR REPLACE INTO tickets(ticket_no, payload, created_at) VALUES (?, ?, ?)",
-                (ticket_no, json.dumps(ticket, ensure_ascii=False), ticket.get("created", now_str())),
+                "INSERT OR REPLACE INTO app_tickets(tenant_id, ticket_no, payload, created_at) VALUES (?, ?, ?, ?)",
+                (tenant_id, ticket_no, json.dumps(ticket, ensure_ascii=False), ticket.get("created", now_str())),
             )

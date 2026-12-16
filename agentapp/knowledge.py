@@ -21,10 +21,19 @@ class KnowledgeBase:
         text = re.sub(r"[\s，。！？、,.!?：:；;（）()\[\]\"'“”]", "", text)
         return {text[i : i + 2] for i in range(len(text) - 1)}
 
-    def search(self, query: str, top_k: int = 2, threshold: float = 1.2) -> list[tuple[dict, float]]:
+    def search(
+        self,
+        query: str,
+        top_k: int = 2,
+        threshold: float = 1.2,
+        tenant_id: str | None = None,
+    ) -> list[tuple[dict, float]]:
         query_grams = self._grams(query)
         scored: list[tuple[dict, float]] = []
-        for item in self.items:
+        items = self.items if tenant_id is None else [
+            item for item in self.items if item.get("tenant_id", "t1") == tenant_id
+        ]
+        for item in items:
             score = 0.0
             for kw in item.get("keywords", []):
                 if kw and kw in query:

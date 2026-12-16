@@ -8,6 +8,25 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+  <!-- 多租户登录层（登录成功后由 app.js 隐藏） -->
+  <div class="login-overlay open" id="loginOverlay">
+    <form class="login-card" id="loginForm">
+      <h1>智能客服工作台</h1>
+      <p class="login-subtitle">多租户演示登录</p>
+      <label>租户 ID
+        <input id="loginTenant" type="text" value="t1" autocomplete="organization" required />
+      </label>
+      <label>用户名
+        <input id="loginUsername" type="text" autocomplete="username" required />
+      </label>
+      <label>密码
+        <input id="loginPassword" type="password" autocomplete="current-password" required />
+      </label>
+      <div class="login-error" id="loginError"></div>
+      <button type="submit" class="btn primary login-submit">登录</button>
+    </form>
+  </div>
+
   <div class="app">
     <!-- 左侧功能栏 -->
     <aside class="rail">
@@ -46,11 +65,13 @@
           <small id="chatMeta"></small>
         </div>
         <div class="chat-actions">
+          <span class="badge" id="userBadge">—</span>
           <span class="badge" id="engineBadge">—</span>
           <button id="btnDemo" class="btn primary">一键演示</button>
           <button id="btnHandoff" class="btn">转人工</button>
           <button id="btnReset" class="btn ghost">重置</button>
           <button id="btnTrace" class="btn ghost">运行轨迹</button>
+          <button id="btnLogout" class="btn ghost">退出</button>
         </div>
       </header>
 
