@@ -1,0 +1,455 @@
+"""CustomerServiceAgent orchestration (safety, routing, tools, replies)."""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import time
+from collections import deque
+from pathlib import Path
+
+from .knowledge import KnowledgeBase
+from .paths import BASE_DIR, DEFAULT_CONFIG_PATH, DEFAULT_DATA_DIR, DEFAULT_SKILLS_DIR
+from .remote_llm import chat_completion
+from .routing import RuleRouter, detect_intent
+from .skills import Skill, SkillRegistry
+from .storage import SqliteStore, load_json, now_str
+from .tools import ToolBox
+
+
+def _load_dotenv(env_file: Path) -> None:
+    if not env_file.exists():
+        return
+    for line in env_file.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
+
+
+class CustomerServiceAgent:
+    def __init__(self, config_path: Path | None = None, data_dir: Path | None = None, store=None, router=None):
+        _load_dotenv(BASE_DIR / ".env")
+        self.data_dir = Path(data_dir) if data_dir else DEFAULT_DATA_DIR
+        self.config = load_json(Path(config_path) if config_path else DEFAULT_CONFIG_PATH, {})
+        self.kb = KnowledgeBase.load(self.data_dir / "knowledge.json")
+        self.customers = {c["id"]: c for c in load_json(self.data_dir / "customers.json", [])}
+        self.orders = load_json(self.data_dir / "orders.json", [])
+        self.skills = SkillRegistry.load(DEFAULT_SKILLS_DIR)
+        self.tools = ToolBox(self)
+        self.store = store or SqliteStore(self.data_dir / "state.db")
+        self.sessions = self.store.load_sessions()
+        self.tickets = self.store.load_tickets()
+        self._rate: dict[str, deque] = {}
+        self._seq = 0
+        self.router = router or self._build_router()
+
+    def _build_router(self):
+        cfg = self.config.get("router") or {}
+        kind = cfg.get("type", "rules")
+        handoff_keywords = (self.config.get("safety") or {}).get("handoff_keywords", ())
+        if kind == "rules":
+            return RuleRouter(self.skills, handoff_keywords=handoff_keywords)
+        if kind == "local_llm":
+            from .local_router import LocalModelRouter
+
+            model_dir = cfg.get("model_dir") or os.environ.get("MODEL_DIR") or r"G:/AI/models/Qwen3-1.7B"
+            return LocalModelRouter(
+                model_dir=model_dir,
+                fallback_router=RuleRouter(self.skills, handoff_keywords=handoff_keywords),
+            )
+        raise ValueError(f"unsupported router type: {kind}")
+
+    # ---------------- 配置 ---------------- #
+    @property
+    def llm_key(self) -> str:
+        return os.environ.get(self.config["llm"]["api_key_env"], "").strip()
+
+    def runtime(self) -> dict:
+        mode = self.config.get("mode", "auto")
+        use_llm = mode in ("auto", "llm") and bool(self.llm_key)
+        return {
+            "mode": "LLM" if use_llm else "离线规则",
+            "llm_enabled": use_llm,
+            "model": self.config["llm"]["model"] if use_llm else "rule-engine",
+            "router": getattr(self.router, "name", "rules"),
+            "agent_name": self.config["agent"]["name"],
+            "company": self.config["agent"]["company"],
+            "skills": [s.to_dict() for s in self.skills.skills],
+        }
+
+    # ---------------- 会话 ---------------- #
+    def session(self, customer_id: str) -> dict:
+        if customer_id not in self.sessions:
+            self.sessions[customer_id] = {
+                "customer_id": customer_id,
+                "status": "ai",
+                "messages": [],
+                "last_order_no": "",
+                "handoff_reason": "",
+                "created": now_str(),
+            }
+        return self.sessions[customer_id]
+
+    def persist_session(self, customer_id: str) -> None:
+        self.store.save_session(self.session(customer_id))
+
+    def _next_id(self) -> str:
+        self._seq += 1
+        return f"m{int(time.time() * 1000)}{self._seq}"
+
+    def push_message(self, customer_id: str, role: str, text: str, **extra) -> dict:
+        session = self.session(customer_id)
+        message = {
+            "id": self._next_id(),
+            "role": role,          # customer / agent / human / system
+            "text": text,
+            "time": time.strftime("%H:%M"),
+            "ts": now_str(),
+        }
+        message.update(extra)
+        session["messages"].append(message)
+        self.persist_session(customer_id)
+        return message
+
+    def reset(self, customer_id: str) -> dict:
+        self.sessions.pop(customer_id, None)
+        self.store.delete_session(customer_id)
+        self._rate.pop(customer_id, None)
+        return self.state(customer_id)
+
+    def add_ticket(self, ticket: dict) -> None:
+        self.tickets.append(ticket)
+        self.store.add_ticket(ticket)
+
+    def state(self, customer_id: str) -> dict:
+        customer = self.customers.get(customer_id, {"id": customer_id, "name": "客户"})
+        session = self.session(customer_id)
+        summary = []
+        for cid, s in self.sessions.items():
+            info = self.customers.get(cid, {})
+            last = s["messages"][-1] if s["messages"] else None
+            summary.append({
+                "id": cid,
+                "name": info.get("name", cid),
+                "company": info.get("company", ""),
+                "title": info.get("title", ""),
+                "avatar": info.get("avatar", "客"),
+                "color": info.get("color", "#8b8f96"),
+                "tag": info.get("tag", ""),
+                "status": s["status"],
+                "last_message": (last["text"] if last else "还没有对话"),
+                "last_time": (last["time"] if last else ""),
+                "unread": 0,
+            })
+        # 没有对话的客户也列出来，方便演示时切换
+        for cid, info in self.customers.items():
+            if cid not in self.sessions:
+                summary.append({**info, "status": "ai", "last_message": "还没有对话", "last_time": "", "unread": 0})
+        summary.sort(key=lambda x: list(self.customers).index(x["id"]) if x["id"] in self.customers else 99)
+        return {
+            "customer": customer,
+            "session": session,
+            "customers": summary,
+            "orders": [o for o in self.orders if o["customer_id"] == customer_id],
+            "runtime": self.runtime(),
+        }
+
+    # ---------------- 安全策略 ---------------- #
+    def _rate_limited(self, customer_id: str) -> bool:
+        limit = int(self.config["safety"]["rate_limit_per_minute"])
+        now = time.time()
+        queue = self._rate.setdefault(customer_id, deque())
+        while queue and now - queue[0] > 60:
+            queue.popleft()
+        if len(queue) >= limit:
+            return True
+        queue.append(now)
+        return False
+
+    def _hit_handoff_keyword(self, text: str) -> str:
+        for keyword in self.config["safety"]["handoff_keywords"]:
+            if keyword in text:
+                return keyword
+        return ""
+
+    # ---------------- 主入口 ---------------- #
+    def handle(self, customer_id: str, text: str) -> dict:
+        text = (text or "").strip()
+        started = time.time()
+        session = self.session(customer_id)
+        trace: list[dict] = []
+
+        if not text:
+            return {"silent": True}
+
+        # 无论谁接待，客户消息都要落库
+        self.push_message(customer_id, "customer", text)
+
+        # 人工接管期间，AI 不抢话
+        if session["status"] == "human":
+            return {"silent": True, "reason": "human_takeover"}
+
+        handoff_keyword = self._hit_handoff_keyword(text)
+        intent, confidence = detect_intent(text)
+        trace.append({"step": "意图识别", "detail": f"{intent}（置信度 {confidence:.0%}）"})
+
+        # 1) 明确要人工，直接转
+        if handoff_keyword:
+            trace.append({"step": "安全策略", "detail": f"命中高风险关键词「{handoff_keyword}」"})
+            trace.append({"step": "工具调用", "detail": "transfer_human"})
+            reason = f"客户提到「{handoff_keyword}」，诉求：{text[:40]}"
+            self.tools.transfer_human(customer_id, reason, push_system=False)
+            reply = ("好的，这次我直接帮您转人工同事，请稍等。人工在线时间是 9:00-21:00，"
+                     "紧急故障可以拨打技术支持电话。")
+            self._finish(customer_id, reply, trace, "规则", started, intent)
+            self.push_message(customer_id, "system", f"已转人工 · 原因：{reason}（AI 已暂停自动回复）")
+            return {"ok": True}
+
+        # 2) 频率限制
+        if self._rate_limited(customer_id):
+            trace.append({"step": "安全策略", "detail": "触发频率限制"})
+            self._finish(customer_id, "您消息发得有点快，我缓一下，马上逐条回复～", trace, "规则", started, intent)
+            return {"ok": True}
+
+        # 3) Skill 路由（含上下文追问补全）
+        decision = self.router.route(text, {"last_order_no": session.get("last_order_no", "")})
+        skill = self.skills.get(decision.skill) if decision.skill else None
+        if decision.note:
+            trace.append({"step": "Skill 路由", "detail": decision.note})
+        elif decision.source == "rules":
+            trace.append({
+                "step": "Skill 路由",
+                "detail": f"{skill.name}（{skill.title}）· 得分 {decision.score:.1f}" if skill else "未命中，按通用咨询处理",
+            })
+        else:
+            trace.append({
+                "step": "Skill 路由",
+                "detail": f"{skill.name}（{skill.title}）· {decision.source}" if skill else f"无匹配技能（{decision.source}），按通用咨询处理",
+            })
+        if decision.error:
+            trace.append({"step": "路由异常", "detail": decision.error})
+        if skill and skill.name == "human-handoff":
+            trace.append({"step": "工具调用", "detail": "transfer_human"})
+            reason = f"客户要求人工：{text[:40]}"
+            self.tools.transfer_human(customer_id, reason, push_system=False)
+            self._finish(customer_id, "已经帮您转接人工客服，同事会带着我们刚才的聊天记录接手，不用重复描述。",
+                         trace, "规则", started, intent)
+            self.push_message(customer_id, "system", f"已转人工 · 原因：{reason}（AI 已暂停自动回复）")
+            return {"ok": True}
+
+        # 4) 生成回复：LLM 优先，失败降级到离线引擎
+        reply, engine = self._llm_reply(customer_id, text, skill, trace)
+        if reply is None:
+            reply, engine = self._offline_reply(customer_id, text, skill, intent, trace)
+
+        self._finish(customer_id, reply, trace, engine, started, intent)
+        return {"ok": True}
+
+    def _finish(self, customer_id: str, reply: str, trace: list[dict],
+                engine: str, started: float, intent: str) -> None:
+        latency = int((time.time() - started) * 1000)
+        trace.append({"step": "生成回复", "detail": f"{engine} 引擎 · {len(reply)} 字 · {latency} ms"})
+        self.push_message(customer_id, "agent", reply, trace=trace, engine=engine, intent=intent)
+        session = self.session(customer_id)
+        session["updated"] = now_str()
+        self.persist_session(customer_id)
+
+    # ---------------- 离线引擎 ---------------- #
+    def _offline_reply(self, customer_id: str, text: str, skill: Skill | None,
+                       intent: str, trace: list[dict]) -> tuple[str, str]:
+        if intent == "打招呼" and not skill:
+            company = self.config["agent"]["company"]
+            name = self.config["agent"]["name"]
+            return (f"您好，我是{company}的 AI 助手{name}～ 您可以直接问我订单进度、产品价格、"
+                    f"售后问题，也可以说“转人工”找同事。"), "规则"
+
+        if skill is None:
+            return self._general_reply(customer_id, text, trace), "规则"
+
+        handler = getattr(self, f"_skill_{skill.name.replace('-', '_')}", None)
+        if handler is None:
+            return self._general_reply(customer_id, text, trace), "规则"
+        return handler(customer_id, text, trace), "规则"
+
+    def _skill_order_query(self, customer_id: str, text: str, trace: list[dict]) -> str:
+        order_no = ""
+        match = re.search(r"[A-Za-z]{2}\d{9,}", text)
+        if match:
+            order_no = match.group(0).upper()
+        trace.append({"step": "工具调用", "detail": f"query_order(order_no={order_no or '-'}, customer_id={customer_id})"})
+
+        result = self.tools.query_order(order_no=order_no, customer_id=customer_id)
+        if not result.get("found"):
+            if result.get("reason") == "order_not_belong_to_customer":
+                trace.append({"step": "权限校验", "detail": f"{order_no} 不属于当前客户，已拒绝返回订单详情"})
+                return (f"这笔订单不在您当前的账号名下，我这边看不到详情。"
+                        f"如果是用其他账号下单的，麻烦用下单账号来问，或者我帮您转人工核对。")
+            if result.get("reason") == "order_no_not_exist":
+                return (f"系统里没查到订单 {order_no}，您方便核对一下单号吗？"
+                        f"如果是别的账号下的单，也可以告诉我公司名称，我帮您查。")
+            return "我这边需要订单号才能查到具体进度，您方便发一下吗？（形如 ZW20261115001）"
+
+        order = result["order"]
+        session = self.session(customer_id)
+        session["last_order_no"] = order["order_no"]
+        self.persist_session(customer_id)
+        trace.append({"step": "工具返回", "detail": f"{order['order_no']} · {order['status']} · {order['progress']}%"})
+
+        # 上一轮已经报过同一笔订单，这轮做追问式短答，避免复读
+        told_before = any(m["role"] == "agent" and order["order_no"] in m["text"]
+                          for m in session["messages"][-4:])
+        if told_before and order["progress"] < 100:
+            trace.append({"step": "上下文", "detail": "识别为对上一轮订单的追问，切换为短答"})
+            return f"{order['eta']}。目前进度 {order['progress']}%，{order['owner']}在跟进，有节点变化我第一时间同步您。"
+
+        if order["progress"] >= 100:
+            return (f"订单 {order['order_no']}（{order['product']}）已经交付完成。{order['eta']}。"
+                    f"使用中如果遇到问题，随时跟我说，我帮您开工单。")
+
+        reply = (f"您的订单 {order['order_no']}（{order['product']}）目前是「{order['status']}」，"
+                 f"进度 {order['progress']}%。{order['eta']}，由{order['owner']}负责跟进。")
+        others = result.get("other_orders") or []
+        if others:
+            reply += f"另外您名下还有一笔 {others[0]} 在处理中，需要一起看吗？"
+        return reply
+
+    def _skill_after_sales(self, customer_id: str, text: str, trace: list[dict]) -> str:
+        urgency_words = ["全部", "用不了", "打不开", "崩溃", "无法", "瘫痪", "所有"]
+        priority = "high" if any(w in text for w in urgency_words) else "normal"
+
+        session = self.session(customer_id)
+        order_no = session.get("last_order_no", "")
+        match = re.search(r"[A-Za-z]{2}\d{9,}", text)
+        if match:
+            order_no = match.group(0).upper()
+
+        issue = re.sub(r"^(你好|您好|在吗)[，,。 ]*", "", text)[:40]
+        trace.append({"step": "工具调用",
+                      "detail": f"create_ticket(customer_id={customer_id}, priority={priority})"})
+        ticket = self.tools.create_ticket(customer_id, issue=issue, order_no=order_no, priority=priority)
+        trace.append({"step": "工具返回", "detail": f"工单 {ticket['ticket_no']} 创建成功，SLA {ticket['sla']}"})
+
+        return (f"已经帮您登记工单 {ticket['ticket_no']}，问题记录为「{issue}」，"
+                f"优先级{'高' if priority == 'high' else '普通'}。技术同事会在 {ticket['sla']} 内联系您，"
+                f"工单进度我这边也能随时帮您查。")
+
+    def _skill_product_consult(self, customer_id: str, text: str, trace: list[dict]) -> str:
+        trace.append({"step": "工具调用", "detail": f"search_knowledge(query={text[:20]})"})
+        result = self.tools.search_knowledge(text)
+        if not result["found"]:
+            trace.append({"step": "兜底策略", "detail": "知识库未命中"})
+            self.tools.transfer_human(customer_id, f"知识库未覆盖的问题：{text[:40]}")
+            return "这个问题我手头资料里没有准确答案，为了避免说错，我已经转给方案同事了，他会尽快联系您。"
+
+        top = result["results"][0]
+        trace.append({"step": "知识库命中", "detail": f"{top['title']}（{top['score']}）"})
+        reply = top["content"]
+        if top["title"] == "价格与收费方式":
+            reply += " 您这边大概多少咨询量？我帮您对一下更合适的套餐。"
+        elif top["title"] == "试用与 POC":
+            reply += " 需要我帮您约一个 POC 排期吗？"
+        return reply
+
+    def _skill_human_handoff(self, customer_id: str, text: str, trace: list[dict]) -> str:
+        trace.append({"step": "工具调用", "detail": "transfer_human"})
+        self.tools.transfer_human(customer_id, f"客户要求人工：{text[:40]}")
+        return "好的，已经为您转接人工客服，同事会带着我们刚才的聊天记录接手，您不用重复描述。"
+
+    def _general_reply(self, customer_id: str, text: str, trace: list[dict]) -> str:
+        trace.append({"step": "工具调用", "detail": "search_knowledge（通用兜底）"})
+        result = self.tools.search_knowledge(text)
+        if result["found"]:
+            top = result["results"][0]
+            trace.append({"step": "知识库命中", "detail": f"{top['title']}（{top['score']}）"})
+            return top["content"]
+
+        trace.append({"step": "兜底策略", "detail": "无命中，转人工并保留上下文"})
+        self.tools.transfer_human(customer_id, f"AI 无法回答的问题：{text[:40]}")
+        return ("这个问题我暂时没有准确答案，已经帮您转给人工同事，"
+                "他可以看到我们前面的聊天记录。人工在线时间 9:00-21:00。")
+
+    # ---------------- LLM 引擎 ---------------- #
+    def _system_prompt(self, customer_id: str, skill: Skill | None) -> str:
+        customer = self.customers.get(customer_id, {})
+        orders = [o for o in self.orders if o["customer_id"] == customer_id]
+        order_lines = "\n".join(
+            f"- {o['order_no']}｜{o['product']}｜{o['status']}｜进度 {o['progress']}%｜{o['eta']}｜{o['owner']}"
+            for o in orders
+        ) or "- 该客户名下暂无订单"
+
+        if skill:
+            skill_block = f"\n【本轮命中的 Skill：{skill.name}（{skill.title}）】\n{skill.body}\n"
+        else:
+            skill_block = "\n【本轮未命中专用 Skill，按通用咨询处理，必要时调用 search_knowledge】\n"
+
+        all_skills = "；".join(f"{s.name}={s.title}" for s in self.skills.skills)
+
+        return f"""你是{self.config['agent']['company']}的 AI 客服助手{self.config['agent']['name']}，
+服务对象是已成交或在洽谈中的企业客户。今天是 {time.strftime('%Y-%m-%d')}。
+
+【当前客户】
+{customer.get('name', '客户')}｜{customer.get('company', '')}｜{customer.get('title', '')}
+名下订单：
+{order_lines}
+
+【可用 Skills 总表】
+{all_skills}
+{skill_block}
+【工作规则】
+1. 涉及订单状态、进度、工单号的事实，必须先调用工具，禁止凭记忆回答。
+2. 回答口语化、3 句话以内、不要用 markdown 列表和标题。
+3. 工具和知识库都没有的信息，直接说需要人工同事确认，不要编造。
+4. 客户提到投诉、退款、法律、明确要求人工时，调用 transfer_human。
+5. 一次只回答一个问题，结尾最多带一个推进性问题。"""
+
+    def _llm_reply(self, customer_id: str, text: str, skill: Skill | None,
+                   trace: list[dict]) -> tuple[str | None, str]:
+        llm = self.config["llm"]
+        api_key = self.llm_key
+        if self.config.get("mode", "auto") not in ("auto", "llm") or not api_key:
+            return None, "离线规则"
+
+        session = self.session(customer_id)
+        history = session["messages"][-int(self.config["agent"]["history_in_prompt"]):-1]
+        messages: list[dict] = [{"role": "system", "content": self._system_prompt(customer_id, skill)}]
+        for message in history:
+            if message["role"] == "customer":
+                messages.append({"role": "user", "content": message["text"]})
+            elif message["role"] in ("agent", "human"):
+                messages.append({"role": "assistant", "content": message["text"]})
+        messages.append({"role": "user", "content": text})
+
+        for _ in range(int(self.config["agent"]["max_tool_rounds"])):
+            data = chat_completion(self.config, messages, api_key)
+            if data is None:
+                trace.append({"step": "降级", "detail": "大模型调用失败，切换离线引擎"})
+                return None, "离线规则"
+            message = data["choices"][0]["message"]
+            tool_calls = message.get("tool_calls") or []
+            if not tool_calls:
+                content = (message.get("content") or "").strip()
+                trace.append({"step": "大模型生成", "detail": f"{llm['model']} · {len(content)} 字"})
+                return content or None, "LLM"
+
+            messages.append(message)
+            for call in tool_calls:
+                name = call["function"]["name"]
+                try:
+                    args = json.loads(call["function"].get("arguments") or "{}")
+                except json.JSONDecodeError:
+                    args = {}
+                trace.append({"step": "工具调用", "detail": f"{name}({json.dumps(args, ensure_ascii=False)})"})
+                # Trust boundary: customer_id always comes from the server-side session,
+                # never from model-generated arguments.
+                result = self.tools.call(name, args, customer_id=customer_id)
+                trace.append({"step": "工具返回", "detail": json.dumps(result, ensure_ascii=False)[:120]})
+                messages.append({
+                    "role": "tool",
+                    "tool_call_id": call["id"],
+                    "content": json.dumps(result, ensure_ascii=False),
+                })
+
+        return "这个问题我需要人工同事确认一下，已经帮您转过去了。", "LLM"

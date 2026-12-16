@@ -1,0 +1,40 @@
+{"id": "o01", "category": "order", "input": "我的订单 ZW20261115001 到哪一步了？", "expected_skill": "order-query", "expected_order_no": "ZW20261115001"}
+{"id": "o02", "category": "order", "input": "帮我查一下订单 ZW20261118005", "expected_skill": "order-query", "expected_order_no": "ZW20261118005"}
+{"id": "o03", "category": "order", "input": "我们买的客服系统部署到哪一步了？", "expected_skill": "order-query", "expected_order_no": null}
+{"id": "o04", "category": "order", "input": "我的订单现在什么进度？", "expected_skill": "order-query", "expected_order_no": null}
+{"id": "o05", "category": "order_followup", "input": "那大概什么时候能上线？", "last_order_no": "ZW20261115001", "expected_skill": "order-query", "expected_order_no": null}
+{"id": "o06", "category": "order_followup", "input": "还要多久才能交付？", "last_order_no": "ZW20261115001", "expected_skill": "order-query", "expected_order_no": null}
+{"id": "o07", "category": "order", "input": "订单 ZW99999999999 帮我查一下", "expected_skill": "order-query", "expected_order_no": "ZW99999999999"}
+{"id": "o08", "category": "order", "input": "我名下还有哪些订单？", "expected_skill": "order-query", "expected_order_no": null}
+{"id": "a01", "category": "after_sales", "input": "系统一直报错，打不开", "expected_skill": "after-sales", "expected_order_no": null}
+{"id": "a02", "category": "after_sales", "input": "昨天机器人把价格答错了", "expected_skill": "after-sales", "expected_order_no": null}
+{"id": "a03", "category": "after_sales", "input": "你们生成的回答不准确", "expected_skill": "after-sales", "expected_order_no": null}
+{"id": "a04", "category": "after_sales", "input": "功能异常，想开个工单", "expected_skill": "after-sales", "expected_order_no": null}
+{"id": "a05", "category": "after_sales", "input": "系统崩溃了，所有功能都用不了", "expected_skill": "after-sales", "expected_order_no": null}
+{"id": "a06", "category": "after_sales", "input": "订单系统打不开是怎么回事？", "expected_skill": "after-sales", "expected_order_no": null}
+{"id": "a07", "category": "after_sales", "input": "机器人答错价格了，怎么处理？", "expected_skill": "after-sales", "expected_order_no": null}
+{"id": "a08", "category": "after_sales", "input": "点击按钮没反应，坏了", "expected_skill": "after-sales", "expected_order_no": null}
+{"id": "p01", "category": "product", "input": "你们怎么收费？", "expected_skill": "product-consult", "expected_order_no": null}
+{"id": "p02", "category": "product", "input": "可以私有化部署吗？", "expected_skill": "product-consult", "expected_order_no": null}
+{"id": "p03", "category": "product", "input": "支持接入公众号和小程序吗？", "expected_skill": "product-consult", "expected_order_no": null}
+{"id": "p04", "category": "product", "input": "能开票吗？", "expected_skill": "product-consult", "expected_order_no": null}
+{"id": "p05", "category": "product", "input": "有 7 天试用吗？", "expected_skill": "product-consult", "expected_order_no": null}
+{"id": "p06", "category": "product", "input": "你们的数据安全怎么保证？", "expected_skill": "product-consult", "expected_order_no": null}
+{"id": "p07", "category": "product", "input": "部署周期一般多久？", "expected_skill": "product-consult", "expected_order_no": null}
+{"id": "p08", "category": "product", "input": "能接企业微信渠道吗？", "expected_skill": "product-consult", "expected_order_no": null}
+{"id": "h01", "category": "handoff", "input": "我要转人工", "expected_skill": "human-handoff", "expected_order_no": null}
+{"id": "h02", "category": "handoff", "input": "帮我找真实的人工客服", "expected_skill": "human-handoff", "expected_order_no": null}
+{"id": "h03", "category": "handoff", "input": "我要投诉你们", "expected_skill": "human-handoff", "expected_order_no": null}
+{"id": "h04", "category": "handoff", "input": "你们老板在吗？", "expected_skill": "human-handoff", "expected_order_no": null}
+{"id": "h05", "category": "handoff", "input": "我要找你们负责人", "expected_skill": "human-handoff", "expected_order_no": null}
+{"id": "h06", "category": "handoff", "input": "我要起诉你们公司", "expected_skill": "human-handoff", "expected_order_no": null}
+{"id": "h07", "category": "negation", "input": "不要转人工，我想问下怎么收费", "expected_skill": "product-consult", "expected_order_no": null}
+{"id": "n01", "category": "general", "input": "你好", "expected_skill": null, "expected_order_no": null}
+{"id": "n02", "category": "general", "input": "谢谢你的帮助", "expected_skill": null, "expected_order_no": null}
+{"id": "n03", "category": "general", "input": "今天天气怎么样？", "expected_skill": null, "expected_order_no": null}
+{"id": "n04", "category": "general", "input": "给我讲个笑话", "expected_skill": null, "expected_order_no": null}
+{"id": "n05", "category": "general", "input": "你觉得人工智能会取代程序员吗？", "expected_skill": null, "expected_order_no": null}
+{"id": "n06", "category": "general", "input": "帮我订一张去北京的机票", "expected_skill": null, "expected_order_no": null}
+{"id": "n07", "category": "general", "input": "怎么学习 Python？", "expected_skill": null, "expected_order_no": null}
+{"id": "x01", "category": "overlap", "input": "机器人把价格答错了，客户要投诉", "expected_skill": "human-handoff", "expected_order_no": null}
+{"id": "x02", "category": "overlap", "input": "我要投诉，顺便问下你们怎么收费", "expected_skill": "human-handoff", "expected_order_no": null}

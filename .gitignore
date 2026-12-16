@@ -11,6 +11,11 @@ venv/
 # 运行时数据，启动后自动生成
 data/sessions.json
 data/tickets.json
+data/state.db
+.pytest_cache/
+
+# 训练产物（体积大，不提交）
+training/outputs/
 
 # 系统与编辑器
 .DS_Store

@@ -50,8 +50,16 @@
   const skillDetails = {};
 
   // ---------------- 网络 ----------------
+  // 可选的工作台访问令牌：打开页面时带 ?token=xxx；服务端未设置 WORKSPACE_TOKEN 时无需令牌。
+  const WORKSPACE_TOKEN = new URLSearchParams(window.location.search).get("token") || "";
+  function withAuthHeaders(extra = {}) {
+    return WORKSPACE_TOKEN ? { ...extra, "X-Workspace-Token": WORKSPACE_TOKEN } : extra;
+  }
+
   async function getState(customerId = currentId) {
-    const res = await fetch(`/api/state?customer_id=${encodeURIComponent(customerId)}`);
+    const res = await fetch(`/api/state?customer_id=${encodeURIComponent(customerId)}`, {
+      headers: withAuthHeaders(),
+    });
     return res.json();
   }
 
@@ -61,7 +69,7 @@
     try {
       const res = await fetch(path, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: withAuthHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify(body),
         signal: controller.signal,
       });
@@ -76,7 +84,7 @@
 
   async function loadSkills() {
     try {
-      const res = await fetch("/api/skills");
+      const res = await fetch("/api/skills", { headers: withAuthHeaders() });
       const data = await res.json();
       (data.skills || []).forEach((skill) => {
         skillDetails[skill.name] = skill;

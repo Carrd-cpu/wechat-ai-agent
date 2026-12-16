@@ -3,9 +3,14 @@
 一个可以现场演示的 **AI 客服 Agent**：模仿桌面微信的客服工作台，客户发消息后，Agent 会
 **识别意图 → 命中 Skill → 调用工具 → 查知识库 / 查订单 / 开工单 → 生成回复**，遇到高风险问题自动转人工。
 
-- 纯 Python 标准库 + 原生 HTML/CSS/JS，**零第三方依赖**，不用联网也能跑
-- 有 API Key 时走真实大模型（OpenAI 兼容 function calling），没有则自动降级为离线规则引擎，**演示不会翻车**
-- 右侧「Agent 运行轨迹」面板实时展示每一步推理，方便面试官看清它为什么这么答
+- 纯 Python 标准库 + 原生 HTML/CSS/JS，**运行时零第三方依赖**，不用联网也能跑演示
+- 有 API Key 时走 OpenAI 兼容 function calling，没有则自动降级为离线规则引擎
+- 右侧「Agent 运行轨迹」面板展示每一步执行过程
+- 支持关键词规则路由（基线）和本地 Qwen3-1.7B JSON 路由；后者需要额外的训练环境
+- 有自动化测试、冻结评测集与一条可复现的 QLoRA 技能路由训练链路
+
+> 说明：本仓库原先主要是一个演示工程；当前分支完成了模块拆分、SQLite 状态持久化、
+> 客户身份权限修复、自动化测试、路由评测基线，以及模板合成数据上的 QLoRA 试点实验。
 
 ## 一、怎么启动
 
@@ -18,53 +23,68 @@ python server.py
 浏览器会自动打开 `http://127.0.0.1:8000`（8000 被占用会自动换 8001–8010）。
 停止服务：控制台按 `Ctrl + C`。
 
-## 二、三分钟演示脚本
+> 运行只需要 Python 标准库（SQLite 也是标准库）。本地模型路由、训练和测试需要
+> `G:\AI\LiteAgent\.venv` 环境，见下文。
 
-1. 点右上角 **一键演示**（会自动跑完下面 4 轮，也可以手动输入）：
-   - `你好，我们买的客服系统部署到哪一步了？` → 命中 `order-query`，调用 `query_order`，回答订单号、进度、交付时间、负责人
-   - `那大概什么时候能上线？` → 没有显式关键词，靠上下文补全为订单追问，切成短答（展示多轮记忆）
-   - `费用是多少？后面续费怎么算？` → 命中 `product-consult`，检索知识库，只按知识库口径回答
-   - `昨天机器人把价格答错了，客户直接投诉了` → 安全策略命中「投诉」，直接 `transfer_human`
-2. 转人工后输入框变成人工客服的嘴替，发一句话，客户侧会看到蓝色「人工客服」气泡
-3. 点 **恢复 AI** 交还给智能体；点 **重置** 可以清空重来
-4. 想强调「Agent 不是聊天机器人」时，指着右边轨迹面板讲：意图识别 → Skill 路由 → 工具调用 → 工具返回 → 生成
+### 可选：工作台访问令牌
 
-其他可现场演示的点：
+默认本机演示零配置启动（`WORKSPACE_TOKEN` 未设置时不校验令牌）。
+需要限制 API 访问时：
 
-| 场景 | 输入 | 观察点 |
-| --- | --- | --- |
-| 指定订单精确查询 | `我的订单 ZW20261020004 怎么样了` | 正则抽单号 → 工具精确命中 → 已交付话术 |
-| 查不存在的订单 | `订单 ZW99999999999 查一下` | 明确说查不到并请核对，**不编造** |
-| 知识库兜底能力 | `系统能接公众号和小程序吗？` | 命中「接入渠道」，顺带提到个人微信的合规风险 |
-| 跨客户切换 | 左侧点「陈晨 / 新客户咨询」再问价格 | 不同客户、不同上下文，各自独立会话 |
+```powershell
+$env:WORKSPACE_TOKEN = "your-secret-token"
+python server.py
+```
+
+然后打开 `http://127.0.0.1:8000/?token=your-secret-token`。前端会把令牌放进
+`X-Workspace-Token` 请求头；直接请求 API 也可以使用 `X-Workspace-Token` 请求头或 `?token=` 查询参数。
+
+## 二、演示脚本
+
+1. 点右上角 **一键演示**（或者手动输入）：
+   - `你好，我们买的客服系统部署到哪一步了？` → `order-query`，调用 `query_order`
+   - `那大概什么时候能上线？` → 无显式触发词，靠上下文补全为订单追问
+   - `费用是多少？后面续费怎么算？` → `product-consult`，检索知识库
+   - `昨天机器人把价格答错了，客户直接投诉了` → 命中「投诉」转人工
+2. 转人工后可以模拟人工客服发言；点击 **恢复 AI** 交还给智能体；点击 **重置** 清空当前会话。
 
 ## 三、目录结构
 
 ```text
 wechat-ai-agent/
 ├─ start.bat              一键启动
-├─ server.py              零依赖 HTTP 服务 + REST API
-├─ agent.py               Agent 内核：意图识别 / Skill 路由 / 工具 / 双引擎
-├─ config.json            模型、Agent 人设、安全策略
+├─ server.py              标准库 HTTP 服务 + REST API + 可选令牌校验
+├─ agent.py               兼容入口（导出 agentapp 中的公开对象）
+├─ agentapp/
+│  ├─ paths.py            项目路径
+│  ├─ storage.py          JSON 读取 + SQLite 会话/工单存储
+│  ├─ knowledge.py        关键词 + 二元组知识库检索
+│  ├─ skills.py           Skill 解析与注册
+│  ├─ tools.py            工具（订单/知识库/工单/转人工）
+│  ├─ routing.py          规则路由器、意图识别、路由决策结构
+│  ├─ local_router.py     本地 Qwen3 JSON 路由器（可选依赖）
+│  ├─ remote_llm.py       OpenAI 兼容 chat completions 客户端
+│  └─ service.py          CustomerServiceAgent 主流程
+├─ config.json            模型、路由、Agent 人设、安全策略
 ├─ skills/                Skill 定义（每个目录一个 SKILL.md）
-│  ├─ order-query/SKILL.md
-│  ├─ after-sales/SKILL.md
-│  ├─ product-consult/SKILL.md
-│  └─ human-handoff/SKILL.md
-├─ data/                  客户、订单、知识库、工单、会话（JSON 模拟数据库）
-└─ web/                   仿桌面微信前端（index.html / style.css / app.js）
+├─ data/                  客户、订单、知识库（只读演示夹具）
+├─ tests/                 pytest 自动化测试
+├─ eval/                  40 条冻结路由用例 + 评测脚本 + 结果
+├─ training/              合成训练数据生成 + QLoRA 训练 + 说明
+├─ web/                   仿桌面微信前端
+└─ docs/                  静态介绍页
 ```
 
-## 四、Agent 是怎么搭的
+## 四、Agent 架构
 
 ```text
 客户消息
   ↓
 ① 安全策略      命中「投诉 / 律师 / 人工」等关键词 → 直接转人工
   ↓
-② 意图识别      规则识别（订单查询 / 售后 / 价格 / 产品 / 打招呼 …）
+② 频率限制
   ↓
-③ Skill 路由    按 SKILL.md 里的 triggers 打分，选中最合适的 Skill
+③ Skill 路由    RuleRouter 或 LocalModelRouter（可选）→ 技能 + 订单号
   ↓
 ④ 工具调用      query_order / search_knowledge / create_ticket / transfer_human
   ↓
@@ -73,64 +93,119 @@ wechat-ai-agent/
 ⑥ 兜底          查不到 / 没命中 → 不编造，带上下文转人工
 ```
 
-### Skill 是什么
+### 客户身份与权限
 
-每个 Skill 就是一份给 Agent 的专业作业说明，放在 `skills/<name>/SKILL.md`，由三段构成：
+- `customer_id` 来自服务端会话（`server.py` 校验已知客户），不信任模型在工具参数里生成的 `customer_id`
+- `ToolBox.call(..., customer_id=...)` 始终使用服务端传入的 `customer_id`，模型伪造其他客户 ID 会被忽略
+- 订单查询强制校验归属；`/api/*` 可选用 `WORKSPACE_TOKEN` 保护
+- 仍需说明：这是一个**单工作台演示**，不是多租户生产鉴权；真实场景应接入登录、RBAC 和审计
 
-- **frontmatter**：`name`、`description`、`triggers`（触发词）、`tools`（允许用的工具）
-- **执行流程**：先做什么、用什么工具、回复写成什么样
-- **约束**：不能承诺什么、什么情况必须转人工
+### 状态存储
 
-改 Skill 不用改一行 Python：加一个目录、写一份 `SKILL.md`，重启即生效（例如再加一个 `invoice/SKILL.md` 专门处理开票）。
+- `customers.json` / `orders.json` / `knowledge.json` 作为演示夹具
+- 会话与工单写入 `data/state.db`（SQLite），重启后保留；旧版 `sessions.json` / `tickets.json` 会在首次启动时迁移
+- 服务内使用锁串行化状态写入，适合单机演示；生产需要迁移到正式数据库和事务设计
 
-### 工具是 Agent 唯一的事实来源
+### 本地模型路由（可选）
 
-订单状态、工单号只能来自工具返回值。LLM 模式下用标准 `tools` 参数做 function calling（最多 4 轮），
-工具返回结果回灌给模型再生成话术；离线模式则用同一套工具 + 模板生成。两条路径共用同一份工具代码，
-保证「有 Key / 没 Key」演示效果一致。
+默认 `config.json` 的 `router.type` 是 `rules`，保证零依赖演示。
+要启用本地模型：
 
-### 接入真实大模型
+```json
+"router": {
+  "type": "local_llm",
+  "model_dir": "G:/AI/models/Qwen3-1.7B"
+}
+```
 
-在项目根目录新建 `.env`（或直接设置环境变量）：
+模型输出固定 JSON：`skill`、`order_no`、`need_clarify`。需要在
+`G:\AI\LiteAgent\.venv` 中安装 PyTorch（CUDA）、Transformers、PEFT、BitsAndBytes、Datasets、TRL。
+
+### 接入远程大模型（原有功能）
+
+在项目根目录新建 `.env` 或设置环境变量：
 
 ```ini
 LLM_API_KEY=你的Key
 ```
 
-`config.json` 默认指向 DeepSeek，任何 OpenAI 兼容接口都可以，改 `base_url` 和 `model` 即可：
+`config.json` 默认指向 DeepSeek，任何 OpenAI 兼容接口都可以，修改 `base_url` 和 `model` 即可。
 
-```json
-"llm": { "base_url": "https://api.deepseek.com/v1", "model": "deepseek-chat" }
+## 五、测试与评测
+
+运行测试（使用含 pytest 的虚拟环境）：
+
+```powershell
+G:\AI\LiteAgent\.venv\Scripts\python.exe -m pytest -q
 ```
 
-启动时控制台会打印当前引擎；页面右上角角标会显示 `LLM 引擎` 或 `离线规则引擎`。
+当前有 21 个测试，覆盖路由基线、上下文追问、转人工暂停、持久化、限流、
+跨客户工具调用防护、模型伪造客户 ID、API 令牌鉴权和未知客户校验。
 
-## 五、面试时可以这样讲
+路由评测：
+
+```powershell
+G:\AI\LiteAgent\.venv\Scripts\python.exe eval\run_eval.py --router rules
+G:\AI\LiteAgent\.venv\Scripts\python.exe eval\run_eval.py --router local_llm --model-dir G:\AI\models\Qwen3-1.7B
+```
+
+当前 40 条冻结用例结果：
+
+| 路由 | Skill accuracy | Order-no accuracy | Parse errors |
+|---|---:|---:|---:|
+| `rules` 关键词基线 | 36/40 = 90.0% | 3/3 = 100% | 0 |
+| `local_llm` 原始 Qwen3-1.7B | 34/40 = 85.0% | 3/3 = 100% | 0 |
+| `qwen_lora_v1`（模板合成数据微调） | 40/40 = 100.0% | 3/3 = 100% | 0 |
+
+**重要限制**：训练数据由模板合成、测试集只有 40 条，微调后的 100% 只能证明训练与评测链路可复现，
+不能证明在真实业务分布上的泛化提升。详见 [eval/README.md](eval/README.md) 和 [training/README.md](training/README.md)。
+
+## 六、QLoRA 实验
+
+完整说明见 [training/README.md](training/README.md)。摘要：
+
+- 基础模型：`Qwen/Qwen3-1.7B`
+- 4-bit NF4 QLoRA，`r=16`，`alpha=32`，目标模块覆盖常见线性层
+- 293 条模板合成训练样本，2 epochs，74 优化步
+- 峰值显存约 3.14 GiB，耗时约 337 秒（RTX 4070 Laptop 8GB）
+- 适配器保存在 `training/outputs/qwen3_1.7b_lora_v1/`，未提交 Git
+
+```powershell
+G:\AI\LiteAgent\.venv\Scripts\python.exe training\train_qlora.py `
+  --model-dir G:\AI\models\Qwen3-1.7B `
+  --train-file training\data\routing_train.jsonl `
+  --output-dir training\outputs\qwen3_1.7b_lora_v1 `
+  --epochs 2 --max-length 512
+```
+
+## 七、面试时可以这样讲
 
 **这个项目是什么**
-> 我用 AI 编程工具独立做的一个 AI 客服 Agent 演示。前端是仿桌面微信的客服工作台，后端是 Python，
-> Agent 负责识别客户意图、命中对应的 Skill、调用工具查订单或知识库，再生成回复；风险问题自动转人工。
 
-**Skill 和 Agent 的关系**
-> Skill 是给 Agent 的作业说明书，写在 SKILL.md 里，包含触发条件、执行流程和约束。Agent 是调度者：
-> 先判断意图，再选 Skill，Skill 决定调哪些工具，最后组织语言。这样业务流程可以沉淀成文件，
-> 改业务不用改代码，也方便做回归测试。
+> 一个可运行的 AI 客服 Agent 演示：含 Skill 路由、工具调用、规则兜底、会话持久化、人工接管和前端工作台。
+> 我在此基础上完成了模块化重构、客户身份权限修复、21 个自动化测试、40 条冻结评测集，
+> 并跑通了 Qwen3-1.7B 的 QLoRA 技能路由微调与前后对比实验。
 
-**什么叫训练 Agent**
-> 我理解企业里的 Agent 训练大多数不是调模型参数，而是配置角色和 System Prompt、接入知识库、
-> 配置 Skills 和工具、设计多轮流程，再用测试用例看回答对不对，持续改 Prompt 和知识库。
-> 我这个 Demo 就是按这个思路做的：先定工具和事实来源，再写 Skill，最后用一批问题回归。
+**为什么规则系统还不够**
 
-**AI 生成代码怎么排查**
-> 我会先跑起来看现象，定位是意图识别、Skill 路由、工具参数还是生成环节出的问题——这个项目右侧的
-> 轨迹面板就是为此做的，每一步都有记录。定位到环节后再看具体代码和输入输出，改完用同一批用例回归。
+> 规则基线在 40 条测试集上达到 90%，但错误集中在“开票/负责人”等词表覆盖不到的表达、
+> “人工智能”误触发人工，以及“不要转人工”这类否定语义。原始 Qwen3-1.7B 零样本是 85%，
+> 两者错误模式不同；QLoRA 试点把测试集做到 100%，但我明确知道这来自模板合成数据，
+> 下一步需要更独立的数据集和多种子实验，不能把这当成泛化结论。
+
+**安全边界**
+
+> Agent 工具调用中的 `customer_id` 不能由模型控制，服务端强制使用会话中的身份；
+> 订单查询校验归属。API 可选启用工作台令牌。当前仍是单机演示，不是完整生产鉴权。
 
 **边界与不足**
-> 个人微信没有做非官方协议接入，涉及账号风控和平台规则，所以目前是模拟聊天窗口；真实落地会走
-> 企业微信或官方客服接口，在客户授权下接入。知识库现在是关键词 + 二元组检索，量大以后会换成向量检索。
 
-## 六、已知限制
+> 知识库仍是关键词 + 二元组检索；没有向量检索；没有多租户登录与审计；
+> 训练数据是模板合成的小规模试点，评测集只有 40 条；本地模型路由默认关闭，需要额外 GPU 环境。
 
-- 会话、工单存在本地 JSON 里，重启不会丢，但不是真正的数据库
-- 离线引擎是规则模板，语义理解不如大模型；有 Key 时效果明显更好
-- 只做单机演示，没有登录、权限和多坐席分配
+## 八、已知限制
+
+- 会话/工单使用 SQLite，但整套服务仍定位为单机演示，不是生产部署
+- 本地模型路由和 QLoRA 训练需要单独的训练环境；默认演示不依赖这些包
+- 离线回复仍是模板；知识库是关键词检索
+- 当前微调与评测是小规模试点，不能写成已取得真实场景显著提升

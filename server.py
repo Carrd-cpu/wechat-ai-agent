@@ -1,10 +1,16 @@
 """零依赖 Web 服务：静态页面 + Agent REST API。
 
 启动：python server.py    （默认 http://127.0.0.1:8000）
+
+可选访问令牌：设置环境变量 WORKSPACE_TOKEN 后，所有 /api/* 请求必须携带
+`X-Workspace-Token: <token>` 请求头（或 `?token=<token>` 查询参数）。
+本机演示未设置该变量时保持零配置可用。
 """
 from __future__ import annotations
 
+import hmac
 import json
+import os
 import socket
 import sys
 import threading
@@ -18,7 +24,11 @@ from agent import CustomerServiceAgent
 BASE_DIR = Path(__file__).resolve().parent
 WEB_DIR = BASE_DIR / "web"
 AGENT = CustomerServiceAgent()
-LOCK = threading.RLock()  # 会话与文件读写串行化，避免并发写坏 sessions.json
+LOCK = threading.RLock()  # 会话写入串行化
+
+
+def workspace_token() -> str:
+    return os.environ.get("WORKSPACE_TOKEN", "").strip()
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -53,10 +63,22 @@ class Handler(SimpleHTTPRequestHandler):
         except json.JSONDecodeError:
             return {}
 
+    def _authorized(self, parsed) -> bool:
+        """Optional workspace token. Empty token = local demo mode."""
+        expected = workspace_token()
+        if not expected:
+            return True
+        supplied = self.headers.get("X-Workspace-Token", "")
+        if not supplied:
+            supplied = (parse_qs(parsed.query).get("token") or [""])[0]
+        return bool(supplied) and hmac.compare_digest(supplied, expected)
+
     # ---------------- 路由 ---------------- #
     def do_GET(self):
         parsed = urlparse(self.path)
         if parsed.path.startswith("/api/"):
+            if not self._authorized(parsed):
+                return self._send_json({"error": "unauthorized"}, 401)
             return self._api_get(parsed)
         if parsed.path == "/":
             self.path = "/index.html"
@@ -67,11 +89,15 @@ class Handler(SimpleHTTPRequestHandler):
         if not parsed.path.startswith("/api/"):
             self.send_error(404)
             return
+        if not self._authorized(parsed):
+            return self._send_json({"error": "unauthorized"}, 401)
         return self._api_post(parsed)
 
     def _api_get(self, parsed):
         if parsed.path == "/api/state":
             customer_id = (parse_qs(parsed.query).get("customer_id") or ["c1"])[0]
+            if customer_id not in AGENT.customers:
+                return self._send_json({"error": "unknown customer"}, 400)
             with LOCK:
                 return self._send_json(AGENT.state(customer_id))
         if parsed.path == "/api/skills":
@@ -90,6 +116,12 @@ class Handler(SimpleHTTPRequestHandler):
         body = self._read_json()
         customer_id = body.get("customer_id") or "c1"
 
+        if parsed.path not in {"/api/chat", "/api/human", "/api/human-say", "/api/reset"}:
+            self.send_error(404)
+            return
+        if customer_id not in AGENT.customers:
+            return self._send_json({"error": "unknown customer"}, 400)
+
         if parsed.path == "/api/chat":
             AGENT.handle(customer_id, body.get("text", ""))
             return self._send_json(AGENT.state(customer_id))
@@ -100,6 +132,7 @@ class Handler(SimpleHTTPRequestHandler):
             else:
                 session = AGENT.session(customer_id)
                 session["status"] = "ai"
+                AGENT.persist_session(customer_id)
                 AGENT.push_message(customer_id, "system", "人工已恢复 AI 自动接待")
             return self._send_json(AGENT.state(customer_id))
 
@@ -111,8 +144,6 @@ class Handler(SimpleHTTPRequestHandler):
 
         if parsed.path == "/api/reset":
             return self._send_json(AGENT.reset(customer_id))
-
-        self.send_error(404)
 
 
 def pick_port(start: int = 8000, end: int = 8010) -> int:
@@ -141,9 +172,14 @@ def main():
     print(" 企业微信 AI 智能客服助手（模拟版）")
     print(f" 地址      ：{url}")
     print(f" 生成引擎  ：{runtime['mode']}  ({runtime['model']})")
+    print(f" 技能路由  ：{runtime.get('router', 'rules')}")
     print(f" 已加载技能：{', '.join(s['name'] for s in runtime['skills'])}")
     if not runtime["llm_enabled"]:
         print(" 提示      ：未检测到 LLM_API_KEY，当前为离线规则模式（功能完整可演示）")
+    if workspace_token():
+        print(f" 访问令牌  ：已启用（打开 {url}/?token=<WORKSPACE_TOKEN>）")
+    else:
+        print(" 访问令牌  ：未设置（仅建议本机演示；可设置 WORKSPACE_TOKEN 启用）")
     print(" 停止服务  ：Ctrl + C")
     print("=" * 60)
 

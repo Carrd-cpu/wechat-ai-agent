@@ -1,0 +1,24 @@
+{
+  "run_name": "qwen_lora_v1",
+  "router": "local_llm",
+  "model_dir": "G:\\AI\\models\\Qwen3-1.7B",
+  "adapter_dir": "training\\outputs\\qwen3_1.7b_lora_v1",
+  "total": 40,
+  "skill_correct": 40,
+  "skill_accuracy": 1.0,
+  "order_no_total": 3,
+  "order_no_correct": 3,
+  "order_no_accuracy": 1.0,
+  "parse_errors": 0,
+  "per_category_accuracy": {
+    "after_sales": 1.0,
+    "general": 1.0,
+    "handoff": 1.0,
+    "negation": 1.0,
+    "order": 1.0,
+    "order_followup": 1.0,
+    "overlap": 1.0,
+    "product": 1.0
+  },
+  "failures": []
+}
