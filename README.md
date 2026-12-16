@@ -189,6 +189,7 @@ G:\AI\LiteAgent\.venv\Scripts\python.exe eval\run_eval.py --router local_llm --m
 | `qwen_lora_v1`（旧版按行切分训练） | 40/40 = 100.0% | 3/3 = 100% | 0 |
 | `qwen_lora_v2`（修复泄漏后按模板组切分重训） | 39/40 = 97.5% | 3/3 = 100% | 0 |
 | `qwen_lora_v3`（补齐 clarify/handoff 数据后重训） | 39/40 = 97.5% | 3/3 = 100% | 0 |
+| `qwen_lora_v4`（补充口语化客服数据后） | 38/40 = 95.0% | 3/3 = 100% | 0 |
 
 **重要限制**：训练数据由模板合成、旧测试集只有 40 条；修复训练/验证切分泄漏后重训的 v2/v3 适配器在旧测试集上都是 97.5%，
 仍只能证明训练与评测链路可复现，不能证明在真实业务分布上的泛化提升。详见 [eval/README.md](eval/README.md) 和 [training/README.md](training/README.md)。
@@ -218,8 +219,9 @@ G:\AI\LiteAgent\.venv\Scripts\python.exe eval\validate_dataset.py `
 | 原始 Qwen3-1.7B | 36/50 = 72.0% | 47/50 = 94.0% |
 | QLoRA v2 | 46/50 = 92.0% | 48/50 = 96.0% |
 | QLoRA v3（补充 clarify/handoff 数据后） | 47/50 = 94.0% | 50/50 = 100.0% |
+| QLoRA v4（补充口语化客服数据后） | 48/50 = 96.0% | 49/50 = 98.0% |
 
-LoRA v2 在换到措辞更独立的新草案后从 97.5% 降到 92.0%；针对 `need_clarify=true`、法务/退款/解约/投诉升级等缺口扩充训练数据后，v3 在 dev 草案上升到 94.0%，`need_clarify` 达到 100%。但 v3 的新错误转移到 `系统上线节点有更新吗`（判成产品）、`订单……实施负责人是谁`（判成人工）和 `安装 Python`（判成产品），说明泛化仍有明显边界。由于已经查看过草案错误，这 50 条应作为 dev 集；最终报告需要人工复核并冻结一套新的独立测试集（当前 v3 草案仍未查看/未评估）。
+LoRA v2 在换到措辞更独立的新草案后从 97.5% 降到 92.0%；针对 `need_clarify=true`、法务/退款/解约/投诉升级等缺口扩充训练数据后，v3 在 dev 草案上升到 94.0%，`need_clarify` 达到 100%。v4 进一步补入口语化表达后，dev 草案升到 96.0%，但 v1 测试集从 97.5% 降到 95.0%；v4 的 v2 dev 错误为 `智能客服把我们的产品价格说错了`（售后→产品）和 `退款怎么办，我要申请退款`（人工→售后，且 need_clarify 误判），v1 错误为 `机器人答错价格了，怎么处理`（售后→产品）和 x01（人工→售后）。这是数据扩充的混合结果，不能只看单一分数选模型。由于已经查看过草案错误，这 50 条应作为 dev 集；最终报告需要人工复核并冻结一套新的独立测试集（当前 v3 草案仍未查看/未评估）。
 
 ## 六、QLoRA 实验
 
@@ -227,16 +229,16 @@ LoRA v2 在换到措辞更独立的新草案后从 97.5% 降到 92.0%；针对 `
 
 - 基础模型：`Qwen/Qwen3-1.7B`
 - 4-bit NF4 QLoRA，`r=16`，`alpha=32`，目标模块覆盖常见线性层
-- 366 条模板合成训练样本（按 `template_group` 分组切分；44 条验证；其中 `need_clarify=true` 为 train 21 / val 3），2 epochs，92 优化步
-- 峰值显存约 3.14 GiB，耗时约 473 秒（RTX 4070 Laptop 8GB）
-- 适配器保存在 `training/outputs/qwen3_1.7b_lora_v3/`，未提交 Git
-- 训练数据新增：售后工单缺详情（clarify=true）、法务/退款/解约/投诉升级、产品可靠性/能力咨询、否定转人工变体
+- 537 条模板合成训练样本（按 `template_group` 分组切分；53 条验证；其中 `need_clarify=true` 为 train 39 / val 0），2 epochs，135 优化步
+- 峰值显存约 3.14 GiB，耗时约 766 秒（RTX 4070 Laptop 8GB）
+- 适配器保存在 `training/outputs/qwen3_1.7b_lora_v4/`，未提交 Git
+- 训练数据新增：售后工单缺详情（clarify=true）、法务/退款/解约/投诉升级、产品可靠性/能力咨询、否定转人工变体，以及 v4 的口语化/短句/错别字风格客服表达
 
 ```powershell
 G:\AI\LiteAgent\.venv\Scripts\python.exe training\train_qlora.py `
   --model-dir G:\AI\models\Qwen3-1.7B `
   --train-file training\data\routing_train.jsonl `
-  --output-dir training\outputs\qwen3_1.7b_lora_v3 `
+  --output-dir training\outputs\qwen3_1.7b_lora_v4 `
   --epochs 2 --max-length 512
 ```
 
@@ -253,8 +255,8 @@ G:\AI\LiteAgent\.venv\Scripts\python.exe training\train_qlora.py `
 > 规则基线在 40 条测试集上达到 90%，但错误集中在“开票/负责人”等词表覆盖不到的表达、
 > “人工智能”误触发人工，以及“不要转人工”这类否定语义。原始 Qwen3-1.7B 零样本是 85%，
 > 两者错误模式不同；QLoRA 在旧测试集上从 85% 提升到 97.5%（早期版本曾到 100%，但后来发现训练/验证切分泄漏并修复），
-> 在作为 dev 的 v2 草案上从 92% 提升到 94%，并且补齐了 need_clarify 和法务/退款/解约的人工接管样本；
-> 但我明确知道这仍来自模板合成数据和小数据集，下一步需要人工冻结独立测试集和多种子实验，不能把这当成泛化结论。
+> 在作为 dev 的 v2 草案上从 92% 提升到 94%，补齐了 need_clarify 和法务/退款/解约的人工接管样本；
+> 口语化扩充的 v4 在 dev 上到 96%，但在旧测试集回落到 95%；我明确知道这仍来自模板合成数据和小数据集，下一步需要人工冻结独立测试集和多种子实验，不能把这当成泛化结论。
 
 **安全与多租户**
 

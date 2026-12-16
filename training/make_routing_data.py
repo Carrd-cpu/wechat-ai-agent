@@ -141,6 +141,73 @@ PRODUCT_CAPABILITY = [
     "系统断网还能用吗",
     "最多支持多少路并发",
 ]
+# More colloquial / short-form customer-service training phrases (v4).
+ORDER_CHAT_EXPLICIT = [
+    "单子 {order} 咋样了",
+    "帮我康康 {order} 的进度呗",
+    "订单 {order} 现在卡在哪一步了",
+    "我下单之后一直没动静，帮我看看订单 {order}",
+]
+ORDER_CHAT_GENERIC = [
+    "系统啥时候给我部署好啊",
+    "我们那个项目啥时候能验收",
+]
+ORDER_CHAT_FOLLOWUP = [
+    "那现在啥进度",
+    "啥时候能搞定",
+]
+PRODUCT_CHAT = [
+    "你们这个咋收费啊",
+    "能开票不",
+    "支持私有化不",
+    "能不能接抖音",
+    "培训咋安排",
+    "数据放哪儿啊安全吗",
+    "有试用没",
+    "报价单能发我一份吗",
+]
+AFTER_SALES_CHAT = [
+    "系统崩了，赶紧看看",
+    "后台进不去，一直转圈",
+    "机器人瞎答，答的全不对",
+    "上传文件报错了",
+    "知识库搜出来的内容不对",
+    "这个按钮怎么点都没反应",
+]
+CLARIFY_EXTRA = [
+    "帮我提个工单",
+    "我要反馈下售后问题",
+    "麻烦建个工单",
+    "我要报修",
+    "帮我登记一下故障",
+]
+HANDOFF_CHAT = [
+    "给我转人工吧",
+    "能不能叫真人客服",
+    "把你们管事的叫来",
+    "我要投诉，太离谱了",
+    "服务太差了，我要找领导",
+    "我要退钱",
+    "合同我不想继续了",
+    "律师函我这边已经准备好了",
+    "给我投诉渠道",
+    "我要找你们老板理论",
+    "你们售后太差了，我要举报",
+]
+HARD_CHAT = [
+    ("我不投诉，别转人工，帮我看下订单 {order} 进度", "order-query", "order"),
+    ("不要找领导的，我只想问问开票", "product-consult", None),
+    ("不用叫真人，机器人告诉我费用就行", "product-consult", None),
+    ("没有想退费，我就问问续费价格", "product-consult", None),
+    ("系统崩了但不投诉，帮我修就行", "after-sales", None),
+    ("人工智能客服会胡编吗", "product-consult", None),
+    ("你们这个 AI 准确率咋样", "product-consult", None),
+]
+GENERAL_CHAT = [
+    "您好",
+    "谢谢啦",
+    "先这样吧",
+]
 GENERAL = [
     "早上好呀",
     "多谢你的帮忙",
@@ -246,6 +313,47 @@ def build_rows() -> list[dict]:
         group = f"general_{i:02d}"
         for prefix in PREFIXES:
             add("general", prefix + template, None, template_group=group)
+
+    # v4 additions: colloquial / short-form service utterances.
+    for i, template in enumerate(ORDER_CHAT_EXPLICIT, 1):
+        group = f"order_chat_explicit_{i:02d}"
+        for order in ORDERS:
+            for prefix in PREFIXES:
+                add("order", prefix + template.format(order=order), "order-query", order, template_group=group)
+    for i, template in enumerate(ORDER_CHAT_GENERIC, 1):
+        group = f"order_chat_generic_{i:02d}"
+        for prefix in PREFIXES:
+            add("order", prefix + template, "order-query", template_group=group)
+    for i, template in enumerate(ORDER_CHAT_FOLLOWUP, 1):
+        group = f"order_chat_followup_{i:02d}"
+        for context in ORDERS:
+            add("order_followup", template, "order-query", None, context, template_group=group)
+    for i, template in enumerate(PRODUCT_CHAT, 1):
+        group = f"product_chat_{i:02d}"
+        for prefix in PREFIXES:
+            add("product", prefix + template, "product-consult", template_group=group)
+    for i, template in enumerate(AFTER_SALES_CHAT, 1):
+        group = f"after_sales_chat_{i:02d}"
+        for prefix in PREFIXES:
+            add("after_sales", prefix + template, "after-sales", template_group=group)
+    for i, template in enumerate(CLARIFY_EXTRA, 1):
+        group = f"clarify_extra_{i:02d}"
+        for prefix in PREFIXES:
+            add("after_sales", prefix + template, "after-sales", template_group=group, need_clarify=True)
+    for i, template in enumerate(HANDOFF_CHAT, 1):
+        group = f"handoff_chat_{i:02d}"
+        for prefix in PREFIXES:
+            add("handoff", prefix + template, "human-handoff", template_group=group)
+    for i, (template, skill, kind) in enumerate(HARD_CHAT, 1):
+        group = f"hard_chat_{i:02d}"
+        if kind == "order":
+            for order in ORDERS:
+                add("negation", template.format(order=order), skill, order, template_group=group)
+        else:
+            add("negation", template, skill, template_group=group)
+    for i, template in enumerate(GENERAL_CHAT, 1):
+        group = f"general_chat_{i:02d}"
+        add("general", template, None, template_group=group)
     return rows
 
 
