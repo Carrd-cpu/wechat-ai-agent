@@ -208,6 +208,16 @@ G:\AI\LiteAgent\.venv\Scripts\python.exe eval\validate_dataset.py `
 
 校验结果：**0 errors**；当前仅提示 50 条草案待人工复核，以及同一输入在不同 `last_order_no` 上下文下重复出现在同一集合内。该检查还发现并修复了旧版训练/验证集按行随机切分导致的模板泄漏——现在按 `template_group` 分组切分为 290 条 train / 33 条 dev。
 
+在 50 条 v2 草案上的初步评测（草案尚未人工复核，结果仅作开发参考）：
+
+| 路由 | Skill accuracy | Need-clarify accuracy |
+|---|---:|---:|
+| 规则基线 | 32/50 = 64.0% | 48/50 = 96.0% |
+| 原始 Qwen3-1.7B | 36/50 = 72.0% | 47/50 = 94.0% |
+| QLoRA v2 | 46/50 = 92.0% | 48/50 = 96.0% |
+
+LoRA v2 在换到措辞更独立的新草案后从 97.5% 降到 92.0%，说明模板数据的泛化仍然有限。错误集中在：`need_clarify=true` 样本（训练数据目前全为 false）、退订/律师/退款申请未转人工、以及一个产品可靠性问题误判为售后。由于已经查看了草案错误，后续应把这 50 条定位为 dev 集；最终报告需要人工复核并冻结一套新的独立测试集。
+
 ## 六、QLoRA 实验
 
 完整说明见 [training/README.md](training/README.md)。摘要：

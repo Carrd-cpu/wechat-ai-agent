@@ -59,6 +59,8 @@ def main() -> int:
     skill_correct = 0
     order_total = 0
     order_correct = 0
+    clarify_total = 0
+    clarify_correct = 0
     parse_errors = 0
     per_category: dict[str, list[bool]] = {}
     failures = []
@@ -77,6 +79,12 @@ def main() -> int:
             order_total += 1
             order_ok = decision.order_no == expected_order
             order_correct += int(order_ok)
+        expected_clarify = case.get("expected_need_clarify")
+        clarify_ok = None
+        if isinstance(expected_clarify, bool):
+            clarify_total += 1
+            clarify_ok = decision.need_clarify == expected_clarify
+            clarify_correct += int(clarify_ok)
         if decision.error:
             parse_errors += 1
 
@@ -91,14 +99,16 @@ def main() -> int:
             "expected_order_no": expected_order,
             "predicted_order_no": decision.order_no,
             "order_ok": order_ok,
+            "expected_need_clarify": expected_clarify if isinstance(expected_clarify, bool) else None,
             "need_clarify": decision.need_clarify,
+            "need_clarify_ok": clarify_ok,
             "source": decision.source,
             "note": decision.note,
             "raw": decision.raw,
             "error": decision.error,
         }
         predictions.append(row)
-        if not skill_ok or (order_ok is False):
+        if not skill_ok or (order_ok is False) or (clarify_ok is False):
             failures.append(row)
 
     results_dir = Path(args.results_dir)
@@ -121,6 +131,9 @@ def main() -> int:
         "order_no_total": order_total,
         "order_no_correct": order_correct,
         "order_no_accuracy": round(order_correct / order_total, 4) if order_total else None,
+        "need_clarify_total": clarify_total,
+        "need_clarify_correct": clarify_correct,
+        "need_clarify_accuracy": round(clarify_correct / clarify_total, 4) if clarify_total else None,
         "parse_errors": parse_errors,
         "per_category_accuracy": {
             cat: round(sum(values) / len(values), 4) for cat, values in sorted(per_category.items())
@@ -132,6 +145,7 @@ def main() -> int:
     print(f"Router: {args.router} (run: {run_name})")
     print(f"Skill accuracy: {skill_correct}/{total} = {summary['skill_accuracy']:.1%}")
     print(f"Order-no accuracy: {order_correct}/{order_total} = {summary['order_no_accuracy']}" if order_total else "Order-no accuracy: n/a")
+    print(f"Need-clarify accuracy: {clarify_correct}/{clarify_total} = {summary['need_clarify_accuracy']}" if clarify_total else "Need-clarify accuracy: n/a")
     print(f"Parse errors: {parse_errors}")
     print("Per-category skill accuracy:")
     for cat, acc in summary["per_category_accuracy"].items():
@@ -142,6 +156,8 @@ def main() -> int:
             detail = f"skill {row['expected_skill']} -> {row['predicted_skill']}"
             if row["order_ok"] is False:
                 detail += f"; order {row['expected_order_no']} -> {row['predicted_order_no']}"
+            if row["need_clarify_ok"] is False:
+                detail += f"; need_clarify {row['expected_need_clarify']} -> {row['need_clarify']}"
             if row["error"]:
                 detail += f"; error={row['error']}"
             print(f"  [{row['id']}] {row['input']} ({detail})")
