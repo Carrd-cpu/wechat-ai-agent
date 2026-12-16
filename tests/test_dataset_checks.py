@@ -165,6 +165,6 @@ def test_repository_test_set_v3_is_clean_against_all_existing_sets():
     }
     report = validate_datasets(datasets)
     assert report["ok"], report["errors"]
-    assert report["stats"]["test"]["rows"] == 80
-    assert report["stats"]["test"]["pending_review"] == 80
+    assert report["stats"]["test"]["rows"] == 95
+    assert report["stats"]["test"]["pending_review"] == 95
     assert report["stats"]["extra2:test-set-v1"]["format"] == ["v1"]

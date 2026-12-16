@@ -208,7 +208,7 @@ G:\AI\LiteAgent\.venv\Scripts\python.exe eval\run_eval.py --router local_llm --m
 - 标注规范：[docs/annotation_guidelines.md](docs/annotation_guidelines.md)（标签优先级、否定语义、订单号、need_clarify、切分与质检流程）
 - v2 Schema：`eval/schema_v2.json`
 - v2 测试集草案：`eval/dev-set-v2.jsonl`，50 条，**当前全部为 `review_status=pending`，尚未人工复核，也未冻结**；已用于初步错误分析，后续应作为 dev/开发集
-- v3 测试集草案：`eval/test-set-v3.jsonl`，80 条，**当前全部为 `review_status=pending`，尚未人工复核，未冻结、未用于训练或评估**；其中 `null` 类只保留客服对话边界（问候、道谢、暂缓联系、收尾），不放与业务无关的通用知识问题
+- v3 测试集草案：`eval/test-set-v3.jsonl`，95 条，**当前全部为 `review_status=pending`，尚未人工复核，未冻结、未用于训练或评估**；包含客服边界（问候、道谢、暂缓联系、收尾）和 15 条由网上离谱客服提问改编的鲁棒性用例
 - 泄漏检查脚本：`eval/validate_dataset.py`（可检查 train/dev/test 的格式、重复、跨切分高相似度、`template_group` 泄漏，并输出 SHA256）
 
 ```powershell
@@ -218,7 +218,7 @@ G:\AI\LiteAgent\.venv\Scripts\python.exe eval\validate_dataset.py `
   --test eval\dev-set-v2.jsonl
 ```
 
-校验结果：**0 errors**；当前仅提示 50 条 v2 草案和 80 条 v3 草案待人工复核，以及同一输入在不同 `last_order_no` 上下文下重复出现在同一集合内。该检查还发现并修复了旧版训练/验证集按行随机切分导致的模板泄漏——现在按 `template_group` 分组切分为 366 条 train / 44 条 dev。校验脚本也兼容旧 v1 格式，并支持 `--extra` 追加参考数据集（例如 v2 草案、旧 v1 测试集）。
+校验结果：**0 errors**；当前仅提示 50 条 v2 草案和 95 条 v3 草案待人工复核，以及同一输入在不同 `last_order_no` 上下文下重复出现在同一集合内。该检查还发现并修复了旧版训练/验证集按行随机切分导致的模板泄漏——现在按 `template_group` 分组切分为 537 条 train / 53 条 dev。校验脚本也兼容旧 v1 格式，并支持 `--extra` 追加参考数据集（例如 v2 草案、旧 v1 测试集）。
 
 在 50 条 v2 草案上的初步评测（草案尚未人工复核，结果仅作开发参考）：
 
