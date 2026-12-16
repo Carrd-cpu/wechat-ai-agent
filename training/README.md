@@ -6,50 +6,60 @@
 ## 数据
 
 - `make_routing_data.py`：模板合成的训练/验证数据，**不是人工标注数据集**
-- `data/routing_train.jsonl`：290 条
-- `data/routing_val.jsonl`：33 条
+- `data/routing_train.jsonl`：366 条
+- `data/routing_val.jsonl`：44 条
 - 每条数据带 `template_group`；训练/验证按 `template_group` 分组切分，同一个模板组不会跨集合
-- 与 `eval/cases.jsonl` 无完全相同的输入文本，但不代表任务分布独立
+- 当前训练数据中 `need_clarify=true`：train 21 条、val 3 条
+- 训练模板已补充：售后工单缺详情（clarify=true）、法务/退款/解约/投诉升级、产品可靠性与能力咨询、否定转人工变体
+- 与 `eval/cases.jsonl`、`eval/cases_v2_draft.jsonl`、`eval/cases_v3_draft.jsonl` 通过了重复/高相似/模板组泄漏检查（校验结果 0 errors）
 - 说明：更早的 `qwen3_1.7b_lora_v1` 适配器是在修复前的按行随机切分（293 train / 30 dev）上训练的；
-  该切分已被 `eval/validate_dataset.py` 发现有模板泄漏，后续实验应使用按组切分的 v2 产物
+  该切分已被 `eval/validate_dataset.py` 发现有模板泄漏。`qwen3_1.7b_lora_v2` 是修复泄漏后（290/33）的产物；
+  当前应使用 `qwen3_1.7b_lora_v3`
 - 重新生成：
 
 ```powershell
 G:\AI\LiteAgent\.venv\Scripts\python.exe training\make_routing_data.py
 ```
 
-## 训练配置（v2，按组切分）
+## 训练配置（v3，按组切分 + 数据扩充）
 
 - 基础模型：`Qwen/Qwen3-1.7B`，本地路径 `G:\AI\models\Qwen3-1.7B`
 - 4-bit NF4 QLoRA，`r=16`，`lora_alpha=32`，`lora_dropout=0.05`
 - 目标模块：`q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj`
-- 训练：2 epochs，290 条样本，`gradient_accumulation=8`，`max_length=512`，`lr=2e-4`
-- 结果：73 个优化步、580 个 micro-step、耗时约 310 秒、峰值显存约 **3.14 GiB**
+- 训练：2 epochs，366 条样本，`gradient_accumulation=8`，`max_length=512`，`lr=2e-4`
+- 结果：92 个优化步、732 个 micro-step、耗时约 473 秒、峰值显存约 **3.14 GiB**
 - 可训练参数：17,432,576（约 1.00%）
-- 适配器输出：`training/outputs/qwen3_1.7b_lora_v2/`（约 70 MB，未提交 Git）
+- 适配器输出：`training/outputs/qwen3_1.7b_lora_v3/`（约 70 MB，未提交 Git）
 
 ```powershell
 G:\AI\LiteAgent\.venv\Scripts\python.exe training\train_qlora.py `
   --model-dir G:\AI\models\Qwen3-1.7B `
   --train-file training\data\routing_train.jsonl `
-  --output-dir training\outputs\qwen3_1.7b_lora_v2 `
+  --output-dir training\outputs\qwen3_1.7b_lora_v3 `
   --epochs 2 --max-length 512
 ```
 
 ## 评测
 
 ```powershell
+# 旧 40 条测试集
 G:\AI\LiteAgent\.venv\Scripts\python.exe eval\run_eval.py `
-  --router local_llm `
-  --model-dir G:\AI\models\Qwen3-1.7B `
-  --adapter-dir training\outputs\qwen3_1.7b_lora_v2 `
-  --run-name qwen_lora_v2
+  --router local_llm --model-dir G:\AI\models\Qwen3-1.7B `
+  --adapter-dir training\outputs\qwen3_1.7b_lora_v3 --run-name qwen_lora_v3
+
+# v2 开发草案（已用于错误分析，不再是最终 test）
+G:\AI\LiteAgent\.venv\Scripts\python.exe eval\run_eval.py `
+  --router local_llm --model-dir G:\AI\models\Qwen3-1.7B `
+  --adapter-dir training\outputs\qwen3_1.7b_lora_v3 `
+  --cases eval\cases_v2_draft.jsonl --run-name qwen_lora_v3_v2_draft
 ```
+
+当前结果：旧 40 条测试集 `qwen_lora_v3` 为 39/40 = 97.5%（唯一错误是投诉+售后重叠的 x01）；v2 dev 草案为 47/50 = 94.0%，`need_clarify` 50/50 = 100%。`eval/cases_v3_draft.jsonl`（80 条）尚未人工复核，也未用于训练或评估。
 
 ## 重要限制
 
 1. 训练数据由模板合成，分布与测试集接近；100% 的评测结果说明流程和拟合能力，**不能证明泛化能力**。
-2. 旧版测试集只有 40 条，单人标注，统计上不稳定；新版 `eval/cases_v2_draft.jsonl` 有 50 条，但当前全部是 AI 起草、待人工复核的草案（`review_status=pending`），尚未冻结或用于正式评测。
+2. 旧版测试集只有 40 条，单人标注，统计上不稳定；`eval/cases_v2_draft.jsonl` 有 50 条（已用于初步错误分析，作为 dev），`eval/cases_v3_draft.jsonl` 有 80 条全新的待人工复核草案（`review_status=pending`），尚未冻结；最终报告应使用人工复核并冻结的独立测试集。
 3. 目前还没有与原始模型做统计显著性检验，也没有多随机种子重复训练。
 4. 当前评测是单轮输入 + 可选 `last_order_no` 上下文，没有覆盖完整多轮对话、工具执行结果校验和客服回复质量。
 5. 训练数据与旧测试集文本不重复，但都由类似模板构成；在对外汇报时应明确标注“template-based synthetic pilot”。

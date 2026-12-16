@@ -28,8 +28,9 @@
 | `local_llm`（原始 Qwen3-1.7B，0-shot） | 34/40 = **85.0%** | 3/3 = 100% | 0 |
 | `qwen_lora_v1`（旧版按行切分训练） | 40/40 = **100.0%** | 3/3 = 100% | 0 |
 | `qwen_lora_v2`（修复泄漏、按模板组切分重训） | 39/40 = **97.5%** | 3/3 = 100% | 0 |
+| `qwen_lora_v3`（补充 clarify/handoff 数据后重训） | 39/40 = **97.5%** | 3/3 = 100% | 0 |
 
-`qwen_lora_v2` 的唯一错误是 `x01`：“机器人把价格答错了，客户要投诉”被判为 `after-sales`，而按标注规范的优先级应判为 `human-handoff`。这说明即使在旧测试集上，优化后的模型在“投诉 + 售后”重叠场景仍有边界问题。v1 适配器是在修复训练/验证切分泄漏之前训练的，仅保留作历史对照。
+`qwen_lora_v2` / `qwen_lora_v3` 的唯一错误是 `x01`：“机器人把价格答错了，客户要投诉”被判为 `after-sales`，而按标注规范的优先级应判为 `human-handoff`。这说明即使在旧测试集上，优化后的模型在“投诉 + 售后”重叠场景仍有边界问题。v1 适配器是在修复训练/验证切分泄漏之前训练的，仅保留作历史对照。
 
 规则基线错误：`能开票吗`（开票没有命中“发票”）、`我要找你们负责人`（触发词不完整）、`不要转人工，我想问下怎么收费`（把“人工”误判为转人工）、`你觉得人工智能会取代程序员吗？`（“人工智能”触发“人工”）。
 
@@ -46,16 +47,17 @@
 | `rules` | 32/50 = 64.0% | 5/5 = 100% | 48/50 = 96.0% | 0 |
 | `local_llm` 原始 Qwen3-1.7B | 36/50 = 72.0% | 5/5 = 100% | 47/50 = 94.0% | 0 |
 | `qwen_lora_v2` | 46/50 = 92.0% | 5/5 = 100% | 48/50 = 96.0% | 0 |
+| `qwen_lora_v3`（补充 clarify/handoff 数据后重训） | 47/50 = 94.0% | 5/5 = 100% | 50/50 = 100.0% | 0 |
 
 主要发现：
 
 - 换到措辞更独立的新草案后，LoRA v2 从旧测试集的 97.5% 下降到 92.0%；说明模板训练数据的泛化仍然有限。
-- 原始模型的 handoff 类别只有 30% 准确率；LoRA 把 handoff 提到 70%，但仍存在明显边界问题。
-- LoRA v2 剩余错误：`a05/a08` 需要追问却没有标 `need_clarify=true`；`h06/h07/h10` 退订/律师/退款申请没有判为人工；`x03` 产品可靠性问题被判为售后。
-- 训练数据目前所有样本的 `need_clarify` 都是 false，这是技能路由训练本身明确的标签覆盖缺口。
+- 原始模型的 handoff 类别只有 30% 准确率；LoRA v2 把 handoff 提到 70%，v3 在补齐法务/退款/解约/投诉升级样本后，handoff、hard_negative、product、after_sales 在 v2 dev 上均为 100%。
+- LoRA v2 剩余错误：`a05/a08` 需要追问却没有标 `need_clarify=true`；`h06/h07/h10` 退订/律师/退款申请没有判为人工；`x03` 产品可靠性问题被判为售后；这些在 LoRA v3 上均已修复，v3 的 `need_clarify` 准确率为 50/50。
+- LoRA v3 的新错误：`v2_o04 系统上线节点有更新吗`（order → product-consult）、`v2_o08 帮我看下订单 ZW20261202003 的实施负责人是谁`（order → human-handoff）、`v2_n04 怎么在电脑上安装 Python`（null → product-consult）。说明补数据后仍存在泛化边界。
 - 规则基线在否定、模糊表达、关键词陷阱上仍然较弱。
 
-重要说明：这 50 条草案尚未人工复核；并且我们已经看过这些错误，因此它们更适合作为后续开发的 **开发集/dev 集**，不能再当作最终未污染的 test 集。若要报告最终效果，需要人工复核后建立一个新的、冻结的独立测试集。草案结果文件：`eval/results/rules_v2_draft.*`、`qwen_base_v2_draft.*`、`qwen_lora_v2_draft.*`。
+重要说明：这 50 条草案尚未人工复核；并且我们已经看过这些错误，因此它们更适合作为后续开发的 **开发集/dev 集**，不能再当作最终未污染的 test 集。若要报告最终效果，需要人工复核后建立一个新的、冻结的独立测试集。**v3 草案（80 条）目前仍未查看、未评估，留作候选测试集。** 草案结果文件：`eval/results/rules_v2_draft.*`、`qwen_base_v2_draft.*`、`qwen_lora_v2_draft.*`、`qwen_lora_v3_v2_draft.*`。
 
 ## v3 测试集草案（待人工复核）
 
@@ -92,7 +94,7 @@ G:\AI\LiteAgent\.venv\Scripts\python.exe eval\validate_dataset.py `
 - 50 条 v2 草案仍为 `pending`；
 - 同一追问句在不同 `last_order_no` 上下文下重复出现在同一集合内（按模板组切分后允许，模型需要学习上下文差异）。
 
-该检查还实际发现了旧版训练/验证数据按行随机切分造成的模板泄漏，并促使 `training/make_routing_data.py` 改为按 `template_group` 分组切分（当前 290 train / 33 dev）。此外，它发现了 v2 草案中的 `1+1 等于几` 与训练集重复，该条已替换。
+该检查还实际发现了旧版训练/验证数据按行随机切分造成的模板泄漏，并促使 `training/make_routing_data.py` 改为按 `template_group` 分组切分（当前 366 train / 44 dev，其中 need_clarify=true 为 train 21 / val 3）。此外，它发现了 v2 草案中的 `1+1 等于几` 与训练集重复，该条已替换。
 
 ## 复现
 
@@ -104,6 +106,6 @@ G:\AI\LiteAgent\.venv\Scripts\python.exe eval\run_eval.py --router rules
 $env:HF_HUB_OFFLINE='1'
 G:\AI\LiteAgent\.venv\Scripts\python.exe eval\run_eval.py --router local_llm --model-dir G:\AI\models\Qwen3-1.7B
 
-# 微调适配器（v2，按组切分重训）
-G:\AI\LiteAgent\.venv\Scripts\python.exe eval\run_eval.py --router local_llm --model-dir G:\AI\models\Qwen3-1.7B --adapter-dir training\outputs\qwen3_1.7b_lora_v2 --run-name qwen_lora_v2
+# 微调适配器（v3，补充 clarify/handoff 数据后重训）
+G:\AI\LiteAgent\.venv\Scripts\python.exe eval\run_eval.py --router local_llm --model-dir G:\AI\models\Qwen3-1.7B --adapter-dir training\outputs\qwen3_1.7b_lora_v3 --run-name qwen_lora_v3
 ```

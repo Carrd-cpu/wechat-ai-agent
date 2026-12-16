@@ -104,6 +104,43 @@ NEGATION = [
     ("别转人工，我想了解下怎么收费", "product-consult", None),
     ("我不需要人工，你们的数据安全怎么保证", "product-consult", None),
 ]
+NEGATION_EXTRA = [
+    "我不找人工，发票怎么开",
+    "别再转人工了，帮我看看续费价格",
+    "不需要人工介入，我想了解私有化部署",
+]
+AFTER_SALES_CLARIFY = [
+    "我这边需要提交一份售后单",
+    "能帮我登记一下故障吗",
+    "请帮我建一个售后记录",
+    "我想申请售后处理",
+    "麻烦提交一下问题反馈",
+    "帮我登记报修信息",
+    "请帮我建一个服务工单",
+    "我要提交故障记录",
+]
+HANDOFF_EXTRA = [
+    "我要请律师处理这件事",
+    "我要申请退费",
+    "请帮我解除合同",
+    "合同我要终止合作",
+    "我要找你们经理",
+    "我要投诉你们的服务",
+    "帮我转接人工坐席",
+    "我要举报你们的负责人",
+    "我要退订这个服务",
+    "我要投诉到消费者协会",
+    "你们负责人出来",
+    "我准备走法律程序",
+]
+PRODUCT_CAPABILITY = [
+    "智能客服回答准确率怎么样",
+    "大模型会不会给出错误答案",
+    "怎么保证机器人回答不出错",
+    "你们有准确率测试报告吗",
+    "系统断网还能用吗",
+    "最多支持多少路并发",
+]
 GENERAL = [
     "早上好呀",
     "多谢你的帮忙",
@@ -120,8 +157,8 @@ GENERAL = [
 ]
 
 
-def answer(skill: str | None, order_no: str | None = None) -> dict:
-    return {"skill": skill, "order_no": order_no, "need_clarify": False}
+def answer(skill: str | None, order_no: str | None = None, need_clarify: bool = False) -> dict:
+    return {"skill": skill, "order_no": order_no, "need_clarify": need_clarify}
 
 
 def build_rows() -> list[dict]:
@@ -135,6 +172,7 @@ def build_rows() -> list[dict]:
         order_no: str | None = None,
         last_order_no: str = "",
         template_group: str = "",
+        need_clarify: bool = False,
     ) -> None:
         text = text.strip()
         key = (text, last_order_no)
@@ -147,7 +185,7 @@ def build_rows() -> list[dict]:
             "template_group": template_group,
             "input": text,
             "last_order_no": last_order_no or None,
-            "output": answer(skill, order_no),
+            "output": answer(skill, order_no, need_clarify),
         })
 
     for i, template in enumerate(ORDER_EXPLICIT, 1):
@@ -171,8 +209,16 @@ def build_rows() -> list[dict]:
         group = f"product_{i:02d}"
         for prefix in PREFIXES:
             add("product", prefix + template, "product-consult", template_group=group)
+    for i, template in enumerate(PRODUCT_CAPABILITY, 1):
+        group = f"product_capability_{i:02d}"
+        for prefix in PREFIXES:
+            add("product", prefix + template, "product-consult", template_group=group)
     for i, template in enumerate(HANDOFF, 1):
         group = f"handoff_{i:02d}"
+        for prefix in PREFIXES:
+            add("handoff", prefix + template, "human-handoff", template_group=group)
+    for i, template in enumerate(HANDOFF_EXTRA, 1):
+        group = f"handoff_extra_{i:02d}"
         for prefix in PREFIXES:
             add("handoff", prefix + template, "human-handoff", template_group=group)
     for i, (template, skill, kind) in enumerate(NEGATION, 1):
@@ -182,6 +228,20 @@ def build_rows() -> list[dict]:
                 add("negation", template.format(order=order), skill, order, template_group=group)
         else:
             add("negation", template, skill, template_group=group)
+    for i, template in enumerate(NEGATION_EXTRA, 1):
+        group = f"negation_extra_{i:02d}"
+        for prefix in PREFIXES:
+            add("negation", prefix + template, "product-consult", template_group=group)
+    for i, template in enumerate(AFTER_SALES_CLARIFY, 1):
+        group = f"clarify_{i:02d}"
+        for prefix in PREFIXES:
+            add(
+                "after_sales",
+                prefix + template,
+                "after-sales",
+                template_group=group,
+                need_clarify=True,
+            )
     for i, template in enumerate(GENERAL, 1):
         group = f"general_{i:02d}"
         for prefix in PREFIXES:
@@ -226,6 +286,9 @@ def main() -> int:
         counts[(row["category"], row["output"]["skill"])] += 1
     for (category, skill), count in sorted(counts.items(), key=lambda item: str(item[0])):
         print(f"  train {category:15s} skill={str(skill):15s} {count}")
+    clarify_train = sum(1 for row in train if row["output"].get("need_clarify"))
+    clarify_val = sum(1 for row in val if row["output"].get("need_clarify"))
+    print(f"  need_clarify=true: train={clarify_train}, val={clarify_val}")
     return 0
 
 
