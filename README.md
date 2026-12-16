@@ -198,7 +198,7 @@ G:\AI\LiteAgent\.venv\Scripts\python.exe eval\run_eval.py --router local_llm --m
 - 标注规范：[docs/annotation_guidelines.md](docs/annotation_guidelines.md)（标签优先级、否定语义、订单号、need_clarify、切分与质检流程）
 - v2 Schema：`eval/schema_v2.json`
 - v2 测试集草案：`eval/cases_v2_draft.jsonl`，50 条，**当前全部为 `review_status=pending`，尚未人工复核，也未冻结**；已用于初步错误分析，后续应作为 dev/开发集
-- v3 测试集草案：`eval/cases_v3_draft.jsonl`，80 条，**当前全部为 `review_status=pending`，尚未人工复核，未冻结、未用于训练或评估**
+- v3 测试集草案：`eval/cases_v3_draft.jsonl`，80 条，**当前全部为 `review_status=pending`，尚未人工复核，未冻结、未用于训练或评估**；其中 `null` 类只保留客服对话边界（问候、道谢、暂缓联系、收尾），不放与业务无关的通用知识问题
 - 泄漏检查脚本：`eval/validate_dataset.py`（可检查 train/dev/test 的格式、重复、跨切分高相似度、`template_group` 泄漏，并输出 SHA256）
 
 ```powershell
