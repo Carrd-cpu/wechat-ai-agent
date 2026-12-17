@@ -1,0 +1,29 @@
+{
+  "currency": "CNY",
+  "local": {
+    "electricity_per_kwh": 0.6,
+    "hardware_per_hour": 0,
+    "watts": {
+      "rules": 20,
+      "base": 100,
+      "v5": 100
+    }
+  },
+  "deepseek": {
+    "model": "deepseek-flash",
+    "input_per_million": 2,
+    "cached_input_per_million": 0.04,
+    "output_per_million": 8,
+    "source": "https://api-docs.deepseek.com/zh-cn/quick_start/pricing/",
+    "reference": "官网高峰价，2026-12-17 核对。非账单实付价。"
+  },
+  "qwen": {
+    "model": "qwen-plus",
+    "input_per_million": 0.8,
+    "cached_input_per_million": null,
+    "output_per_million": 2,
+    "input_token_limit": 128000,
+    "source": "https://help.aliyun.com/zh/model-studio/model-pricing",
+    "reference": "百炼全球部署，非思考模式，≤128K 档。按未折扣标价，2026-12-17 核对。"
+  }
+}

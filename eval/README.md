@@ -1,5 +1,29 @@
 # 技能路由评测
 
+## 统一测量准确率、延迟和成本
+
+[2026-12-17 本机测量](benchmark-2026-12-17.md) 包含规则、Qwen3-1.7B Base 和 LoRA v5 在全部 188 条用例上的结果。脚本 `benchmark.py` 还支持 DeepSeek Flash 和通义千问 Plus。两种 API 尚未实测。
+
+从仓库根目录执行。第一个命令可在纯 Python 环境跑通，第二个命令需使用安装了本地推理依赖的 Python，并指定基础模型和 v5 目录。
+
+```bash
+python eval/benchmark.py --backends rules --limit 5
+python eval/benchmark.py --backends rules base v5 --model-dir /path/to/Qwen3-1.7B-Base --adapter-dir training/outputs/LoRA-adapter-v5
+```
+
+需要远程对照时，在 shell 环境中配置 `DEEPSEEK_API_KEY` 和 `DASHSCOPE_API_KEY`，然后显式选择相应方案。下列命令复用上次本地结果，只对新增的 API 方案发请求。将 `previous-run` 换成实际的结果目录。默认每个 API 调用 188 次。可先只选一个 API，加 `--limit 2` 且省略 `--reuse`，试跑 6 次。API 会收到用例文本及可选的上一轮订单号。请勿传入未经授权的真实客服数据。
+
+```bash
+python eval/benchmark.py --backends rules base v5 deepseek qwen --reuse .local-eval/previous-run
+```
+
+结果默认保存在 `.local-eval/`。查看 `report.md` 中的总表、`summary.csv` 和 `summary.json` 中的完整指标，或按 `<方案>.<集合>.predictions.jsonl` 逐条复查。保存数据集 SHA256，复用前核对哈希、样本和顺序。可改用 `--pricing` 指定的副本重算价格，复用已完成的 API 结果时无需密钥，也不会重新发请求。
+
+- **准确率**涵盖四类技能和 `null`，并单列订单号、是否追问、产品咨询精确率和召回率。网络或解析失败按错例处理，始终保留在分母中。无规则回退。
+- **延迟**测串行、非流式路由调用。API 包括连接、网络和解析，不重试。本地方案独立进程加载，各预热两次，预热另行记录。用最近秩计算 P50/P95。
+- **成本**统一为人民币元/千次。规则和本地模型用平均调用耗时、假设整机功耗、电价和硬件分摊估算。默认硬件分摊为零，规则处理的微小数值仅表示进程内推理的估算电费。API 用服务商返回的 token 数套用 [参考单价](pricing.json)，DeepSeek 用公开高峰价估算，通义千问用百炼全球部署 128K 以内的非思考标价，未计优惠。重新核对地区、时段、档位和缓存后可更新价格。缺失必要用量或单价时标为待核算。
+- **范围**仅测技能路由。未测多轮客服质量、工具调用、并发吞吐或整机实际用电。两份冻结集保持原样，16 条专项探针仍待复核。
+
 ## 复核 v5 和 v6
 
 [项目首页](../README.md) 汇总各版本结果。评测脚本直接调用路由器，跳过服务层的安全策略与回复生成。`null` 表示无需触发业务技能。
