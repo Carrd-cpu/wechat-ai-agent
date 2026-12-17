@@ -1,0 +1,97 @@
+{
+  "similarity_threshold": 0.8,
+  "stats": {
+    "test": {
+      "rows": 95,
+      "format": [
+        "v2"
+      ],
+      "pending_review": 0,
+      "skill_counts": {
+        "after-sales": 20,
+        "human-handoff": 16,
+        "null": 12,
+        "order-query": 20,
+        "product-consult": 27
+      },
+      "sha256": "1785e7994b3c27446caf78003b428bec86a0317c6a6037c6ab68c8cccc78bd4a"
+    },
+    "train": {
+      "rows": 707,
+      "format": [
+        "legacy"
+      ],
+      "pending_review": 0,
+      "skill_counts": {
+        "after-sales": 91,
+        "human-handoff": 96,
+        "null": 182,
+        "order-query": 214,
+        "product-consult": 124
+      },
+      "sha256": "54200d3e84530d1141ded637b3cb1cb17249ae7eac7cfc8aede1a22342f76b90"
+    },
+    "dev": {
+      "rows": 53,
+      "format": [
+        "legacy"
+      ],
+      "pending_review": 0,
+      "skill_counts": {
+        "after-sales": 9,
+        "human-handoff": 9,
+        "null": 1,
+        "order-query": 25,
+        "product-consult": 9
+      },
+      "sha256": "b33c0d1cbdbf49719e118ef4dc98e9f134d3453115aa519e377cca9a3cf32c02"
+    },
+    "extra1:oos-set-v1": {
+      "rows": 77,
+      "format": [
+        "v2"
+      ],
+      "pending_review": 0,
+      "skill_counts": {
+        "null": 76,
+        "product-consult": 1
+      },
+      "sha256": "2062062009b46f6afbd56749b725908064c532d979dee7a90b684a21c39ea74f"
+    },
+    "extra2:possessive-probe-v1": {
+      "rows": 16,
+      "format": [
+        "v2"
+      ],
+      "pending_review": 16,
+      "skill_counts": {
+        "null": 8,
+        "product-consult": 8
+      },
+      "sha256": "fc9f59552f6eac6f20062ffbbdbf16e39665546744672b3790e877318a1ca8db"
+    }
+  },
+  "hashes": {
+    "test": "1785e7994b3c27446caf78003b428bec86a0317c6a6037c6ab68c8cccc78bd4a",
+    "train": "54200d3e84530d1141ded637b3cb1cb17249ae7eac7cfc8aede1a22342f76b90",
+    "dev": "b33c0d1cbdbf49719e118ef4dc98e9f134d3453115aa519e377cca9a3cf32c02",
+    "extra1:oos-set-v1": "2062062009b46f6afbd56749b725908064c532d979dee7a90b684a21c39ea74f",
+    "extra2:possessive-probe-v1": "fc9f59552f6eac6f20062ffbbdbf16e39665546744672b3790e877318a1ca8db"
+  },
+  "errors": [],
+  "warnings": [
+    "train: same input repeated with different last_order_no contexts: tr_0115, tr_0162, tr_0289, tr_0372, tr_0432",
+    "train: same input repeated with different last_order_no contexts: tr_0132, tr_0344, tr_0382, tr_0488, tr_0510",
+    "train: same input repeated with different last_order_no contexts: tr_0165, tr_0196, tr_0359, tr_0385, tr_0406",
+    "train: same input repeated with different last_order_no contexts: tr_0168, tr_0190, tr_0259, tr_0266, tr_0402",
+    "train: same input repeated with different last_order_no contexts: tr_0174, tr_0203, tr_0309, tr_0380, tr_0447",
+    "train: same input repeated with different last_order_no contexts: tr_0206, tr_0384, tr_0387, tr_0400, tr_0535",
+    "train: same input repeated with different last_order_no contexts: tr_0213, tr_0322, tr_0350, tr_0391, tr_0449",
+    "dev: same input repeated with different last_order_no contexts: val_0031, val_0033, val_0041, val_0046, val_0047"
+  ],
+  "duplicate_ids": [],
+  "exact_duplicates": [],
+  "template_group_leaks": [],
+  "similar_pairs": [],
+  "ok": true
+}

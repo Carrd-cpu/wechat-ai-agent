@@ -1,0 +1,32 @@
+{
+  "name": "oos-set-v1",
+  "version": "v1",
+  "file": "eval/oos-set-v1.jsonl",
+  "rows": 77,
+  "sha256": "2062062009b46f6afbd56749b725908064c532d979dee7a90b684a21c39ea74f",
+  "generated_at": "2026-12-16T19:40:42+08:00",
+  "frozen_at": "2026-12-16T19:41:09+08:00",
+  "review_status": "reviewed",
+  "reviewed_by": "user",
+  "label_distribution": {
+    "null": 76,
+    "product-consult": 1
+  },
+  "category_distribution": {
+    "m1n1_cooking": 8,
+    "m1n1_datetime": 8,
+    "m1n1_general": 11,
+    "m1n1_news": 11,
+    "m1n1_qa": 10,
+    "m1n1_social": 7,
+    "m1n1_transport": 11,
+    "m1n1_weather": 11
+  },
+  "tier_distribution": {
+    "oos_confusable": 32,
+    "oos_remote": 45
+  },
+  "need_clarify_true": 0,
+  "source": "M1N1/amazon_massive_zh-CN test split via hf-mirror.com",
+  "notes": "Held-out MASSIVE scenarios disjoint from training negatives. Review status and label counts reflect the current rows."
+}

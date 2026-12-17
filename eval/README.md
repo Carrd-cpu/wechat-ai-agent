@@ -1,27 +1,52 @@
 # 技能路由评测
 
-## 文件
+## 复核 v5 和 v6
 
-- `test-set-v1.jsonl`：先前冻结的 40 条中文用例（v1），标注期望 `skill`、可选 `expected_order_no` 和 `last_order_no` 上下文
-- `dev-set-v2.jsonl`：v2 测试集草案，50 条，**全部为 `review_status=pending`，待人工复核，未冻结、未用于训练或调参**；在查看过其错误后，后续应作为 dev/开发集使用
-- `test-set-v3.jsonl`：**已冻结的 v3 测试集**，95 条（含 15 条网上离谱客服提问改编的鲁棒性用例），全部 `review_status=reviewed`；冻结清单与 SHA256 见 `test-set-v3.manifest.json`。冻结前未用于训练，也未被模型评测
-- `test-set-v3.manifest.json`：v3 冻结清单（行数、标签分布、SHA256、冻结时间）
-- `schema_v2.json`：v2/v3 用例 JSON Schema
-- `validate_dataset.py`：数据格式、重复、跨切分相似度与 `template_group` 泄漏检查
-- `run_eval.py`：支持 `rules`、`local_llm`、`local_llm_fallback` 三种路由
-- `results/`：每组路由的逐条预测与汇总指标
+[项目首页](../README.md) 汇总各版本结果。评测脚本直接调用路由器，跳过服务层的安全策略与回复生成。`null` 表示无需触发业务技能。
+
+| 数据文件 | 用途 | 结果文件后缀 |
+|---|---|---|
+| [test-set-v3](test-set-v3.jsonl) | 95 条业务用例，已复核并[冻结](test-set-v3.manifest.json) | `_final_v3` |
+| [oos-set-v1](oos-set-v1.jsonl) | 77 条来自 MASSIVE 的用例，已复核并[冻结](oos-set-v1.manifest.json)。76 条预期为空，1 条为产品咨询 | `_oos_v1` |
+| [possessive-probe-v1](possessive-probe-v1.jsonl) | 8 组未参与训练的谓词，每组两种问法，16 条均待复核 | `_probe_v1` |
+| [dev-set-v2](dev-set-v2.jsonl) | 50 条开发用例，已用于错误分析 | `_v2_draft` |
+| [test-set-v1](test-set-v1.jsonl) | 40 条历史用例，脚本未指定 `--cases` 时使用 | 无 |
+
+例如 [v5 业务集汇总](results/qwen_lora_v5_final_v3.summary.json) 中的 86/95 可以在 [逐条预测](results/qwen_lora_v5_final_v3.predictions.jsonl) 中按 `skill_ok` 核对。用相同后缀的两个文件做配对检验，`--show` 会列出仅一方答对的输入。`--field clarify` 可比较是否需要追问。
+
+```bash
+python eval/mcnemar.py --a qwen_lora_v4_oos_v1 --b qwen_lora_v5_oos_v1
+python eval/mcnemar.py --a qwen_lora_v5_final_v3 --b qwen_lora_v6_final_v3 --show
+python eval/mcnemar.py --a qwen_lora_v5_probe_v1 --b qwen_lora_v6_probe_v1
+```
+
+从仓库根目录重跑规则基线和数据校验。结果目录单独指定，便于对照已提交的实验记录。
+
+```bash
+python eval/run_eval.py --router rules --cases eval/test-set-v3.jsonl --run-name rules_final_v3 --results-dir .local-eval
+python eval/validate_dataset.py --train training/data/routing_train_v5.jsonl --dev training/data/routing_val.jsonl --test eval/test-set-v3.jsonl --extra eval/oos-set-v1.jsonl
+python eval/validate_dataset.py --train training/data/routing_train_v6.jsonl --dev training/data/routing_val.jsonl --test eval/test-set-v3.jsonl --extra eval/oos-set-v1.jsonl --extra eval/possessive-probe-v1.jsonl
+```
+
+冻结清单记录工作区文件的 SHA256。Git 按 `.gitattributes` 检出业务集（CRLF）与域外集（LF）。可用以下命令在仓库根目录核对文件字节。
+
+```bash
+python -c "import hashlib,json,pathlib; P=pathlib.Path; print([(p.name, hashlib.sha256(p.read_bytes()).hexdigest() == json.loads(p.with_suffix('.manifest.json').read_bytes())['sha256']) for p in map(P,['eval/test-set-v3.jsonl','eval/oos-set-v1.jsonl'])])"
+```
+
+[训练记录](../training/README.md) 说明训练样本的来源与变换。`schema_v2.json` 定义用例格式，`validate_dataset.py` 检查重复、跨集合相似度与模板分组。`run_eval.py` 支持 `rules`、`local_llm` 和 `local_llm_fallback`，对照实验使用前两种。
 
 ## 指标
 
 | 指标 | 含义 |
 |---|---|
 | Skill accuracy | 四类技能或 `null` 是否与期望完全一致 |
-| Order-no accuracy | 显式出现订单号的 3 条用例中，抽取结果是否正确 |
+| Order-no accuracy | 标有期望订单号的用例中，抽取结果是否正确 |
 | Parse errors | 模型输出无法解析为合法 JSON 或出现未知 skill 的次数 |
 
 当前结果只覆盖**路由**，不衡量最终回复的准确性、工具执行成功率或用户满意度。
 
-## 当前结果（40 条用例）
+## 历史基线（v1，40 条用例）
 
 | 路由 | Skill accuracy | Order-no accuracy | Parse errors |
 |---|---:|---:|---:|
@@ -73,11 +98,11 @@
 - 其中“客服边界类”只保留客服对话中常见的问候、道谢、暂缓联系和对话收尾（如“我先考虑一下，晚点再联系你”“暂时没有其他问题了”），不再放入生日祝福、股市、餐厅推荐、英语口语等与业务无关的通用问答
 - 15 条“离谱/鲁棒性”用例由网上素材改编，不是原文照搬，涵盖背诗/写诗、数学题、核聚变、身份询问、提示词注入、荒诞产品能力询问、荒诞订单/故障/投诉、发票/开票咨询和旧式软盘安装等场景；标注规则见 `docs/annotation_guidelines.md` 的“离谱/对抗性提问”一节
 - 网上参考素材：[《谁家客服又会计算鸡兔同笼又懂核聚变啊！》](https://m.163.com/dy/article/L83S72E40550A0OW.html)（含背诗、翻译、鸡兔同笼、核聚变、提示词注入等段子）；[Spiceworks: What's the funniest IT helpdesk ticket you had recently](https://community.spiceworks.com/t/what-s-the-funniest-it-helpdesk-ticket-you-had-recently/1184715)（软盘插不进去等工单段子）
-- 冻结前未用于训练、未查看模型错误；冻结后用于最终统一评测，但**未用于训练或调参**
+- 冻结前未用于训练、未查看模型错误；冻结后统一评测。v6 的对比样本参考了 v5 在本集合上的错误，解读 v6 时需考虑这一点
 - 校验命令（同时与训练集、验证集、v2 dev 和旧 v1 测试集对比）：
 
 ```powershell
-G:\AI\LiteAgent\.venv\Scripts\python.exe eval\validate_dataset.py `
+python eval\validate_dataset.py `
   --train training\data\routing_train.jsonl `
   --dev training\data\routing_val.jsonl `
   --test eval\test-set-v3.jsonl `
@@ -96,6 +121,8 @@ G:\AI\LiteAgent\.venv\Scripts\python.exe eval\validate_dataset.py `
 | `LoRA-adapter-v2` | 80/95 = 84.2% | 8/8 = 100% | 87/95 = 91.6% | 0 |
 | `LoRA-adapter-v3` | 87/95 = 91.6% | 7/8 = 87.5% | 92/95 = 96.8% | 0 |
 | `LoRA-adapter-v4` | **89/95 = 93.7%** | 8/8 = 100% | 95/95 = 100% | 0 |
+| `LoRA-adapter-v5` | 86/95 = 90.5% | 8/8 = 100% | 93/95 = 97.9% | 0 |
+| `LoRA-adapter-v6` | 79/95 = 83.2% | 8/8 = 100% | 92/95 = 96.8% | 0 |
 
 `LoRA-adapter-v4` 的 6 个错误：
 
@@ -113,7 +140,7 @@ G:\AI\LiteAgent\.venv\Scripts\python.exe eval\validate_dataset.py `
 标注规范见 `docs/annotation_guidelines.md`。当前校验命令：
 
 ```powershell
-G:\AI\LiteAgent\.venv\Scripts\python.exe eval\validate_dataset.py `
+python eval\validate_dataset.py `
   --train training\data\routing_train.jsonl `
   --dev training\data\routing_val.jsonl `
   --test eval\dev-set-v2.jsonl
@@ -125,16 +152,16 @@ G:\AI\LiteAgent\.venv\Scripts\python.exe eval\validate_dataset.py `
 
 该检查还实际发现了旧版训练/验证数据按行随机切分造成的模板泄漏，并促使 `training/make_routing_data.py` 改为按 `template_group` 分组切分（当前 537 train / 53 dev，其中 need_clarify=true 为 train 39 / val 0）。此外，它发现了 v2 草案中的 `1+1 等于几` 与训练集重复，该条已替换。
 
-## 复现
+## 复现旧版 40 条基线
 
 ```powershell
 # 规则基线
-G:\AI\LiteAgent\.venv\Scripts\python.exe eval\run_eval.py --router rules
+python eval\run_eval.py --results-dir .local-eval --router rules
 
 # 原始本地模型
 $env:HF_HUB_OFFLINE='1'
-G:\AI\LiteAgent\.venv\Scripts\python.exe eval\run_eval.py --router local_llm --model-dir G:\AI\models\Qwen3-1.7B-base
+python eval\run_eval.py --results-dir .local-eval --router local_llm --model-dir G:\AI\models\Qwen3-1.7B-base
 
 # 微调适配器（v4，补充口语化客服数据后重训）
-G:\AI\LiteAgent\.venv\Scripts\python.exe eval\run_eval.py --router local_llm --model-dir G:\AI\models\Qwen3-1.7B-base --adapter-dir training\outputs\LoRA-adapter-v4 --run-name qwen_lora_v4
+python eval\run_eval.py --results-dir .local-eval --router local_llm --model-dir G:\AI\models\Qwen3-1.7B-base --adapter-dir training\outputs\LoRA-adapter-v4 --run-name qwen_lora_v4
 ```

@@ -10,8 +10,9 @@
 - 有自动化测试、冻结评测集与一条可复现的 QLoRA 技能路由训练链路
 - 多租户登录 MVP：租户、用户、`admin`/`agent` 角色、HttpOnly Cookie 会话、CSRF 校验与租户级数据隔离
 
-> 说明：本仓库原先主要是一个演示工程；当前分支完成了模块拆分、SQLite 状态持久化、
-> 客户身份权限修复、自动化测试、路由评测基线，以及模板合成数据上的 QLoRA 试点实验。
+**默认演示使用关键词路由。** 本地 QLoRA 实验研究的是客服收到一句话后该调用哪个技能。首选适配器 v5 在 95 条业务用例中判对 86 条，在 77 条域外评测用例中判对 75 条。服务端当前只向本地路由器传入基础模型路径，复现适配器结果请使用 [评测脚本](eval/README.md)。
+
+[运行演示](#一怎么启动) · [对照实验与逐条预测](eval/README.md) · [训练和数据来源](training/README.md) · [标注规范](docs/annotation_guidelines.md)
 
 ## 命名约定
 
@@ -33,8 +34,7 @@ python server.py
 浏览器会自动打开 `http://127.0.0.1:8000`（8000 被占用会自动换 8001–8010）。
 停止服务：控制台按 `Ctrl + C`。
 
-> 运行只需要 Python 标准库（SQLite 也是标准库）。本地模型路由、训练和测试需要
-> `G:\AI\LiteAgent\.venv` 环境，见下文。
+> 运行只需要 Python 标准库（SQLite 也是标准库）。测试需安装 `requirements-dev.txt` 中的依赖。训练和本地模型推理另需模型环境。
 
 ### 多租户登录（MVP）
 
@@ -103,7 +103,7 @@ wechat-ai-agent/
 ├─ data/                  客户、订单、知识库（只读演示夹具，含 tenant_id）
 ├─ scripts/manage_auth.py 租户/用户/密码管理 CLI
 ├─ tests/                 pytest 自动化测试
-├─ eval/                  旧版 40 条评测集、v2 草案、Schema、标注规范入口与校验脚本
+├─ eval/                  业务集、域外集、专项探针、逐条预测、数据校验与配对检验
 ├─ docs/annotation_guidelines.md  中文路由标注规范（标签规则、切分与质检）
 ├─ training/              合成训练数据生成 + QLoRA 训练 + 说明
 ├─ web/                   仿桌面微信前端
@@ -157,8 +157,7 @@ wechat-ai-agent/
 }
 ```
 
-模型输出固定 JSON：`skill`、`order_no`、`need_clarify`。需要在
-`G:\AI\LiteAgent\.venv` 中安装 PyTorch（CUDA）、Transformers、PEFT、BitsAndBytes、Datasets、TRL。
+本地路由器输出 `skill`、`order_no` 和 `need_clarify`。请将示例路径换成本地模型目录。远程模型负责生成回复和调用工具，设置 API Key 后技能路由仍由 `router.type` 控制。
 
 ### 接入远程大模型（原有功能）
 
@@ -170,131 +169,43 @@ LLM_API_KEY=你的Key
 
 `config.json` 默认指向 DeepSeek，任何 OpenAI 兼容接口都可以，修改 `base_url` 和 `model` 即可。
 
-## 五、测试与评测
+## 五、为什么保留 v5
 
-运行测试（使用含 pytest 的虚拟环境）：
+客服路由要识别订单、售后、产品咨询和人工接管，也要知道什么时候四个技能都不适用。比如“请提醒我时间”应返回 `null`，v5 却选了订单查询。即使模型能输出合法 JSON，这一步出错也会把后续工具调用带偏。
 
-```powershell
-G:\AI\LiteAgent\.venv\Scripts\python.exe -m pytest -q
-```
-
-当前有 40 个测试，覆盖路由基线、上下文追问、转人工暂停、持久化、限流、
-跨客户工具调用防护、模型伪造客户 ID、密码哈希与校验、会话生命周期、登录/Cookie 会话、
-CSRF 校验、多租户数据隔离、admin/agent 角色权限、未知客户校验，以及数据格式/重复/泄漏检查。
-
-路由评测：
-
-```powershell
-G:\AI\LiteAgent\.venv\Scripts\python.exe eval\run_eval.py --router rules
-G:\AI\LiteAgent\.venv\Scripts\python.exe eval\run_eval.py --router local_llm --model-dir G:\AI\models\Qwen3-1.7B-base
-```
-
-当前 40 条冻结用例结果：
-
-| 路由 | Skill accuracy | Order-no accuracy | Parse errors |
+| 路由 | 业务集（95 条） | 域外集（77 条） | 专项探针（16 条，待复核） |
 |---|---:|---:|---:|
-| `rules` 关键词基线 | 36/40 = 90.0% | 3/3 = 100% | 0 |
-| `local_llm` 原始 Qwen3-1.7B-base | 34/40 = 85.0% | 3/3 = 100% | 0 |
-| `qwen_lora_v1`（旧版按行切分训练） | 40/40 = 100.0% | 3/3 = 100% | 0 |
-| `qwen_lora_v2`（修复泄漏后按模板组切分重训） | 39/40 = 97.5% | 3/3 = 100% | 0 |
-| `qwen_lora_v3`（补齐 clarify/handoff 数据后重训） | 39/40 = 97.5% | 3/3 = 100% | 0 |
-| `qwen_lora_v4`（补充口语化客服数据后） | 38/40 = 95.0% | 3/3 = 100% | 0 |
+| 关键词规则 | 53/95 · 55.8% | 74/77 · 96.1% | 12/16 · 75.0% |
+| Qwen3-1.7B-base | 65/95 · 68.4% | 73/77 · 94.8% | 8/16 · 50.0% |
+| v4 · 537 条模板样本 | 89/95 · 93.7% | 45/77 · 58.4% | 未测 |
+| **v5 · 加入 128 条外部负样本** | **86/95 · 90.5%** | **75/77 · 97.4%** | **8/16 · 50.0%** |
+| v6 · 再加入 42 条样本 | 79/95 · 83.2% | 72/77 · 93.5% | 15/16 · 93.8% |
 
-**重要限制**：训练数据由模板合成、旧测试集只有 40 条；修复训练/验证切分泄漏后重训的 v2/v3 适配器在旧测试集上都是 97.5%，
-仍只能证明训练与评测链路可复现，不能证明在真实业务分布上的泛化提升。详见 [eval/README.md](eval/README.md) 和 [training/README.md](training/README.md)。
+**v4 在业务集上得分最高，但容易误触发技能。** 域外集有 76 条应返回 `null`，另有 1 条经复核属于产品咨询。只看这 76 条，v4 误触发 32 次，v5 降至 2 次。代价是业务集少答对 3 条。对同一批样本做 McNemar 精确检验，域外集差异明显（p ≈ 1.86 × 10⁻⁹），业务集差异未达显著（p ≈ 0.58）。
 
-### 数据标注规范与 v2 草案
+**v6 更容易选中产品咨询。** 例如“你们的产品能治感冒吗”仍在询问产品能力，v6 修正了这个漏判，却把“别转机器人了，给我接人工”也归入产品咨询。该类在业务集上的召回率从 77.8% 升至 96.3%，精确率从 100% 降至 78.8%。两个冻结集的正确数都下降，因此保留 v5。
 
-- 标注规范：[docs/annotation_guidelines.md](docs/annotation_guidelines.md)（标签优先级、否定语义、订单号、need_clarify、切分与质检流程）
-- v2 Schema：`eval/schema_v2.json`
-- v2 测试集草案：`eval/dev-set-v2.jsonl`，50 条，**当前全部为 `review_status=pending`，尚未人工复核，也未冻结**；已用于初步错误分析，后续应作为 dev/开发集
-- v3 测试集（**已冻结**）：`eval/test-set-v3.jsonl`，95 条，全部 `review_status=reviewed`，冻结清单 `eval/test-set-v3.manifest.json`，SHA256 `1785e7994b3c27446caf78003b428bec86a0317c6a6037c6ab68c8cccc78bd4a`；冻结前未用于训练、未查看模型错误，包含客服边界（问候、道谢、暂缓联系、收尾）和 15 条网上离谱客服提问改编的鲁棒性用例
-- 泄漏检查脚本：`eval/validate_dataset.py`（可检查 train/dev/test 的格式、重复、跨切分高相似度、`template_group` 泄漏，并输出 SHA256）
+这些分数衡量单轮技能选择。业务训练样本主要由模板生成，v6 的设计参考过业务集错例，专项探针样本少且尚未复核。实验采用单个训练种子，真实客服对话上的表现、端到端回复质量、延迟和成本仍待验证。
 
-```powershell
-G:\AI\LiteAgent\.venv\Scripts\python.exe eval\validate_dataset.py `
-  --train training\data\routing_train.jsonl `
-  --dev training\data\routing_val.jsonl `
-  --test eval\dev-set-v2.jsonl
+## 六、复核结果与训练
+
+在仓库根目录运行以下命令。复核已有预测只需 Python 标准库，无需下载模型。两组不一致数依次表示只有 A 答对、只有 B 答对的条数。
+
+```bash
+python eval/mcnemar.py --a qwen_lora_v4_oos_v1 --b qwen_lora_v5_oos_v1
+python eval/mcnemar.py --a qwen_lora_v5_final_v3 --b qwen_lora_v6_final_v3 --show
 ```
 
-校验结果：**0 errors**；v3 测试集已冻结为 `reviewed`，当前仅提示 50 条 v2 dev 草案仍为 `pending`，以及同一输入在不同 `last_order_no` 上下文下重复出现在同一集合内。该检查还发现并修复了旧版训练/验证集按行随机切分导致的模板泄漏——现在按 `template_group` 分组切分为 537 条 train / 53 条 dev。校验脚本也兼容旧 v1 格式，并支持 `--extra` 追加参考数据集（例如 v2 dev、旧 v1 测试集）。
+[逐条预测与汇总](eval/results/) 包含每个样本的输入、期望技能和预测结果。[评测指南](eval/README.md) 说明如何重跑规则基线、检查数据泄漏和验证冻结集。[训练记录](training/README.md) 包含数据来源、训练参数、显存用量与错误分析。模型权重需自行准备或训练。
 
-在 50 条 v2 草案上的初步评测（草案尚未人工复核，结果仅作开发参考）：
+运行应用和数据检查的自动化测试可使用以下命令。
 
-| 路由 | Skill accuracy | Need-clarify accuracy |
-|---|---:|---:|
-| 规则基线 | 32/50 = 64.0% | 48/50 = 96.0% |
-| 原始 Qwen3-1.7B-base | 36/50 = 72.0% | 47/50 = 94.0% |
-| QLoRA v2 | 46/50 = 92.0% | 48/50 = 96.0% |
-| QLoRA v3（补充 clarify/handoff 数据后） | 47/50 = 94.0% | 50/50 = 100.0% |
-| QLoRA v4（补充口语化客服数据后） | 48/50 = 96.0% | 49/50 = 98.0% |
-
-LoRA v2 在换到措辞更独立的新草案后从 97.5% 降到 92.0%；针对 `need_clarify=true`、法务/退款/解约/投诉升级等缺口扩充训练数据后，v3 在 dev 草案上升到 94.0%，`need_clarify` 达到 100%。v4 进一步补入口语化表达后，dev 草案升到 96.0%，但 v1 测试集从 97.5% 降到 95.0%；v4 的 v2 dev 错误为 `智能客服把我们的产品价格说错了`（售后→产品）和 `退款怎么办，我要申请退款`（人工→售后，且 need_clarify 误判），v1 错误为 `机器人答错价格了，怎么处理`（售后→产品）和 x01（人工→售后）。这是数据扩充的混合结果，不能只看单一分数选模型。由于已经查看过草案错误，这 50 条应作为 dev 集。
-
-### 冻结 v3 测试集最终结果（95 条）
-
-`eval/test-set-v3.jsonl` 已冻结为最终测试集（`review_status=reviewed`，manifest SHA256 见 `eval/test-set-v3.manifest.json`）。
-
-| 路由 | Skill accuracy | Order-no accuracy | Need-clarify accuracy | Parse errors |
-|---|---:|---:|---:|---:|
-| `rules` 关键词基线 | 53/95 = 55.8% | 8/8 = 100% | 87/95 = 91.6% | 0 |
-| `Qwen3-1.7B-base` 原始模型 | 65/95 = 68.4% | 6/8 = 75.0% | 82/95 = 86.3% | 0 |
-| `LoRA-adapter-v2` | 80/95 = 84.2% | 8/8 = 100% | 87/95 = 91.6% | 0 |
-| `LoRA-adapter-v3` | 87/95 = 91.6% | 7/8 = 87.5% | 92/95 = 96.8% | 0 |
-| `LoRA-adapter-v4` | **89/95 = 93.7%** | 8/8 = 100% | 95/95 = 100% | 0 |
-
-`LoRA-adapter-v4` 在冻结 v3 上最高；它的 6 个错误是：`订单……负责人`/`产品名称` 两个订单问法、`你是真人还是机器人`、`把客服机器人嫁给法海`、`软盘插不进去` 三个荒诞问题、以及 `客服把合同金额说错了，客户很生气，直接要投诉`。这说明 v4 的常规类别和 `need_clarify` 表现更好，但订单追问、荒诞边界和投诉+售后重叠仍是残余问题；同时这仍是一套模板合成训练数据和小规模测试集，不能据此宣称真实生产泛化能力。
-
-## 六、QLoRA 实验
-
-完整说明见 [training/README.md](training/README.md)。摘要：
-
-- 基础模型：`Qwen/Qwen3-1.7B-base`
-- 4-bit NF4 QLoRA，`r=16`，`alpha=32`，目标模块覆盖常见线性层
-- 537 条模板合成训练样本（按 `template_group` 分组切分；53 条验证；其中 `need_clarify=true` 为 train 39 / val 0），2 epochs，135 优化步
-- 峰值显存约 3.14 GiB，耗时约 766 秒（RTX 4070 Laptop 8GB）
-- 适配器保存在 `training/outputs/LoRA-adapter-v4/`，未提交 Git
-- 训练数据新增：售后工单缺详情（clarify=true）、法务/退款/解约/投诉升级、产品可靠性/能力咨询、否定转人工变体，以及 v4 的口语化/短句/错别字风格客服表达
-
-```powershell
-G:\AI\LiteAgent\.venv\Scripts\python.exe training\train_qlora.py `
-  --model-dir G:\AI\models\Qwen3-1.7B-base `
-  --train-file training\data\routing_train.jsonl `
-  --output-dir training\outputs\LoRA-adapter-v4 `
-  --epochs 2 --max-length 512
+```bash
+python -m pip install -r requirements-dev.txt
+python -m pytest -q
 ```
 
-## 七、面试时可以这样讲
-
-**这个项目是什么**
-
-> 一个可运行的 AI 客服 Agent 演示：含 Skill 路由、工具调用、规则兜底、会话持久化、人工接管和前端工作台。
-> 我在此基础上完成了模块化重构、客户身份权限修复、多租户登录 MVP、40 个自动化测试、
-> 数据格式/泄漏检查、40 条旧评测集和 50 条待复核 v2 草案，并跑通了 Qwen3-1.7B-base 的 QLoRA 技能路由微调与前后对比实验。
-
-**为什么规则系统还不够**
-
-> 规则基线在 40 条测试集上达到 90%，但错误集中在“开票/负责人”等词表覆盖不到的表达、
-> “人工智能”误触发人工，以及“不要转人工”这类否定语义。原始 Qwen3-1.7B-base 零样本是 85%，
-> 两者错误模式不同；QLoRA 在旧测试集上从 85% 提升到 97.5%（早期版本曾到 100%，但后来发现训练/验证切分泄漏并修复），
-> 在作为 dev 的 v2 草案上从 92% 提升到 94%，补齐了 need_clarify 和法务/退款/解约的人工接管样本；
-> 口语化扩充的 v4 在 dev 上到 96%，在冻结 v3 测试集上为 93.7%（89/95），优于规则 55.8%、原始模型 68.4%、LoRA v2 84.2%、LoRA v3 91.6%；我明确知道这仍来自模板合成训练数据和 95 条小规模测试集，没有多种子与统计显著性检验，不能把这当成真实生产泛化结论。
-
-**安全与多租户**
-
-> 我给项目做了多租户 MVP：租户、用户、admin/agent 角色、PBKDF2 密码哈希、HttpOnly Cookie 会话和
-> 写请求 CSRF 校验。客户、订单、知识库、会话、工单都按 tenant_id 隔离；模型在工具参数里伪造的
-> customer_id 会被忽略，服务端始终使用登录上下文。40 个测试里有跨租户隔离和角色越权用例。
-> 我也清楚它不是完整生产鉴权：还缺登录限流、审计、MFA、SSO 和找回密码。
-
-**边界与不足**
-
-> 知识库仍是关键词 + 二元组检索；没有向量检索；SQLite 只适合单机演示；
-> 认证是开发/演示级 MVP，不是生产身份系统；
-> 训练数据是模板合成的小规模试点，旧评测集只有 40 条，新版 50 条测试集仍是待人工复核的草案；本地模型路由默认关闭，需要额外 GPU 环境。
-
-## 八、已知限制
+## 七、已知限制
 
 - 多租户认证是开发/演示级 MVP：无登录限流/锁定、无找回密码和邮箱验证、无 MFA/SSO、无审计日志
 - 默认演示账号密码为公开示例，部署前必须修改；Cookie 在本地 HTTP 下未启用 Secure

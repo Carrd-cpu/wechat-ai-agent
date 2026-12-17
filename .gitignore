@@ -25,3 +25,8 @@ Thumbs.db
 
 # 日志
 *.log
+
+# Local reruns and MASSIVE source/candidate files
+.local-eval/
+training/data/external/massive_zh_*.jsonl
+training/data/external/m1n1_zh_neg_*.jsonl
