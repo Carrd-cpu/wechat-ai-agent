@@ -70,6 +70,10 @@ class LocalModelRouter:
     def _load(self):
         if self._model is not None:
             return
+        if not self.model_dir.is_dir():
+            raise RuntimeError(f"Model directory not found: {self.model_dir}")
+        if self.adapter_dir is not None and not (self.adapter_dir / "adapter_config.json").is_file():
+            raise RuntimeError(f"Adapter config not found: {self.adapter_dir}")
         try:
             import torch
             from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
@@ -78,8 +82,6 @@ class LocalModelRouter:
                 "LocalModelRouter requires torch and transformers. "
                 "Use the G:/AI/LiteAgent/.venv environment."
             ) from exc
-        if not self.model_dir.is_dir():
-            raise RuntimeError(f"Model directory not found: {self.model_dir}")
         bnb_config = BitsAndBytesConfig(
             load_in_4bit=True,
             bnb_4bit_quant_type="nf4",
@@ -87,7 +89,9 @@ class LocalModelRouter:
             bnb_4bit_compute_dtype=torch.bfloat16,
         )
         self._tokenizer = AutoTokenizer.from_pretrained(str(self.model_dir), local_files_only=True)
-        self._model = AutoModelForCausalLM.from_pretrained(
+        # Publish the model only after adapter loading succeeds. Otherwise a failed
+        # first request could silently use the unadapted model on the next turn.
+        model = AutoModelForCausalLM.from_pretrained(
             str(self.model_dir),
             quantization_config=bnb_config,
             device_map="auto",
@@ -97,8 +101,9 @@ class LocalModelRouter:
         if self.adapter_dir is not None:
             from peft import PeftModel
 
-            self._model = PeftModel.from_pretrained(self._model, str(self.adapter_dir))
-        self._model.eval()
+            model = PeftModel.from_pretrained(model, str(self.adapter_dir), local_files_only=True)
+        model.eval()
+        self._model = model
 
     def route(self, text: str, context: dict | None = None) -> RoutingDecision:
         self._load()

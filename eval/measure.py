@@ -49,14 +49,16 @@ def predict(router, case):
         "order_ok": (valid and order == decision.order_no) if order else None,
         "expected_need_clarify": clarify, "need_clarify": decision.need_clarify,
         "need_clarify_ok": (valid and clarify == decision.need_clarify) if isinstance(clarify, bool) else None,
-        "error": decision.error, "latency_ms": ms, "usage": getattr(router, "usage", None),
+        "note": decision.note, "error": decision.error, "latency_ms": ms, "usage": getattr(router, "usage", None),
     }
 
 
 def measure(router, datasets, output: Path, name: str, warmup: int):
     timings = []
     for i in range(warmup):
-        row = predict(router, {"id": "warmup", "input": "请问产品怎么收费？", "expected_skill": "product-consult"})
+        # 价格问题会被分诊规则直接接住。预热时单独调用 v5，避免首次加载计入正式延迟。
+        warmup_router = router.model if name == "triage_v5" else router
+        row = predict(warmup_router, {"id": "warmup", "input": "请问产品怎么收费？", "expected_skill": "product-consult"})
         if row["error"] and not row["error"].startswith("parse_error"):
             raise RuntimeError(f"{name} warmup failed: {row['error']}")
         timings.append(row["latency_ms"])
@@ -78,6 +80,6 @@ def measure(router, datasets, output: Path, name: str, warmup: int):
 
 def measure_local(name, model_dir, adapter_dir, datasets, output, warmup):
     from eval.run_eval import make_router
-    kind = "rules" if name == "rules" else "local_llm"
-    router = make_router(kind, model_dir, adapter_dir if name == "v5" else None)
+    kind = name if name in ("rules", "triage", "triage_v5") else "local_llm"
+    router = make_router(kind, model_dir, adapter_dir if name in ("v5", "triage_v5") else None)
     measure(router, datasets, output, name, warmup)

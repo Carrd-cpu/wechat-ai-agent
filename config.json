@@ -1,7 +1,8 @@
 {
   "mode": "auto",
   "router": {
-    "type": "rules",
+    "type": "triage",
+    "adapter_dir": "training/outputs/LoRA-adapter-v5",
     "model_dir": "G:/AI/models/Qwen3-1.7B-base"
   },
   "llm": {

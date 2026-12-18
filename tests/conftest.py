@@ -15,6 +15,11 @@ if str(ROOT) not in sys.path:
 from agent import CustomerServiceAgent  # noqa: E402
 
 
+@pytest.fixture(autouse=True)
+def isolate_default_router(monkeypatch):
+    monkeypatch.delenv("AICS_ROUTER", raising=False)
+
+
 @pytest.fixture
 def agent(tmp_path):
     data_dir = tmp_path / "data"

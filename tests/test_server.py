@@ -239,3 +239,23 @@ def test_admin_cannot_list_other_tenants_users(live_server):
     assert status == 200
     assert body["tenant_id"] == "t2"
     assert {u["username"] for u in body["users"]} == {"admin2"}
+
+
+def test_chat_triage_with_isolated_state(live_server, monkeypatch):
+    monkeypatch.delenv("LLM_API_KEY", raising=False)
+    client = Client(live_server)
+    client.login()
+
+    def chat(text):
+        status, data = client.request("POST", "/api/chat", {"customer_id": "c1", "text": text})
+        assert status == 200
+        assert data["runtime"]["router"] == "triage"
+        return data["session"]
+
+    session = chat("不需要转人工，先告诉我怎么收费")
+    assert session["status"] == "ai"
+    assert "价格" in session["messages"][-1]["intent"]
+    session = chat("想报修，麻烦登记个工单")
+    assert "报错提示" in session["messages"][-1]["text"]
+    assert not server_module.get_services().agent_for("t1").tickets
+    assert chat("现在请帮我接人工")["status"] == "human"

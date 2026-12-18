@@ -1,0 +1,239 @@
+"""Apply customer-triage before invoking a rule or local-model fallback."""
+from __future__ import annotations
+
+import re
+from pathlib import Path
+from typing import Iterable
+
+from .paths import BASE_DIR
+from .routing import ORDER_NO_RE, RoutingDecision, RuleRouter
+from .skills import SkillRegistry
+
+
+def alternatives(terms: Iterable[str]) -> str:
+    """Skill authors supply literal phrases, never executable patterns."""
+    options = "|".join(re.escape(t) for t in sorted(set(terms), key=lambda s: (-len(s), s)) if t)
+    return "(?:" + (options or "(?!)") + ")"
+
+
+def normalize(text: str) -> str:
+    return re.sub(r"[^\S\n]+", "", text.strip())
+
+
+IDENTITY = re.compile(r"(?:你|您|对面|这边).{0,6}(?:是|属).{0,3}(?:真人|人工|机器人|AI|智能客服)(?:还是|吗|啊|[？?]|$)", re.I)
+CAPABILITY = re.compile(r"可否|是否|能|可以|支持|会不会|有没有|有何|有哪些|有什么|如何|怎么|区别|多少|会.{1,12}吗")
+QUESTION_RISK = re.compile(r"会不会|是否会|能(?:不能|否)避免|会.{0,14}吗|如果.{0,15}(?:怎么办|如何)")
+ACTUAL = re.compile(r"已经|一直|刚刚|刚才|昨天|今天|最近|突然|每次|反复|又出现|总是|经常")
+COMPANY = re.compile(r"你们|贵司|贵公司|贵方|咱们|贵厂")
+PROJECT = re.compile(r"(?:项目|系统|服务|实施|我们|这单|那单|我买).{0,14}(?:进展|阶段|完成|走到|交付|上线|能交|跟进|排到|百分之)")
+DURATION = re.compile(r"(?:部署|上线|交付|实施|接入).{0,12}(?:一般|通常|大概|需要|多久|几天|周期|方式|支持)")
+DETAIL = re.compile(r"(?:系统|平台|页面|后台|回复|回答|内容|结果|数据|价格|接口|功能|登录|文件|消息|机器人).{0,10}(?:错误|不对|异常|有问题|故障|坏了|不显示|空白|无法|不保存|不响应|出错|不正常|不一致|不见了|不回应|错了|出问题)")
+ACTION = re.compile(r"(?:申请|我要|要求|帮我|给我|必须|办理|希望|想要|立刻|马上|现在就|拒绝|不给|怎么才能|想).{0,5}$")
+REFERRAL = re.compile(r"(?:找|转|联系|叫|让|接通|接|换|要|请(?!问)|安排|跟|给|见|对接).{0,6}$")
+CONTACT_INFO = re.compile(r"(?:人工|真人)(?:客服|服务|坐席)?.{0,3}(?:上班|下班|几点|工作时间|服务时间|在线时间|薪资|成本)")
+AUTOMATION = re.compile(r"(?:支持|自动|设置|配置|关闭|开启|功能|如何实现).{0,5}(?:转接?|接入|分配)(?:到|给)?$")
+REAL_ORDER = re.compile(r"已买|已购|已付|下了单|买的|这笔|那笔|我们(?:的)?(?:项目|系统)|我这|我的")
+TRIGGERED = re.compile(r"(?:出现|发生|提示|显示).{0,6}(?:异常|错误|故障)")
+
+SPLIT = re.compile(r"[，。；！？,;!?、\n]")
+
+
+class TriageRouter:
+    """Route high-evidence requests first. The optional model receives only unresolved turns."""
+
+    def __init__(self, skills: SkillRegistry, handoff_keywords=(), model=None):
+        policy = skills.policies["customer-triage"]
+        business = skills.by_name
+        self.model = model
+        self.name = "triage_v5" if model is not None else "triage"
+        self.rules = RuleRouter(skills)
+        self.neutral = re.compile(alternatives(policy.terms("neutral")))
+        self.no_symptom = re.compile(
+            r"(?:并没有|并未|没有|没再|未曾|未|没|并非|不是)(?:遇到|发现|出现|发生|提示|再)?"
+            + alternatives([*business["after-sales"].terms("symptoms"), "异常", "问题", "故障"])
+        )
+        handoff = business["human-handoff"]
+        protected = set(handoff_keywords) - {"人工", "真人", "老板"}
+        self.risk = re.compile(alternatives([*protected, *handoff.terms("escalate")]))
+        self.contacts = re.compile(alternatives(handoff.terms("contacts")))
+        self.dispute = re.compile(alternatives(handoff.terms("dispute")))
+        self.declined_ticket = re.compile(
+            alternatives(policy.terms("negations"))
+            + r"(?:再|帮我|给我|提交|开|创建|登记|提|报|一个|个|售后){0,5}(?:工单|报修|报障)"
+        )
+        self.negated = re.compile(
+            r"(?<!不)(?<!别)" + alternatives(policy.terms("negations"))
+            + r"(?:再|给我|帮我|麻烦|想|要|去|来|找|联系|接|转接?|到|给|换|请|你们的?|贵司的?|任何|安排|申请|办理|进行|提出|说|跟|让我){0,6}"
+            + alternatives([*protected, *handoff.terms("contacts"), *handoff.terms("escalate"), *handoff.terms("dispute")])
+        )
+        product = business["product-consult"]
+        self.offerings = re.compile(alternatives(product.terms("offerings")))
+        self.commercial = re.compile(alternatives(product.terms("commercial")))
+        self.policy = re.compile(alternatives(product.terms("policy")))
+        self.symptoms = re.compile(alternatives(business["after-sales"].terms("symptoms")))
+        self.ticket = re.compile(alternatives(business["after-sales"].terms("ticket")))
+        self.progress = re.compile(alternatives(business["order-query"].terms("progress")))
+        self.followup = re.compile(alternatives(business["order-query"].terms("followup")))
+
+    @staticmethod
+    def is_identity_question(text: str) -> bool:
+        return bool(IDENTITY.search(normalize(text)))
+
+    def declines_handoff(self, text: str) -> bool:
+        clean = self.neutral.sub("智能", normalize(text))
+        return any(self.contacts.search(m.group()) for m in self.negated.finditer(clean))
+
+    def declines_ticket(self, text: str) -> bool:
+        return bool(self.declined_ticket.search(normalize(text)))
+
+    def _active(self, text: str) -> str:
+        # 用逗号保留分句边界，避免把前后的词拼成新诉求。
+        # “不用转人工，但我要投诉”仍需处理后半句的投诉。
+        text = self.no_symptom.sub("，", text)
+        text = self.declined_ticket.sub("，", self.neutral.sub("智能", text))
+        # “不给退款”描述商家拒绝退款，属于争议。
+        return self.negated.sub(lambda m: m.group() if m.group().startswith("不给") else "，", text)
+
+    def priority_handoff(self, text: str) -> str:
+        """Also used before the service rate limit so explicit requests never wait for inference."""
+        return self._escalation(self._active(normalize(text)))
+
+    def _escalation(self, active: str) -> str:
+        callback = re.search(r"联系我|给我回电|给我打电话|回个电话", active)
+        for clause in SPLIT.split(active):
+            if re.search(r"(?:不给|拒绝).{0,4}退|退款.{0,6}(?:没到|未到|未退|没退|被拒|争议)", clause):
+                return "退款争议"
+            hit = self.risk.search(clause)
+            if hit:
+                return hit.group()
+            contact_info = CONTACT_INFO.search(clause)
+            identity = IDENTITY.search(clause)
+            for hit in self.contacts.finditer(clause):
+                prefix, suffix = clause[max(0, hit.start() - 24):hit.start()], clause[hit.end():hit.end() + 24]
+                if hit.group() == "人工坐席" and re.match(r"的?(?:费用|报价|价格|收费|单价|套餐|数量)", suffix):
+                    continue
+                if AUTOMATION.search(prefix) and not re.search(r"现在|请|给我|我要", prefix):
+                    continue
+                if contact_info and not re.search(r"(?:转|找|联系)(?:个|一下)?$", prefix):
+                    continue
+                if identity and not REFERRAL.search(prefix):
+                    continue
+                if (hit.group() == "负责人" and re.match(r"(?:是|叫|谁|信息|姓名)", suffix)
+                        and re.search(r"订单|项目|实施|跟进|交付", prefix)):
+                    continue
+                if (REFERRAL.search(prefix) or not (prefix or suffix)
+                        or callback
+                        or re.match(r"(?:在吗|呢|在哪|客服[吗呢]?)$", suffix)
+                        or re.match(r"(?:来|接|处理|联系我|电话|的电话|热线|号码|服务$|在吗)", suffix)):
+                    return hit.group()
+            policy = self.policy.search(clause)
+            dispute_signal = re.search(r"纠纷|争议|违约|赔偿|解除|退订|解约|退钱|退款[了吧啊]?$", clause)
+            for hit in self.dispute.finditer(clause):
+                prefix, suffix = clause[max(0, hit.start() - 24):hit.start()], clause[hit.end():hit.end() + 24]
+                if self.policy.match(suffix) or (
+                    policy and not re.search(r"(?:申请|办理|要求|我要|想要|给我|进行)$", prefix)
+                ):
+                    continue
+                if ACTION.search(prefix) or re.match(r"(?:申请|被拒|争议)", suffix):
+                    return hit.group()
+                if not policy and (not prefix or dispute_signal):
+                    return hit.group()
+        return ""
+
+    def route(self, text: str, context: dict | None = None) -> RoutingDecision:
+        """按优先级返回首个匹配结果。明确的升级诉求优先，已发生的故障优先于功能咨询。
+
+        分诊只选择技能。转接、建单和订单归属校验由服务端执行。
+        """
+        clean = normalize(text)
+        context = context or {}
+        active = self._active(clean)
+        match = ORDER_NO_RE.search(text)
+        number = match.group().upper() if match else None
+
+        def choose(skill, reason, clarify=False):
+            return RoutingDecision(skill, order_no=number if skill == "order-query" else None,
+                                   need_clarify=clarify, source="rules",
+                                   note=f"客服分诊 · {reason} → {skill or '无业务技能'}")
+
+        risk = self._escalation(active)
+        if risk:
+            return choose("human-handoff", f"升级诉求「{risk}」")
+
+        hypothetical = QUESTION_RISK.search(active) and not ACTUAL.search(active)
+        issue = self.symptoms.search(active) or DETAIL.search(active) or TRIGGERED.search(active)
+        if self.declined_ticket.search(clean) and issue:
+            return choose(None, "客户已拒绝建单")
+        if re.search(r"(?:查询|查看|导出|下载|监控).{0,8}(?:异常|故障|报错)日志", active) and not ACTUAL.search(active):
+            return choose("product-consult", "故障日志功能")
+        if issue and not hypothetical:
+            return choose("after-sales", "已有故障现象")
+        ticket = self.ticket.search(active)
+        policy = self.policy.search(active)
+        if ((self.dispute.search(active) or ticket) and policy) or CONTACT_INFO.search(active):
+            return choose("product-consult", "服务政策")
+        if hypothetical and issue:
+            return choose("product-consult", "了解可靠性")
+        if ticket and re.search(
+            r"(?:支持|怎么设置|能否|可以|能不能).{0,6}(?:自动|批量|配置|对接)|(?:哪些|包括|支持).{0,4}售后服务",
+            active,
+        ):
+            return choose("product-consult", "售后流程能力")
+        if ticket and not hypothetical and not policy:
+            return choose("after-sales", "报修缺少具体现象，先追问", clarify=True)
+
+        if IDENTITY.search(active) and not self.commercial.search(active) and not number and "订单" not in active:
+            return choose(None, "身份问答")
+        if (not number and self.offerings.search(active)
+                and re.search(r"(?:支持|可以|能否|能不能|能自动).{0,8}(?:查询|处理|导入|管理|识别|创建|生成).{0,5}订单", active)):
+            return choose("product-consult", "订单管理能力")
+        if number or re.search(r"订单|单号|我的单子|我的单\b|这单|那单", active):
+            return choose("order-query", "订单标识")
+        if DURATION.search(active) and not REAL_ORDER.search(active) and (
+            not context.get("last_order_no") or re.search(r"通常|一般|方式|周期", active)
+        ):
+            return choose("product-consult", "售前实施周期")
+        if context.get("last_order_no") and self.followup.search(active) and not self.commercial.search(active):
+            return choose("order-query", "结合上文识别交付追问")
+        if self.progress.search(active) or PROJECT.search(active):
+            return choose("order-query", "在办项目进展")
+        company = COMPANY.search(active)
+        if self.commercial.search(active) or (
+            (self.offerings.search(active) or company) and CAPABILITY.search(active)
+        ) or (company and re.search(r"公司|团队|分部|分公司|总部|在哪|介绍", active)):
+            return choose("product-consult", "售前、公司或产品能力")
+        # 模型接收原文，可能重新选中客户已拒绝的动作。这类输入只对剩余诉求做规则匹配。
+        if self.declined_ticket.search(clean) or self.negated.search(clean) or self.no_symptom.search(clean):
+            return self.rule_fallback(text, context)
+        if self.model is not None:
+            decision = self.model.route(text, context)
+            if decision.error:
+                return decision
+            decision.note = f"客服分诊 · 模型复核 → {decision.skill or '无业务技能'}"
+            # 只提取本轮明示的单号。上一笔订单可帮助识别追问，但不能算作本轮提取结果。
+            decision.order_no = number if decision.skill == "order-query" else None
+            return decision
+        return self.rule_fallback(text, context)
+
+    def rule_fallback(self, text: str, context: dict) -> RoutingDecision:
+        # Do not reintroduce a contact match that failed the explicit-request check.
+        active = self._active(normalize(text))
+        fallback = self.rules.route(active, context)
+        if fallback.skill == "human-handoff":
+            return RoutingDecision(None, note="客服分诊 · 未明确要求转人工 → 无业务技能")
+        if fallback.skill == "after-sales":
+            return RoutingDecision("after-sales", need_clarify=True, note="客服分诊 · 待补充故障信息 → after-sales")
+        fallback.note = f"客服分诊 · 关键词补充 → {fallback.skill or '无业务技能'}"
+        return fallback
+
+
+def make_triage(kind, skills, handoff_keywords, model_dir=None, adapter_dir=None):
+    model = None
+    if kind == "triage_v5":
+        from .local_router import LocalModelRouter
+
+        adapter = Path(adapter_dir or "training/outputs/LoRA-adapter-v5")
+        if not adapter.is_absolute():
+            adapter = BASE_DIR / adapter
+        model = LocalModelRouter(model_dir=model_dir, adapter_dir=adapter)
+    return TriageRouter(skills, handoff_keywords, model)

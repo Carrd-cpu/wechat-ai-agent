@@ -6,7 +6,9 @@
     "watts": {
       "rules": 20,
       "base": 100,
-      "v5": 100
+      "v5": 100,
+      "triage": 20,
+      "triage_v5": 100
     }
   },
   "deepseek": {

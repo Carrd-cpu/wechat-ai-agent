@@ -27,7 +27,7 @@ from agentapp.storage import load_json  # noqa: E402
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Evaluate skill routing on labeled cases")
-    parser.add_argument("--router", choices=["rules", "local_llm", "local_llm_fallback"], default="rules")
+    parser.add_argument("--router", choices=["rules", "local_llm", "local_llm_fallback", "triage", "triage_v5"], default="rules")
     parser.add_argument("--cases", default=str(ROOT / "eval" / "test-set-v1.jsonl"))
     parser.add_argument("--model-dir", default="G:/AI/models/Qwen3-1.7B-base")
     parser.add_argument("--adapter-dir", default=None, help="Optional LoRA adapter directory")
@@ -43,6 +43,9 @@ def make_router(kind: str, model_dir: str, adapter_dir: str | None = None):
     rule_router = RuleRouter(skills, handoff_keywords=handoff_keywords)
     if kind == "rules":
         return rule_router
+    if kind in ("triage", "triage_v5"):
+        from agentapp.triage import make_triage
+        return make_triage(kind, skills, handoff_keywords, model_dir, adapter_dir)
     from agentapp.local_router import LocalModelRouter
 
     fallback = rule_router if kind == "local_llm_fallback" else None

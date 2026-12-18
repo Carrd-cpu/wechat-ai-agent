@@ -76,6 +76,8 @@ def summarize(name, dataset, rows, prices):
         "backend": name, "dataset": dataset, "n": n,
         "correct": correct, "accuracy": correct / n,
         "errors": sum(bool(r["error"]) for r in rows),
+        # 混合模式只统计实际进入本地模型的样本，解析失败也算一次调用。预热单独记录。
+        "local_model_calls": sum(r.get("source") == "local_llm" for r in rows),
         "null_count": len(nulls), "false_activations": misses,
         "false_activation_rate": ratio(misses, len(nulls)),
         "product_precision": ratio(hits, sum(r["predicted_skill"] == product for r in rows)),
@@ -110,8 +112,8 @@ def as_markdown(results, meta):
         "# 客服技能路由对照评测", "",
         f"运行时间 {meta['started_at']} · {meta['hardware']} · Python {meta['python']}",
         "",
-        "| 数据集 | 方案 | 技能准确率 | 运行错误 | P50 (ms) | P95 (ms) | 元 / 千次 | 产品咨询精确率 / 召回率 |",
-        "|---|---|---:|---:|---:|---:|---:|---:|",
+        "| 数据集 | 方案 | 技能准确率 | 运行错误 | 本地模型调用 | P50 (ms) | P95 (ms) | 元 / 千次 | 产品咨询精确率 / 召回率 |",
+        "|---|---|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for r in results:
         cost = r["cost_cny_per_1k"]
@@ -120,7 +122,7 @@ def as_markdown(results, meta):
                         for v in (r["product_precision"], r["product_recall"]))
         lines.append(
             f"| {r['dataset']} | {r['backend']} | {r['correct']}/{r['n']} ({r['accuracy']:.1%}) "
-            f"| {r['errors']} | {r['p50_ms']:.4f} | {r['p95_ms']:.4f} | {money} | {pr} |"
+            f"| {r['errors']} | {r['local_model_calls']} | {r['p50_ms']:.4f} | {r['p95_ms']:.4f} | {money} | {pr} |"
         )
     lines.extend(["", "## 统计口径", ""])
     for name, info in meta.get("reused", {}).items():

@@ -1,5 +1,16 @@
 # 技能路由评测
 
+## 客服分诊对照
+
+[分诊实验报告](triage-2026-12-18.md) 比较原始规则、独立 v5、纯分诊和分诊加 v5。离线对照只需 Python 标准库。第二条命令需要本地模型和适配器，按模型和机器情况替换路径。
+
+```bash
+python eval/benchmark.py --backends rules triage
+python eval/benchmark.py --backends rules v5 triage triage_v5 --model-dir /path/to/Qwen3-1.7B-base --adapter-dir training/outputs/LoRA-adapter-v5
+```
+
+`triage_v5` 预热时直接调用 v5，正式评测仅将无法直接判定的问题送给模型。逐条结果含 `source` 与 `note`，汇总中的 `local_model_calls` 只统计正式请求。`eval/run_eval.py` 的 `--router` 也支持 `triage` 和 `triage_v5`。不要复用规则变更前的同名分诊结果。
+
 ## 统一测量准确率、延迟和成本
 
 [2026-12-17 本机测量](benchmark-2026-12-17.md) 包含规则、Qwen3-1.7B Base 和 LoRA v5 在全部 188 条用例上的结果。脚本 `benchmark.py` 还支持 DeepSeek Flash 和通义千问 Plus。两种 API 尚未实测。
@@ -58,7 +69,7 @@ python eval/validate_dataset.py --train training/data/routing_train_v6.jsonl --d
 python -c "import hashlib,json,pathlib; P=pathlib.Path; print([(p.name, hashlib.sha256(p.read_bytes()).hexdigest() == json.loads(p.with_suffix('.manifest.json').read_bytes())['sha256']) for p in map(P,['eval/test-set-v3.jsonl','eval/oos-set-v1.jsonl'])])"
 ```
 
-[训练记录](../training/README.md) 说明训练样本的来源与变换。`schema_v2.json` 定义用例格式，`validate_dataset.py` 检查重复、跨集合相似度与模板分组。`run_eval.py` 支持 `rules`、`local_llm` 和 `local_llm_fallback`，对照实验使用前两种。
+[训练记录](../training/README.md) 说明训练样本的来源与变换。`schema_v2.json` 定义用例格式，`validate_dataset.py` 检查重复、跨集合相似度与模板分组。旧实验使用 `run_eval.py` 的 `rules` 和 `local_llm`，另有带关键词回退的 `local_llm_fallback`。
 
 ## 指标
 

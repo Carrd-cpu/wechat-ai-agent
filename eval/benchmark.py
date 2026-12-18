@@ -22,14 +22,17 @@ from eval.api_router import ApiRouter, PROVIDERS
 from eval.benchmark_report import read_predictions, validate_pricing, write_report
 from eval.measure import load_cases, measure, measure_local
 
-LOCAL = ("rules", "base", "v5")
+DEFAULT_BACKENDS = ("rules", "base", "v5")
+ADAPTER_BACKENDS = {"v5", "triage_v5"}
+GPU_BACKENDS = {"base", *ADAPTER_BACKENDS}
+LOCAL = (*DEFAULT_BACKENDS, "triage", "triage_v5")
 BACKENDS = (*LOCAL, *PROVIDERS)
 CASES = ("test-set-v3", "oos-set-v1", "possessive-probe-v1")
 
 
 def args_for_cli(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--backends", nargs="+", choices=BACKENDS, default=list(LOCAL))
+    parser.add_argument("--backends", nargs="+", choices=BACKENDS, default=list(DEFAULT_BACKENDS))
     parser.add_argument("--cases", nargs="+", type=Path, default=[ROOT / "eval" / f"{n}.jsonl" for n in CASES])
     parser.add_argument("--model-dir", type=Path, default=Path("G:/AI/models/Qwen3-1.7B-base"))
     parser.add_argument("--adapter-dir", type=Path, default=ROOT / "training/outputs/LoRA-adapter-v5")
@@ -73,10 +76,10 @@ def make_metadata(a, prices, hashes, *, started_at=None):
         "hardware": hardware_info(), "python": platform.python_version(),
         "backends": a.backends, "warmup": a.warmup, "limit": a.limit, "pricing": prices,
         "dataset_sha256": hashes,
-        "model_dir": str(a.model_dir) if {"base", "v5"}.intersection(a.backends) else None,
-        "adapter_dir": str(a.adapter_dir) if "v5" in a.backends else None,
+        "model_dir": str(a.model_dir) if GPU_BACKENDS.intersection(a.backends) else None,
+        "adapter_dir": str(a.adapter_dir) if ADAPTER_BACKENDS.intersection(a.backends) else None,
     }
-    if {"base", "v5"}.intersection(a.backends):
+    if GPU_BACKENDS.intersection(a.backends):
         meta["local_packages"] = {}
         for pkg in ("torch", "transformers", "bitsandbytes", "peft"):
             try:
@@ -131,9 +134,9 @@ def main(argv=None):
         for name in pending:
             if name in PROVIDERS and not os.getenv(PROVIDERS[name][1], "").strip():
                 raise ValueError(f"{name} requires the {PROVIDERS[name][1]} environment variable")
-        if {"base", "v5"}.intersection(pending) and not (a.model_dir / "config.json").is_file():
+        if GPU_BACKENDS.intersection(pending) and not (a.model_dir / "config.json").is_file():
             raise ValueError(f"Model config not found in {a.model_dir}")
-        if "v5" in pending and not (a.adapter_dir / "adapter_config.json").is_file():
+        if ADAPTER_BACKENDS.intersection(pending) and not (a.adapter_dir / "adapter_config.json").is_file():
             raise ValueError(f"Adapter config not found in {a.adapter_dir}")
         meta = make_metadata(a, prices, hashes)
         if reused:
@@ -158,7 +161,7 @@ def main(argv=None):
                 router = ApiRouter(name, prices[name]["model"], os.environ[PROVIDERS[name][1]], a.timeout)
                 measure(router, datasets, output, name, 0)
                 continue
-            if name != "rules" and gpu_ran:
+            if name in GPU_BACKENDS and gpu_ran:
                 time.sleep(a.gpu_pause)
             cmd = [sys.executable, "-X", "utf8", "-u", __file__, "--worker", "--backends", name,
                    "--model-dir", str(a.model_dir), "--adapter-dir", str(a.adapter_dir),
@@ -166,7 +169,7 @@ def main(argv=None):
             if a.limit is not None:
                 cmd.extend(("--limit", str(a.limit)))
             subprocess.run(cmd, check=True)
-            gpu_ran = gpu_ran or name != "rules"
+            gpu_ran = gpu_ran or name in GPU_BACKENDS
 
         results = write_report(output, datasets, meta)
         return 2 if any(row["errors"] == row["n"] for row in results) else 0

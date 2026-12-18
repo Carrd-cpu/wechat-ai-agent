@@ -16,6 +16,7 @@ from .routing import RuleRouter, detect_intent
 from .skills import Skill, SkillRegistry
 from .storage import SqliteStore, load_json, now_str
 from .tools import ToolBox
+from .triage import TriageRouter, make_triage
 
 
 def _load_dotenv(env_file: Path) -> None:
@@ -64,14 +65,16 @@ class CustomerServiceAgent:
 
     def _build_router(self):
         cfg = self.config.get("router") or {}
-        kind = cfg.get("type", "rules")
+        kind = os.environ.get("AICS_ROUTER") or cfg.get("type", "rules")
         handoff_keywords = (self.config.get("safety") or {}).get("handoff_keywords", ())
         if kind == "rules":
             return RuleRouter(self.skills, handoff_keywords=handoff_keywords)
+        model_dir = cfg.get("model_dir") or os.environ.get("MODEL_DIR") or r"G:/AI/models/Qwen3-1.7B-base"
+        if kind in ("triage", "triage_v5"):
+            return make_triage(kind, self.skills, handoff_keywords, model_dir, cfg.get("adapter_dir"))
         if kind == "local_llm":
             from .local_router import LocalModelRouter
 
-            model_dir = cfg.get("model_dir") or os.environ.get("MODEL_DIR") or r"G:/AI/models/Qwen3-1.7B-base"
             return LocalModelRouter(
                 model_dir=model_dir,
                 fallback_router=RuleRouter(self.skills, handoff_keywords=handoff_keywords),
@@ -187,6 +190,8 @@ class CustomerServiceAgent:
         return False
 
     def _hit_handoff_keyword(self, text: str) -> str:
+        if isinstance(self.router, TriageRouter):
+            return self.router.priority_handoff(text)
         for keyword in self.config["safety"]["handoff_keywords"]:
             if keyword in text:
                 return keyword
@@ -210,12 +215,16 @@ class CustomerServiceAgent:
             return {"silent": True, "reason": "human_takeover"}
 
         handoff_keyword = self._hit_handoff_keyword(text)
+        triage = isinstance(self.router, TriageRouter)
         intent, confidence = detect_intent(text)
-        trace.append({"step": "意图识别", "detail": f"{intent}（置信度 {confidence:.0%}）"})
+        if not triage:
+            trace.append({"step": "意图识别", "detail": f"{intent}（置信度 {confidence:.0%}）"})
 
         # 1) 明确要人工，直接转
         if handoff_keyword:
-            trace.append({"step": "安全策略", "detail": f"命中高风险关键词「{handoff_keyword}」"})
+            intent = "转人工"
+            trace.append({"step": "安全策略", "detail": f"识别到升级诉求「{handoff_keyword}」"})
+            trace.append({"step": "Skill 路由", "detail": "直接转接 → human-handoff"})
             trace.append({"step": "工具调用", "detail": "transfer_human"})
             reason = f"客户提到「{handoff_keyword}」，诉求：{text[:40]}"
             self.tools.transfer_human(customer_id, reason, push_system=False)
@@ -232,8 +241,21 @@ class CustomerServiceAgent:
             return {"ok": True}
 
         # 3) Skill 路由（含上下文追问补全）
-        decision = self.router.route(text, {"last_order_no": session.get("last_order_no", "")})
+        context = {"last_order_no": session.get("last_order_no", "")}
+        # 仅在服务层处理混合路由的模型故障。评测直接调用路由器，保留原始错误供复核。
+        try:
+            decision = self.router.route(text, context)
+        except (RuntimeError, OSError, ImportError, ValueError) as exc:
+            if not triage or self.router.model is None:
+                raise
+            trace.append({"step": "降级", "detail": f"模型不可用（{type(exc).__name__}），使用离线分诊"})
+            decision = self.router.rule_fallback(text, context)
+        if triage and decision.error:
+            trace.append({"step": "降级", "detail": "模型输出无效，使用离线分诊"})
+            decision = self.router.rule_fallback(text, context)
         skill = self.skills.get(decision.skill) if decision.skill else None
+        if triage:
+            intent = skill.title if skill else ("打招呼" if intent == "打招呼" else "一般咨询")
         if decision.note:
             trace.append({"step": "Skill 路由", "detail": decision.note})
         elif decision.source == "rules":
@@ -255,6 +277,20 @@ class CustomerServiceAgent:
             self._finish(customer_id, "已经帮您转接人工客服，同事会带着我们刚才的聊天记录接手，不用重复描述。",
                          trace, "规则", started, intent)
             self.push_message(customer_id, "system", f"已转人工 · 原因：{reason}（AI 已暂停自动回复）")
+            return {"ok": True}
+
+        # 在两种回复引擎之前追问，避免用“帮我报修”这样的空泛描述直接建单。
+        if triage and skill and skill.name == "after-sales" and decision.need_clarify:
+            trace.append({"step": "补充信息", "detail": "缺少问题描述，暂未建单"})
+            reply = "请问您在哪个页面、做什么操作时遇到了问题？有报错提示的话，请把提示内容发给我。"
+            self._finish(customer_id, reply, trace, "规则", started, intent)
+            return {"ok": True}
+        if triage and not skill and self.router.declines_ticket(text):
+            self._finish(customer_id, "好的，我先不创建工单。您希望我帮您查哪些信息？", trace, "规则", started, intent)
+            return {"ok": True}
+        if triage and not skill and self.router.is_identity_question(text):
+            reply = f"我是{self.config['agent']['company']}的 AI 客服助手，可以帮您查订单、了解产品或登记故障。"
+            self._finish(customer_id, reply, trace, "规则", started, intent)
             return {"ok": True}
 
         # 4) 生成回复：LLM 优先，失败降级到离线引擎
@@ -296,6 +332,9 @@ class CustomerServiceAgent:
         match = re.search(r"[A-Za-z]{2}\d{9,}", text)
         if match:
             order_no = match.group(0).upper()
+        elif (isinstance(self.router, TriageRouter) and self.router.followup.search(text)
+              and not re.search(r"其他|别的|所有|全部|另[一外]", text)):
+            order_no = self.session(customer_id).get("last_order_no") or ""
         trace.append({"step": "工具调用", "detail": f"query_order(order_no={order_no or '-'}, customer_id={customer_id})"})
 
         result = self.tools.query_order(order_no=order_no, customer_id=customer_id)
@@ -357,6 +396,9 @@ class CustomerServiceAgent:
         trace.append({"step": "工具调用", "detail": f"search_knowledge(query={text[:20]})"})
         result = self.tools.search_knowledge(text)
         if not result["found"]:
+            if isinstance(self.router, TriageRouter) and self.router.declines_handoff(text):
+                trace.append({"step": "兜底策略", "detail": "未命中资料，尊重客户转接偏好"})
+                return "暂时没有查到可靠资料，我先不转人工。能补充一下您咨询的产品或版本吗？"
             trace.append({"step": "兜底策略", "detail": "知识库未命中"})
             self.tools.transfer_human(customer_id, f"知识库未覆盖的问题：{text[:40]}")
             return "这个问题我手头资料里没有准确答案，为了避免说错，我已经转给方案同事了，他会尽快联系您。"
@@ -383,6 +425,9 @@ class CustomerServiceAgent:
             trace.append({"step": "知识库命中", "detail": f"{top['title']}（{top['score']}）"})
             return top["content"]
 
+        if isinstance(self.router, TriageRouter):
+            trace.append({"step": "兜底策略", "detail": "未识别业务诉求，保留当前会话"})
+            return "我可以帮您查询订单、解答产品问题或登记售后。如需人工协助，请告诉我。"
         trace.append({"step": "兜底策略", "detail": "无命中，转人工并保留上下文"})
         self.tools.transfer_human(customer_id, f"AI 无法回答的问题：{text[:40]}")
         return ("这个问题我暂时没有准确答案，已经帮您转给人工同事，"
@@ -419,7 +464,7 @@ class CustomerServiceAgent:
 1. 涉及订单状态、进度、工单号的事实，必须先调用工具，禁止凭记忆回答。
 2. 回答口语化、3 句话以内、不要用 markdown 列表和标题。
 3. 工具和知识库都没有的信息，直接说需要人工同事确认，不要编造。
-4. 客户提到投诉、退款、法律、明确要求人工时，调用 transfer_human。
+4. 客户明确要求人工、投诉、申请退款或提出法律争议时调用 transfer_human。不要因被否定的请求或退款政策咨询自动转人工。
 5. 一次只回答一个问题，结尾最多带一个推进性问题。"""
 
     def _llm_reply(self, customer_id: str, text: str, skill: Skill | None,
@@ -459,9 +504,16 @@ class CustomerServiceAgent:
                 except json.JSONDecodeError:
                     args = {}
                 trace.append({"step": "工具调用", "detail": f"{name}({json.dumps(args, ensure_ascii=False)})"})
-                # Trust boundary: customer_id always comes from the server-side session,
-                # never from model-generated arguments.
-                result = self.tools.call(name, args, customer_id=customer_id)
+                # 回复模型可以独立提出工具调用，执行前须再次核对客户是否拒绝该动作。
+                # 客户身份始终取自服务端会话，忽略模型参数中给出的身份。
+                if (name == "transfer_human" and isinstance(self.router, TriageRouter)
+                        and self.router.declines_handoff(text)):
+                    result = {"ok": False, "reason": "customer_declined_handoff"}
+                elif (name == "create_ticket" and isinstance(self.router, TriageRouter)
+                      and self.router.declines_ticket(text)):
+                    result = {"ok": False, "reason": "customer_declined_ticket"}
+                else:
+                    result = self.tools.call(name, args, customer_id=customer_id)
                 trace.append({"step": "工具返回", "detail": json.dumps(result, ensure_ascii=False)[:120]})
                 messages.append({
                     "role": "tool",
@@ -469,4 +521,6 @@ class CustomerServiceAgent:
                     "content": json.dumps(result, ensure_ascii=False),
                 })
 
+        if isinstance(self.router, TriageRouter) and session["status"] != "human":
+            return "暂时无法确认结果，请补充一下您要查询的内容。", "LLM"
         return "这个问题我需要人工同事确认一下，已经帮您转过去了。", "LLM"

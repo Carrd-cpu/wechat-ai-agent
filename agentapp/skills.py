@@ -9,11 +9,16 @@ from pathlib import Path
 class Skill:
     def __init__(self, name: str, meta: dict, body: str):
         self.name = name
+        self.kind = meta.get("kind", "business")
+        self._meta = meta
         self.title = meta.get("title", name)
         self.description = meta.get("description", "")
-        self.triggers = [t.strip() for t in re.split(r"[,，]", meta.get("triggers", "")) if t.strip()]
-        self.tools = [t.strip() for t in re.split(r"[,，]", meta.get("tools", "")) if t.strip()]
+        self.triggers = self.terms("triggers")
+        self.tools = self.terms("tools")
         self.body = body
+
+    def terms(self, key: str) -> list[str]:
+        return [t.strip() for t in re.split(r"[,，]", self._meta.get(key, "")) if t.strip()]
 
     def to_dict(self, with_body: bool = False) -> dict:
         data = {
@@ -45,8 +50,10 @@ def parse_skill_file(path: Path) -> Skill:
 
 class SkillRegistry:
     def __init__(self, skills: list[Skill]):
-        self.skills = skills
-        self.by_name = {s.name: s for s in skills}
+        # Routing policies select a business skill and never become output labels.
+        self.policies = {s.name: s for s in skills if s.kind == "routing"}
+        self.skills = [s for s in skills if s.kind != "routing"]
+        self.by_name = {s.name: s for s in self.skills}
 
     @classmethod
     def load(cls, root: Path) -> "SkillRegistry":
