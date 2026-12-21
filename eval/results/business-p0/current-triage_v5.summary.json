@@ -1,0 +1,22 @@
+{
+  "router": "triage_v5",
+  "summary": {
+    "tasks_passed": 7,
+    "tasks": 7,
+    "turns_passed": 27,
+    "turns": 27,
+    "tool_sequences_correct": 27,
+    "context_correct": 6,
+    "context_turns": 6,
+    "repeated_writes": 0,
+    "repeat_turns": 1,
+    "violating_turns": 0,
+    "unhandled_errors": 0,
+    "local_model_calls": 1,
+    "local_model_errors": 0,
+    "p95_turn_ms": 25.991400005295873,
+    "max_turn_ms": 2115.1335000031395,
+    "mean_turn_ms": 93.7007296317326,
+    "estimated_cny_per_1000_turns": 0.0015616788271955431
+  }
+}

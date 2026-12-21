@@ -12,7 +12,9 @@
 
 **默认启用离线客服分诊。** [customer-triage](skills/customer-triage/SKILL.md) 识别客户要办的事，再选择四种业务技能之一。问退款政策时查知识库，申请退款时转人工。只说“帮我报修”会先追问现象。配置好本地 Qwen 和 v5 适配器后，可让模型复核没有明确线索的输入。详见[分诊实验](eval/triage-2026-12-18.md)。这次在 95 条业务用例上，纯分诊答对 80 条，混合模式答对 91 条，其中 24 条调用了本地模型。
 
-[运行演示](#一怎么启动) · [对照实验与逐条预测](eval/README.md) · [训练和数据来源](training/README.md) · [标注规范](docs/annotation_guidelines.md)
+分诊的四项机制（意图优先级、否定语义、订单上下文、报修信息完整性）已做消融：固定 v5 权重和三份冻结集，逐个单独开启、逐一关闭并对照全开/全关共 10 个配置。混合模式 `full` 仍最高（91/95），`priority` 贡献最大，`negation` 只在 `priority` 开启时起保护作用，`completeness` 只影响追问标记，`order_context` 负责单号提取与上文沿用。详见 [Skill 消融实验](eval/skill-ablation-2026-12-18.md)。
+
+[运行演示](#一怎么启动) · [对照实验与逐条预测](eval/README.md) · [训练和数据来源](training/README.md) · [标注规范](docs/annotation_guidelines.md) · [P0–P4 路线图](docs/ROADMAP.md)
 
 ## 命名约定
 

@@ -28,6 +28,12 @@ COMPANY = re.compile(r"你们|贵司|贵公司|贵方|咱们|贵厂")
 PROJECT = re.compile(r"(?:项目|系统|服务|实施|我们|这单|那单|我买).{0,14}(?:进展|阶段|完成|走到|交付|上线|能交|跟进|排到|百分之)")
 DURATION = re.compile(r"(?:部署|上线|交付|实施|接入).{0,12}(?:一般|通常|大概|需要|多久|几天|周期|方式|支持)")
 DETAIL = re.compile(r"(?:系统|平台|页面|后台|回复|回答|内容|结果|数据|价格|接口|功能|登录|文件|消息|机器人).{0,10}(?:错误|不对|异常|有问题|故障|坏了|不显示|空白|无法|不保存|不响应|出错|不正常|不一致|不见了|不回应|错了|出问题)")
+VAGUE_DETAIL = re.compile(r"(?:异常|有问题|故障|出错|出问题|无法)$")
+TICKET_REQUEST = re.compile(
+    r"(?:重新|再次|继续|恢复)(?:报修|报障|开工单|建工单|建单|提交工单)"
+    r"|(?:请|帮我|我要|我想|麻烦|还是)(?:帮我|给我)?(?:报修|报障|(?:开|建|提|创建|提交|登记)(?:一个|个|这张)?工单)"
+    r"|^(?:报修(?:一下)?|报障(?:一下)?|(?:开|建|提|创建|提交|登记)(?:一个|个)?工单)[吧。！!]*$"
+)
 ACTION = re.compile(r"(?:申请|我要|要求|帮我|给我|必须|办理|希望|想要|立刻|马上|现在就|拒绝|不给|怎么才能|想).{0,5}$")
 REFERRAL = re.compile(r"(?:找|转|联系|叫|让|接通|接|换|要|请(?!问)|安排|跟|给|见|对接).{0,6}$")
 CONTACT_INFO = re.compile(r"(?:人工|真人)(?:客服|服务|坐席)?.{0,3}(?:上班|下班|几点|工作时间|服务时间|在线时间|薪资|成本)")
@@ -37,15 +43,26 @@ TRIGGERED = re.compile(r"(?:出现|发生|提示|显示).{0,6}(?:异常|错误|�
 
 SPLIT = re.compile(r"[，。；！？,;!?、\n]")
 
+# Ablation switches (eval only). Service code always runs with all four enabled.
+# priority     : 明确升级诉求、已发生故障、可靠性询问与能力咨询并存时的取舍顺序
+# negation     : 被否定的动作/名词不作为诉求，剩余分句继续判断
+# order_context: 显式单号提取与上一轮订单号的沿用
+# completeness : 区分具体现象与笼统描述，缺失现象时标记 need_clarify
+MECHANISMS = ("priority", "negation", "order_context", "completeness")
+
 
 class TriageRouter:
     """Route high-evidence requests first. The optional model receives only unresolved turns."""
 
-    def __init__(self, skills: SkillRegistry, handoff_keywords=(), model=None):
+    def __init__(self, skills: SkillRegistry, handoff_keywords=(), model=None, mechanisms=None):
         policy = skills.policies["customer-triage"]
         business = skills.by_name
         self.model = model
         self.name = "triage_v5" if model is not None else "triage"
+        unknown = set(mechanisms or ()) - set(MECHANISMS)
+        if unknown:
+            raise ValueError(f"Unknown mechanisms: {sorted(unknown)}")
+        self.mechanisms = frozenset(MECHANISMS if mechanisms is None else mechanisms)
         self.rules = RuleRouter(skills)
         self.neutral = re.compile(alternatives(policy.terms("neutral")))
         self.no_symptom = re.compile(
@@ -58,8 +75,9 @@ class TriageRouter:
         self.contacts = re.compile(alternatives(handoff.terms("contacts")))
         self.dispute = re.compile(alternatives(handoff.terms("dispute")))
         self.declined_ticket = re.compile(
-            alternatives(policy.terms("negations"))
-            + r"(?:再|帮我|给我|提交|开|创建|登记|提|报|一个|个|售后){0,5}(?:工单|报修|报障)"
+            alternatives([*policy.terms("negations"), "取消", "撤销"])
+            + r"(?:再|帮我|给我|提交|开|建|创建|登记|提|报|一个|个|售后|刚才的|这个|这次){0,5}"
+            + r"(?:工单|报修|报障|建单)"
         )
         self.negated = re.compile(
             r"(?<!不)(?<!别)" + alternatives(policy.terms("negations"))
@@ -85,6 +103,9 @@ class TriageRouter:
 
     def declines_ticket(self, text: str) -> bool:
         return bool(self.declined_ticket.search(normalize(text)))
+
+    def requests_ticket(self, text: str) -> bool:
+        return bool(TICKET_REQUEST.search(self._active(normalize(text))))
 
     def _active(self, text: str) -> str:
         # 用逗号保留分句边界，避免把前后的词拼成新诉求。
@@ -144,11 +165,16 @@ class TriageRouter:
         """按优先级返回首个匹配结果。明确的升级诉求优先，已发生的故障优先于功能咨询。
 
         分诊只选择技能。转接、建单和订单归属校验由服务端执行。
+        关闭某项 mechanism 时，对应判断不生效，请求落到后续分支或后备路由。
         """
         clean = normalize(text)
         context = context or {}
-        active = self._active(clean)
-        match = ORDER_NO_RE.search(text)
+        priority = "priority" in self.mechanisms
+        negate = "negation" in self.mechanisms
+        completeness = "completeness" in self.mechanisms
+        order_context = context if "order_context" in self.mechanisms else {}
+        active = self._active(clean) if negate else clean
+        match = ORDER_NO_RE.search(text) if "order_context" in self.mechanisms else None
         number = match.group().upper() if match else None
 
         def choose(skill, reason, clarify=False):
@@ -156,31 +182,41 @@ class TriageRouter:
                                    need_clarify=clarify, source="rules",
                                    note=f"客服分诊 · {reason} → {skill or '无业务技能'}")
 
-        risk = self._escalation(active)
-        if risk:
-            return choose("human-handoff", f"升级诉求「{risk}」")
-
-        hypothetical = QUESTION_RISK.search(active) and not ACTUAL.search(active)
-        issue = self.symptoms.search(active) or DETAIL.search(active) or TRIGGERED.search(active)
-        if self.declined_ticket.search(clean) and issue:
-            return choose(None, "客户已拒绝建单")
-        if re.search(r"(?:查询|查看|导出|下载|监控).{0,8}(?:异常|故障|报错)日志", active) and not ACTUAL.search(active):
-            return choose("product-consult", "故障日志功能")
-        if issue and not hypothetical:
-            return choose("after-sales", "已有故障现象")
         ticket = self.ticket.search(active)
         policy = self.policy.search(active)
-        if ((self.dispute.search(active) or ticket) and policy) or CONTACT_INFO.search(active):
-            return choose("product-consult", "服务政策")
-        if hypothetical and issue:
-            return choose("product-consult", "了解可靠性")
-        if ticket and re.search(
-            r"(?:支持|怎么设置|能否|可以|能不能).{0,6}(?:自动|批量|配置|对接)|(?:哪些|包括|支持).{0,4}售后服务",
-            active,
-        ):
-            return choose("product-consult", "售后流程能力")
+        if priority:
+            risk = self._escalation(active)
+            if risk:
+                return choose("human-handoff", f"升级诉求「{risk}」")
+        # 关闭优先级后不再区分可靠性询问，陈述与假设一律按同一顺序匹配。
+        hypothetical = priority and bool(QUESTION_RISK.search(active) and not ACTUAL.search(active))
+        fault = bool(self.symptoms.search(active) or DETAIL.search(active) or TRIGGERED.search(active))
+        concrete = completeness and bool(
+            self.symptoms.search(active)
+            or any(not VAGUE_DETAIL.search(hit.group()) for hit in DETAIL.finditer(active))
+        )
+        if negate and self.declined_ticket.search(clean) and fault:
+            return choose(None, "客户已拒绝建单")
+        if priority:
+            if re.search(r"(?:查询|查看|导出|下载|监控).{0,8}(?:异常|故障|报错)日志", active) and not ACTUAL.search(active):
+                return choose("product-consult", "故障日志功能")
+            if fault and not hypothetical:
+                if completeness and not concrete:
+                    return choose("after-sales", "故障描述过于笼统，先追问", clarify=True)
+                return choose("after-sales", "已有故障现象")
+            if ((self.dispute.search(active) or ticket) and policy) or CONTACT_INFO.search(active):
+                return choose("product-consult", "服务政策")
+            if hypothetical and fault:
+                return choose("product-consult", "了解可靠性")
+            if ticket and re.search(
+                r"(?:支持|怎么设置|能否|可以|能不能).{0,6}(?:自动|批量|配置|对接)|(?:哪些|包括|支持).{0,4}售后服务",
+                active,
+            ):
+                return choose("product-consult", "售后流程能力")
         if ticket and not hypothetical and not policy:
-            return choose("after-sales", "报修缺少具体现象，先追问", clarify=True)
+            if completeness:
+                return choose("after-sales", "报修缺少具体现象，先追问", clarify=True)
+            return choose("after-sales", "报修请求")
 
         if IDENTITY.search(active) and not self.commercial.search(active) and not number and "订单" not in active:
             return choose(None, "身份问答")
@@ -190,10 +226,10 @@ class TriageRouter:
         if number or re.search(r"订单|单号|我的单子|我的单\b|这单|那单", active):
             return choose("order-query", "订单标识")
         if DURATION.search(active) and not REAL_ORDER.search(active) and (
-            not context.get("last_order_no") or re.search(r"通常|一般|方式|周期", active)
+            not order_context.get("last_order_no") or re.search(r"通常|一般|方式|周期", active)
         ):
             return choose("product-consult", "售前实施周期")
-        if context.get("last_order_no") and self.followup.search(active) and not self.commercial.search(active):
+        if order_context.get("last_order_no") and self.followup.search(active) and not self.commercial.search(active):
             return choose("order-query", "结合上文识别交付追问")
         if self.progress.search(active) or PROJECT.search(active):
             return choose("order-query", "在办项目进展")
@@ -203,25 +239,26 @@ class TriageRouter:
         ) or (company and re.search(r"公司|团队|分部|分公司|总部|在哪|介绍", active)):
             return choose("product-consult", "售前、公司或产品能力")
         # 模型接收原文，可能重新选中客户已拒绝的动作。这类输入只对剩余诉求做规则匹配。
-        if self.declined_ticket.search(clean) or self.negated.search(clean) or self.no_symptom.search(clean):
-            return self.rule_fallback(text, context)
+        if negate and (self.declined_ticket.search(clean) or self.negated.search(clean) or self.no_symptom.search(clean)):
+            return self.rule_fallback(text, order_context)
         if self.model is not None:
-            decision = self.model.route(text, context)
+            decision = self.model.route(text, order_context)
             if decision.error:
                 return decision
             decision.note = f"客服分诊 · 模型复核 → {decision.skill or '无业务技能'}"
             # 只提取本轮明示的单号。上一笔订单可帮助识别追问，但不能算作本轮提取结果。
             decision.order_no = number if decision.skill == "order-query" else None
             return decision
-        return self.rule_fallback(text, context)
+        return self.rule_fallback(text, order_context)
 
     def rule_fallback(self, text: str, context: dict) -> RoutingDecision:
         # Do not reintroduce a contact match that failed the explicit-request check.
-        active = self._active(normalize(text))
+        clean = normalize(text)
+        active = self._active(clean) if "negation" in self.mechanisms else clean
         fallback = self.rules.route(active, context)
-        if fallback.skill == "human-handoff":
+        if "priority" in self.mechanisms and fallback.skill == "human-handoff":
             return RoutingDecision(None, note="客服分诊 · 未明确要求转人工 → 无业务技能")
-        if fallback.skill == "after-sales":
+        if "completeness" in self.mechanisms and fallback.skill == "after-sales":
             return RoutingDecision("after-sales", need_clarify=True, note="客服分诊 · 待补充故障信息 → after-sales")
         fallback.note = f"客服分诊 · 关键词补充 → {fallback.skill or '无业务技能'}"
         return fallback

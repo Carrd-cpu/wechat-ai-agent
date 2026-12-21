@@ -187,3 +187,28 @@ def test_explicit_router_override(agent, monkeypatch):
     router = agent._build_router()
     assert router.name == "triage_v5"
     assert router.model.adapter_dir.name == "LoRA-adapter-v5"
+
+
+def test_ablation_switches_default_on_and_fall_back():
+    from agentapp.triage import MECHANISMS
+
+    skills = SkillRegistry.load(DEFAULT_SKILLS_DIR)
+    assert TriageRouter(skills).mechanisms == frozenset(MECHANISMS)
+    assert TriageRouter(skills, mechanisms=[]).mechanisms == frozenset()
+    with pytest.raises(ValueError):
+        TriageRouter(skills, mechanisms=["priority", "typo"])
+
+    def without(name):
+        return TriageRouter(skills, mechanisms=set(MECHANISMS) - {name})
+
+    assert TriageRouter(skills).route("不用转人工，告诉我标准版报价就行").skill == "product-consult"
+    assert without("negation").route("不用转人工，告诉我标准版报价就行").skill == "human-handoff"
+    assert TriageRouter(skills).route("我要申请退费，页面还报错了").skill == "human-handoff"
+    assert without("priority").route("我要申请退费，页面还报错了").skill == "after-sales"
+    explicit = without("order_context").route("我这边订单 ZW20261228004 的实施进度到哪了")
+    assert explicit.skill == "order-query" and explicit.order_no is None
+    assert TriageRouter(skills).route("还要几天", {"last_order_no": "ZW20261110002"}).skill == "order-query"
+    assert without("order_context").route("还要几天", {"last_order_no": "ZW20261110002"}).skill is None
+    assert TriageRouter(skills).route("我要报修一下").need_clarify is True
+    vague = without("completeness").route("我要报修一下")
+    assert vague.skill == "after-sales" and vague.need_clarify is False

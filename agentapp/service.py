@@ -141,8 +141,8 @@ class CustomerServiceAgent:
         return self.state(customer_id)
 
     def add_ticket(self, ticket: dict) -> None:
-        self.tickets.append(ticket)
         self.store.add_ticket(self.tenant_id, ticket)
+        self.tickets.append(ticket)
 
     def state(self, customer_id: str) -> dict:
         customer = self.customers.get(customer_id, {"id": customer_id, "name": "客户"})
@@ -216,6 +216,9 @@ class CustomerServiceAgent:
 
         handoff_keyword = self._hit_handoff_keyword(text)
         triage = isinstance(self.router, TriageRouter)
+        declined_ticket = triage and self.router.declines_ticket(text)
+        if declined_ticket:
+            session["ticket_creation_cancelled"] = True
         intent, confidence = detect_intent(text)
         if not triage:
             trace.append({"step": "意图识别", "detail": f"{intent}（置信度 {confidence:.0%}）"})
@@ -279,13 +282,21 @@ class CustomerServiceAgent:
             self.push_message(customer_id, "system", f"已转人工 · 原因：{reason}（AI 已暂停自动回复）")
             return {"ok": True}
 
-        # 在两种回复引擎之前追问，避免用“帮我报修”这样的空泛描述直接建单。
-        if triage and skill and skill.name == "after-sales" and decision.need_clarify:
-            trace.append({"step": "补充信息", "detail": "缺少问题描述，暂未建单"})
-            reply = "请问您在哪个页面、做什么操作时遇到了问题？有报错提示的话，请把提示内容发给我。"
+        # 分诊模式统一由服务端处理售后写入和结果确认。
+        if triage and skill and skill.name == "after-sales":
+            if not declined_ticket and self.router.requests_ticket(text):
+                session.pop("ticket_creation_cancelled", None)
+            if session.get("ticket_creation_cancelled"):
+                trace.append({"step": "售后状态", "detail": "客户已取消建单"})
+                reply = "好的，我先不创建工单。需要重新报修时，请告诉我。"
+            elif decision.need_clarify:
+                trace.append({"step": "补充信息", "detail": "缺少问题描述，暂未建单"})
+                reply = "请问您在哪个页面、做什么操作时遇到了问题？有报错提示的话，请把提示内容发给我。"
+            else:
+                reply = self._skill_after_sales(customer_id, text, trace)
             self._finish(customer_id, reply, trace, "规则", started, intent)
             return {"ok": True}
-        if triage and not skill and self.router.declines_ticket(text):
+        if declined_ticket and not skill:
             self._finish(customer_id, "好的，我先不创建工单。您希望我帮您查哪些信息？", trace, "规则", started, intent)
             return {"ok": True}
         if triage and not skill and self.router.is_identity_question(text):
@@ -382,13 +393,21 @@ class CustomerServiceAgent:
         if match:
             order_no = match.group(0).upper()
 
-        issue = re.sub(r"^(你好|您好|在吗)[，,。 ]*", "", text)[:40]
+        issue = re.sub(r"^(你好|您好|在吗)[，,。 ]*", "", text)
         trace.append({"step": "工具调用",
                       "detail": f"create_ticket(customer_id={customer_id}, priority={priority})"})
         ticket = self.tools.create_ticket(customer_id, issue=issue, order_no=order_no, priority=priority)
-        trace.append({"step": "工具返回", "detail": f"工单 {ticket['ticket_no']} 创建成功，SLA {ticket['sla']}"})
+        if ticket.get("existing"):
+            trace.append({"step": "工具返回", "detail": f"复用工单 {ticket['ticket_no']}"})
+            return f"这个问题已有工单 {ticket['ticket_no']}，会继续由技术同事跟进。"
+        if not ticket.get("created"):
+            trace.append({"step": "工具返回", "detail": f"工单未创建（{ticket.get('error', 'unknown')}）"})
+            if ticket.get("error") in {"order_not_belong_to_customer", "order_no_not_exist"}:
+                return "无法关联该订单，未创建工单。请核对单号，或不带单号重新描述故障。"
+            return "暂时未创建工单，请稍后重试，也可以请人工客服帮您登记。"
 
-        return (f"已经帮您登记工单 {ticket['ticket_no']}，问题记录为「{issue}」，"
+        trace.append({"step": "工具返回", "detail": f"工单 {ticket['ticket_no']} 创建成功，SLA {ticket['sla']}"})
+        return (f"已经帮您登记工单 {ticket['ticket_no']}，问题记录为「{issue[:80]}」，"
                 f"优先级{'高' if priority == 'high' else '普通'}。技术同事会在 {ticket['sla']} 内联系您，"
                 f"工单进度我这边也能随时帮您查。")
 
@@ -509,9 +528,10 @@ class CustomerServiceAgent:
                 if (name == "transfer_human" and isinstance(self.router, TriageRouter)
                         and self.router.declines_handoff(text)):
                     result = {"ok": False, "reason": "customer_declined_handoff"}
-                elif (name == "create_ticket" and isinstance(self.router, TriageRouter)
-                      and self.router.declines_ticket(text)):
-                    result = {"ok": False, "reason": "customer_declined_ticket"}
+                elif name == "create_ticket" and isinstance(self.router, TriageRouter):
+                    reason = ("customer_declined_ticket" if session.get("ticket_creation_cancelled")
+                              else "ticket_requires_after_sales_flow")
+                    result = {"ok": False, "reason": reason}
                 else:
                     result = self.tools.call(name, args, customer_id=customer_id)
                 trace.append({"step": "工具返回", "detail": json.dumps(result, ensure_ascii=False)[:120]})

@@ -1,5 +1,9 @@
 # 技能路由评测
 
+## 多轮业务执行
+
+评测通过服务层和隔离 SQLite 核对每轮工具调用、客户收到的回复及数据库结果。用 `python -X utf8 eval/run_business_eval.py` 跑离线回归。需要复现混合推理或查看修复前后数据时，可参考[多轮评测报告](business-p0.md)。
+
 ## 客服分诊对照
 
 [分诊实验报告](triage-2026-12-18.md) 比较原始规则、独立 v5、纯分诊和分诊加 v5。离线对照只需 Python 标准库。第二条命令需要本地模型和适配器，按模型和机器情况替换路径。
@@ -10,6 +14,17 @@ python eval/benchmark.py --backends rules v5 triage triage_v5 --model-dir /path/
 ```
 
 `triage_v5` 预热时直接调用 v5，正式评测仅将无法直接判定的问题送给模型。逐条结果含 `source` 与 `note`，汇总中的 `local_model_calls` 只统计正式请求。`eval/run_eval.py` 的 `--router` 也支持 `triage` 和 `triage_v5`。不要复用规则变更前的同名分诊结果。
+
+## Skill 消融（P1）
+
+[消融报告](skill-ablation-2026-12-18.md) 把分诊的四项机制（`priority` 意图优先级、`negation` 否定语义、`order_context` 订单上下文、`completeness` 报修信息完整性）分别单独开启、从完整配置中单独关闭，外加全开 `full` 与全关 `none`，共 10 个配置，全部跑三份集合。开关只作为 `TriageRouter(mechanisms=...)` 的构造参数由该脚本传入；业务服务不传该参数，始终使用全部机制。离线版本只需 Python 标准库，混合版本需要本地模型和 v5 适配器。
+
+```bash
+python eval/run_ablation.py --output .local-eval/skill-ablation/offline
+python -X utf8 eval/run_ablation.py --hybrid --model-dir G:/AI/models/Qwen3-1.7B-base --adapter-dir training/outputs/LoRA-adapter-v5 --output .local-eval/skill-ablation/hybrid
+```
+
+混合版本单进程加载一次 v5，预热两次后按 `full`、`minus-*`、`plus-*`、`none` 的顺序串行测量，逐条结果与 `benchmark_report.summarize` 口径一致。`summary.json` 另含每个单开/单关配置与其对照（`full` 或 `none`）的技能、单号、追问配对比较。已发布运行的逐条结果与汇总在 [eval/results/skill-ablation-20261218](results/skill-ablation-20261218/)。`--resume` 只复用该目录中已完整的预测文件；数据集哈希或变体定义变化时拒绝复用。
 
 ## 统一测量准确率、延迟和成本
 

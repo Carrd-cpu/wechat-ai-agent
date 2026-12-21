@@ -2,9 +2,16 @@
 
 from __future__ import annotations
 
+import hashlib
+import re
+import sqlite3
 import time
 
 from .storage import now_str
+
+
+def normalized_issue_text(issue: str) -> str:
+    return re.sub(r"\s+", "", issue).strip("，。！？；,.!?;")
 
 
 class ToolBox:
@@ -57,18 +64,43 @@ class ToolBox:
         if not customer_id or customer_id not in self.agent.customers:
             return {"error": "customer_required"}
         agent = self.agent
+        order_no = (order_no or "").strip().upper()
+        if order_no:
+            order = self.query_order(order_no, customer_id)
+            if not order["found"]:
+                return {"error": order["reason"]}
+        issue = (issue or "").strip()
+        normalized_issue = normalized_issue_text(issue)
+        if not normalized_issue:
+            return {"error": "issue_required"}
+        # Compare full reports before truncating their display text. Only open tickets for
+        # the same customer and order can absorb a repeat of the same description.
+        issue_hash = hashlib.sha256(normalized_issue.encode("utf-8")).hexdigest()
+        for ticket in reversed(agent.tickets):
+            if (ticket["customer_id"] != customer_id or ticket["order_no"] != order_no
+                    or ticket["status"] != "待受理"):
+                continue
+            saved_hash = ticket.get("issue_hash")
+            # Legacy replies could truncate the issue at 40 characters before storing it.
+            legacy_issue = ticket["issue"] if saved_hash is None and len(ticket["issue"]) < 40 else ""
+            if saved_hash == issue_hash or normalized_issue_text(legacy_issue) == normalized_issue:
+                return {"created": False, "existing": True, "ticket_no": ticket["ticket_no"]}
         seq = len(agent.tickets) + 1
         ticket_no = f"T{time.strftime('%Y%m%d')}{seq:03d}"
         ticket = {
             "ticket_no": ticket_no,
             "customer_id": customer_id,
             "order_no": order_no,
-            "issue": (issue or "客户未描述具体问题")[:80],
+            "issue": issue[:80],
+            "issue_hash": issue_hash,
             "priority": priority if priority in ("low", "normal", "high") else "normal",
             "status": "待受理",
             "created": now_str(),
         }
-        agent.add_ticket(ticket)
+        try:
+            agent.add_ticket(ticket)
+        except sqlite3.Error:
+            return {"error": "ticket_write_failed"}
         return {
             "created": True,
             "ticket_no": ticket_no,

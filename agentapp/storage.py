@@ -185,6 +185,6 @@ class SqliteStore:
         ticket_no = ticket["ticket_no"]
         with self._connect() as conn:
             conn.execute(
-                "INSERT OR REPLACE INTO app_tickets(tenant_id, ticket_no, payload, created_at) VALUES (?, ?, ?, ?)",
+                "INSERT INTO app_tickets(tenant_id, ticket_no, payload, created_at) VALUES (?, ?, ?, ?)",
                 (tenant_id, ticket_no, json.dumps(ticket, ensure_ascii=False), ticket.get("created", now_str())),
             )
