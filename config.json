@@ -5,6 +5,9 @@
     "adapter_dir": "training/outputs/LoRA-adapter-v5",
     "model_dir": "G:/AI/models/Qwen3-1.7B-base"
   },
+  "knowledge": {
+    "retrieval": "hybrid"
+  },
   "llm": {
     "base_url": "https://api.deepseek.com/v1",
     "model": "deepseek-chat",

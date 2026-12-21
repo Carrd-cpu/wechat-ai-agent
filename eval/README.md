@@ -30,6 +30,10 @@ python -X utf8 eval/run_ablation.py --hybrid --model-dir G:/AI/models/Qwen3-1.7B
 
 [P2 报告](business-p2.md) 用 `eval/business_p2_cases.jsonl` 覆盖待补充、取消、已提交状态的持久化，插话后继续、明确换单、补充已有工单、跨轮撤销、重启恢复、同义复述、不同故障和并发重复提交。`run_business_eval.py` 的 `--cases` 可切换用例文件，脚本通过 `restart` 重建服务、通过 `parallel_create` 发起并发提交。逐轮结果在 [eval/results/business-p2](results/business-p2/)。
 
+## 知识库检索（P3）
+
+[P3 报告](knowledge-p3.md) 用 `eval/knowledge_p3_cases.jsonl` 的 62 条查询对比关键词基线与混合检索，核对 Top-1 命中、事实与引用、缺失资料的转接/追问，以及用 `t2` 合成条目做的租户隔离探针。运行 `python -X utf8 eval/run_kb_eval.py --mode both` 生成两种模式的逐条结果到 `eval/results/knowledge-p3/`；服务端可通过 `AICS_KB_RETRIEVAL=keyword|hybrid` 或 `config.json` 的 `knowledge.retrieval` 切换模式（默认 `hybrid`）。
+
 ## 统一测量准确率、延迟和成本
 
 [2026-12-17 本机测量](benchmark-2026-12-17.md) 包含规则、Qwen3-1.7B Base 和 LoRA v5 在全部 188 条用例上的结果。脚本 `benchmark.py` 还支持 DeepSeek Flash 和通义千问 Plus。两种 API 尚未实测。

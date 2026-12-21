@@ -1,25 +1,133 @@
-"""Keyword + character bigram knowledge base (dependency-free demo baseline)."""
+"""Knowledge retrieval: keyword + character-bigram baseline and lexical hybrid mode."""
 
 from __future__ import annotations
 
+import math
+import os
 import re
+import unicodedata
 from pathlib import Path
 
 from .storage import load_json
 
+# Domain synonyms: surface form -> canonical wording used in the knowledge entries.
+# Longest phrases are applied first so specific phrases win over shorter ones.
+_SYNONYMS = (
+    ("先试后买", "试用"),
+    ("免费体验", "试用"),
+    ("免费试用", "试用"),
+    ("体验一下", "试用"),
+    ("体验", "试用"),
+    ("用一段时间", "试用"),
+    ("多少钱", "价格"),
+    ("报价", "价格"),
+    ("价钱", "价格"),
+    ("收费", "价格"),
+    ("费用", "价格"),
+    ("贵不贵", "价格"),
+    ("便宜", "价格"),
+    ("怎么卖", "价格"),
+    ("退钱", "退款"),
+    ("退费", "退款"),
+    ("专票", "增值税专用发票"),
+    ("崩溃", "故障"),
+    ("报错", "故障"),
+    ("放假", "节假日"),
+    ("休假", "节假日"),
+    ("有人教", "培训"),
+    ("怎么教", "培训"),
+    ("教学", "培训"),
+    ("教程", "培训"),
+    ("拿去训练", "模型训练"),
+    ("会拿去训练", "模型训练"),
+    ("对公转账", "对公"),
+    ("公对公", "对公"),
+    ("不合作", "终止"),
+    ("不做了", "终止"),
+)
+
+_STOP_PHRASES = (
+    "多长时间", "先不用转人工", "不用转人工", "不要转人工", "不需要转人工", "先不转人工",
+    "不转人工", "没有要投诉", "没有投诉", "不是投诉", "不要投诉", "没有要退", "告诉我",
+    "我想知道", "想了解", "问一下", "请问一下", "介绍一下", "介绍下", "说说",
+    "有没有", "有哪些", "有什么", "会不会", "能不能", "可以", "能否",
+    "是否", "怎么", "如何", "什么", "哪些", "多少", "多久", "请问", "麻烦", "你们",
+    "贵司", "我们", "帮我", "给我", "一下", "这边", "那边", "现在", "目前", "之后",
+    "以后", "的话", "需要", "支持", "提供", "一个", "这个", "那个", "了解",
+    "在哪里", "在哪", "哪里", "哪儿", "哪个", "哪种", "能走", "能开", "能接",
+    "能退", "能用", "能做", "能对", "能帮", "能提", "能查", "能改", "能保", "几场",
+    "几个", "几家", "几年", "几天", "几周", "几点", "几条", "几位", "几次",
+    "几期", "几小时", "几分钟", "吗", "呢", "啊", "吧", "呀", "嘛", "的", "了",
+)
+_STOP_RE = re.compile(
+    "|".join(re.escape(p) for p in sorted(_STOP_PHRASES, key=len, reverse=True))
+)
+_TOKEN_RE = re.compile(r"[a-z0-9]+|[\u4e00-\u9fff]+")
+_ASCII_RE = re.compile(r"[a-z0-9]+")
+_QUANTITY_RE = re.compile(
+    r"多少|几(?:个|家|年|天|周|点|场|小时|分钟|条|位|人|次|期|成)|多久|多长时间|多大"
+)
+
+
+def _asks_quantity(text: str) -> bool:
+    return bool(_QUANTITY_RE.search(_normalize(text)))
+
+
+def _normalize(text: str) -> str:
+    return unicodedata.normalize("NFKC", text or "").lower()
+
+
+def _canonicalize(text: str) -> str:
+    for surface, canonical in sorted(_SYNONYMS, key=lambda pair: len(pair[0]), reverse=True):
+        if surface != canonical and surface in text:
+            text = text.replace(surface, canonical)
+    return text
+
+
+def _tokens(text: str) -> list[str]:
+    text = _STOP_RE.sub(" ", _canonicalize(_normalize(text)))
+    tokens: list[str] = []
+    for part in _TOKEN_RE.findall(text):
+        if _ASCII_RE.fullmatch(part) or len(part) == 1:
+            tokens.append(part)
+        else:
+            tokens.extend(part[i : i + 2] for i in range(len(part) - 1))
+    return tokens
+
+
+def _keyword_part(query_norm: str, keywords: list[str]) -> float:
+    score = 0.0
+    for kw in keywords:
+        kw_norm = _normalize(kw).strip()
+        if kw_norm and kw_norm in query_norm:
+            score += 2.0 + 0.2 * len(kw_norm)
+    return score
+
 
 class KnowledgeBase:
-    def __init__(self, items: list[dict]):
+    MODES = ("keyword", "hybrid")
+
+    def __init__(self, items: list[dict], mode: str = "hybrid"):
+        if mode not in self.MODES:
+            raise ValueError(f"unsupported retrieval mode: {mode}")
         self.items = items
+        self.mode = mode
 
     @classmethod
-    def load(cls, path: Path) -> "KnowledgeBase":
-        return cls(load_json(path, []))
+    def load(cls, path: Path, mode: str | None = None) -> "KnowledgeBase":
+        if mode is None:
+            mode = os.environ.get("AICS_KB_RETRIEVAL", "hybrid")
+        return cls(load_json(path, []), mode=mode)
 
     @staticmethod
     def _grams(text: str) -> set[str]:
         text = re.sub(r"[\s，。！？、,.!?：:；;（）()\[\]\"'“”]", "", text)
         return {text[i : i + 2] for i in range(len(text) - 1)}
+
+    def _scoped(self, tenant_id: str | None) -> list[dict]:
+        if tenant_id is None:
+            return self.items
+        return [item for item in self.items if item.get("tenant_id", "t1") == tenant_id]
 
     def search(
         self,
@@ -28,11 +136,16 @@ class KnowledgeBase:
         threshold: float = 1.2,
         tenant_id: str | None = None,
     ) -> list[tuple[dict, float]]:
+        items = self._scoped(tenant_id)
+        if self.mode == "keyword":
+            return self._search_keyword(query, items, top_k, threshold)
+        return self._search_hybrid(query, items, top_k, threshold)
+
+    def _search_keyword(
+        self, query: str, items: list[dict], top_k: int, threshold: float
+    ) -> list[tuple[dict, float]]:
         query_grams = self._grams(query)
         scored: list[tuple[dict, float]] = []
-        items = self.items if tenant_id is None else [
-            item for item in self.items if item.get("tenant_id", "t1") == tenant_id
-        ]
         for item in items:
             score = 0.0
             for kw in item.get("keywords", []):
@@ -41,6 +154,63 @@ class KnowledgeBase:
             if query_grams:
                 doc_grams = self._grams(item["title"] + item.get("content", ""))
                 score += 2.0 * len(query_grams & doc_grams) / len(query_grams)
+            if score >= threshold:
+                scored.append((item, round(score, 2)))
+        scored.sort(key=lambda pair: pair[1], reverse=True)
+        return scored[:top_k]
+
+    def _search_hybrid(
+        self, query: str, items: list[dict], top_k: int, threshold: float
+    ) -> list[tuple[dict, float]]:
+        query_tokens = _tokens(query)
+        if not items or not query_tokens:
+            return []
+        query_unique = set(query_tokens)
+        query_norm = _canonicalize(_normalize(query)).strip()
+        docs: list[tuple[dict, list[str]]] = []
+        for item in items:
+            # Title and keywords are short and discriminative, so include them twice.
+            raw = " ".join([
+                item.get("title", ""),
+                item.get("title", ""),
+                " ".join(item.get("keywords", [])),
+                " ".join(item.get("keywords", [])),
+                item.get("content", ""),
+            ])
+            docs.append((item, _tokens(raw)))
+
+        total = len(docs)
+        avg_len = sum(len(tokens) for _, tokens in docs) / total
+        df: dict[str, int] = {}
+        for _, tokens in docs:
+            for token in set(tokens):
+                df[token] = df.get(token, 0) + 1
+
+        scored: list[tuple[dict, float]] = []
+        for item, doc_tokens in docs:
+            if not doc_tokens:
+                continue
+            coverage = len(query_unique & set(doc_tokens)) / len(query_unique)
+            # One matching generic word is not enough evidence to answer.
+            if coverage < 0.4:
+                continue
+            # Quantity questions need an actual number in the cited entry.
+            if _asks_quantity(query) and not re.search(r"\d", item.get("content", "")):
+                continue
+            tf: dict[str, int] = {}
+            for token in doc_tokens:
+                tf[token] = tf.get(token, 0) + 1
+            bm25 = 0.0
+            for token in query_tokens:
+                freq = tf.get(token, 0)
+                if not freq:
+                    continue
+                idf = math.log(1 + (total - df[token] + 0.5) / (df[token] + 0.5))
+                norm = 1 - 0.75 + 0.75 * len(doc_tokens) / avg_len
+                bm25 += idf * freq * 2.2 / (freq + 1.2 * norm)
+            keyword = _keyword_part(query_norm, item.get("keywords", []))
+            bm25_part = 3.0 * bm25 / (bm25 + 5.0)
+            score = keyword + bm25_part + 1.5 * coverage
             if score >= threshold:
                 scored.append((item, round(score, 2)))
         scored.sort(key=lambda pair: pair[1], reverse=True)

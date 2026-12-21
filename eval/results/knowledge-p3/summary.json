@@ -1,0 +1,27 @@
+{
+  "cases": 62,
+  "answerable": 47,
+  "missing": 15,
+  "modes": {
+    "keyword": {
+      "retrieval_top1_accuracy": 0.8511,
+      "retrieval_hit_at_2": 0.8511,
+      "fact_accuracy": 0.8511,
+      "citation_accuracy": 0.8511,
+      "missing_no_hit_rate": 0.4667,
+      "missing_behavior_accuracy": 0.4667,
+      "knowledge_reply_accuracy": 0.7581,
+      "tenant_isolation_rate": 1.0
+    },
+    "hybrid": {
+      "retrieval_top1_accuracy": 1.0,
+      "retrieval_hit_at_2": 1.0,
+      "fact_accuracy": 1.0,
+      "citation_accuracy": 1.0,
+      "missing_no_hit_rate": 1.0,
+      "missing_behavior_accuracy": 1.0,
+      "knowledge_reply_accuracy": 1.0,
+      "tenant_isolation_rate": 1.0
+    }
+  }
+}

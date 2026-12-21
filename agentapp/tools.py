@@ -90,7 +90,12 @@ class ToolBox:
         return {
             "found": True,
             "results": [
-                {"title": item["title"], "content": item["content"], "score": score}
+                {
+                    "id": item.get("id", ""),
+                    "title": item["title"],
+                    "content": item["content"],
+                    "score": score,
+                }
                 for item, score in hits
             ],
         }
@@ -280,7 +285,7 @@ TOOL_SPECS = [
         "type": "function",
         "function": {
             "name": "search_knowledge",
-            "description": "检索企业知识库，回答产品功能、价格、接入渠道、部署周期、数据安全、发票、试用、售后政策等问题。",
+            "description": "检索企业知识库，回答产品功能、价格、接入渠道、部署周期、数据安全、发票、试用、售后政策等问题。返回条目 id、标题、正文和得分。",
             "parameters": {
                 "type": "object",
                 "properties": {"query": {"type": "string", "description": "检索关键词或客户原问题"}},

@@ -70,7 +70,9 @@ class CustomerServiceAgent:
         self.tenant_id = tenant_id
         self.data_dir = Path(data_dir) if data_dir else DEFAULT_DATA_DIR
         self.config = load_json(Path(config_path) if config_path else DEFAULT_CONFIG_PATH, {})
-        self.kb = KnowledgeBase.load(self.data_dir / "knowledge.json")
+        kb_cfg = self.config.get("knowledge") or {}
+        kb_mode = os.environ.get("AICS_KB_RETRIEVAL") or kb_cfg.get("retrieval", "hybrid")
+        self.kb = KnowledgeBase.load(self.data_dir / "knowledge.json", mode=kb_mode)
         self.customers = {
             c["id"]: c
             for c in load_json(self.data_dir / "customers.json", [])
@@ -121,6 +123,7 @@ class CustomerServiceAgent:
             "llm_enabled": use_llm,
             "model": self.config["llm"]["model"] if use_llm else "rule-engine",
             "router": getattr(self.router, "name", "rules"),
+            "knowledge_retrieval": self.kb.mode,
             "tenant_id": self.tenant_id,
             "agent_name": self.config["agent"]["name"],
             "company": self.config["agent"]["company"],
@@ -601,8 +604,11 @@ class CustomerServiceAgent:
             return "这个问题我手头资料里没有准确答案，为了避免说错，我已经转给方案同事了，他会尽快联系您。"
 
         top = result["results"][0]
-        trace.append({"step": "知识库命中", "detail": f"{top['title']}（{top['score']}）"})
-        reply = top["content"]
+        trace.append({
+            "step": "知识库命中",
+            "detail": f"{top['id']} · {top['title']}（{top['score']}）",
+        })
+        reply = f"{top['content']}（依据：{top['title']}）"
         if top["title"] == "价格与收费方式":
             reply += " 您这边大概多少咨询量？我帮您对一下更合适的套餐。"
         elif top["title"] == "试用与 POC":
@@ -619,8 +625,11 @@ class CustomerServiceAgent:
         result = self.tools.search_knowledge(text)
         if result["found"]:
             top = result["results"][0]
-            trace.append({"step": "知识库命中", "detail": f"{top['title']}（{top['score']}）"})
-            return top["content"]
+            trace.append({
+                "step": "知识库命中",
+                "detail": f"{top['id']} · {top['title']}（{top['score']}）",
+            })
+            return f"{top['content']}（依据：{top['title']}）"
 
         if isinstance(self.router, TriageRouter):
             trace.append({"step": "兜底策略", "detail": "未识别业务诉求，保留当前会话"})
@@ -662,7 +671,8 @@ class CustomerServiceAgent:
 2. 回答口语化、3 句话以内、不要用 markdown 列表和标题。
 3. 工具和知识库都没有的信息，直接说需要人工同事确认，不要编造。
 4. 客户明确要求人工、投诉、申请退款或提出法律争议时调用 transfer_human。不要因被否定的请求或退款政策咨询自动转人工。
-5. 一次只回答一个问题，结尾最多带一个推进性问题。"""
+5. 一次只回答一个问题，结尾最多带一个推进性问题。
+6. 使用知识库回答时以 search_knowledge 返回的正文为准，结尾注明「依据：条目标题」；未命中时说明资料不足并按流程转人工。"""
 
     def _llm_reply(self, customer_id: str, text: str, skill: Skill | None,
                    trace: list[dict]) -> tuple[str | None, str]:

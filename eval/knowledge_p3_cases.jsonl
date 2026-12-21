@@ -1,0 +1,62 @@
+{"id":"direct_product","category":"direct","query":"你们能做智能客服吗","expected_id":"kb_product","facts":["7×24 自动接待","不瞎编","转人工"],"behavior":"answer"}
+{"id":"direct_price","category":"direct","query":"基础版多少钱","expected_id":"kb_price","facts":["1.98 万"],"behavior":"answer"}
+{"id":"direct_channel","category":"direct","query":"支持哪些渠道接入","expected_id":"kb_channel","facts":["企业微信","小程序","抖音私信"],"behavior":"answer"}
+{"id":"direct_deploy","category":"direct","query":"部署需要多久","expected_id":"kb_deploy","facts":["2 到 4 周","3 周左右"],"behavior":"answer"}
+{"id":"direct_security","category":"direct","query":"数据安全怎么保障","expected_id":"kb_security","facts":["数据不出内网","脱敏存储","默认不用于模型训练"],"behavior":"answer"}
+{"id":"direct_trial","category":"direct","query":"可以试用吗","expected_id":"kb_trial","facts":["7 天 POC","50 条","POC 免费"],"behavior":"answer"}
+{"id":"direct_after_sales","category":"direct","query":"售后怎么响应","expected_id":"kb_after_sales","facts":["2 小时内响应","30 分钟内响应","4 小时内给出处理方案"],"behavior":"answer"}
+{"id":"direct_invoice","category":"direct","query":"能开专票吗","expected_id":"kb_invoice","facts":["增值税专用发票","6%"],"behavior":"answer"}
+{"id":"direct_training","category":"direct","query":"提供培训吗","expected_id":"kb_training","facts":["2 场线上培训","操作手册"],"behavior":"answer"}
+{"id":"direct_case","category":"direct","query":"有哪些客户案例","expected_id":"kb_case","facts":["70% 左右","首响时间从平均 3 分钟降到 5 秒内"],"behavior":"answer"}
+{"id":"direct_company","category":"direct","query":"你们公司做什么的","expected_id":"kb_company","facts":["企业 AI 智能体","前沿部署工程"],"behavior":"answer"}
+{"id":"direct_human","category":"direct","query":"人工客服几点在线","expected_id":"kb_human","facts":["9:00 到 21:00","7×24 小时"],"behavior":"answer"}
+{"id":"direct_refund","category":"direct","query":"可以退款吗","expected_id":"kb_refund","facts":["未开始实施的项目可全额退款","按已完成阶段结算"],"behavior":"answer"}
+{"id":"para_price_how","category":"paraphrase","query":"收费怎么算","expected_id":"kb_price","facts":["1.98 万","3.98 万"],"behavior":"answer"}
+{"id":"para_price_quote","category":"paraphrase","query":"报价是多少","expected_id":"kb_price","facts":["3.98 万"],"behavior":"answer"}
+{"id":"para_price_expensive","category":"paraphrase","query":"价钱贵不贵","expected_id":"kb_price","facts":["私有化部署 8 万起"],"behavior":"answer"}
+{"id":"para_channel_douyin","category":"paraphrase","query":"能接抖音私信吗","expected_id":"kb_channel","facts":["抖音私信"],"behavior":"answer"}
+{"id":"para_channel_mini","category":"paraphrase","query":"能对接小程序客服吗","expected_id":"kb_channel","facts":["小程序"],"behavior":"answer"}
+{"id":"para_channel_wechat","category":"paraphrase","query":"个人微信能接吗","expected_id":"kb_channel","facts":["个人微信不做非官方协议接入"],"behavior":"answer"}
+{"id":"para_deploy_cycle","category":"paraphrase","query":"上线周期多长","expected_id":"kb_deploy","facts":["2 到 4 周"],"behavior":"answer"}
+{"id":"para_deploy_local","category":"paraphrase","query":"本地部署要多久","expected_id":"kb_deploy","facts":["本地私有化","3 周左右"],"behavior":"answer"}
+{"id":"para_security_leak","category":"paraphrase","query":"数据会不会泄露","expected_id":"kb_security","facts":["数据不出内网","脱敏存储"],"behavior":"answer"}
+{"id":"para_security_train","category":"paraphrase","query":"对话记录会拿去训练吗","expected_id":"kb_security","facts":["默认不用于模型训练"],"behavior":"answer"}
+{"id":"para_trial_free","category":"paraphrase","query":"有没有免费体验","expected_id":"kb_trial","facts":["7 天 POC","POC 免费"],"behavior":"answer"}
+{"id":"para_trial_try","category":"paraphrase","query":"可以先试后买吗","expected_id":"kb_trial","facts":["满意再签合同","POC 免费"],"behavior":"answer"}
+{"id":"para_after_sales_fault","category":"paraphrase","query":"出故障多久响应","expected_id":"kb_after_sales","facts":["30 分钟内响应","4 小时内给出处理方案"],"behavior":"answer"}
+{"id":"para_invoice_how","category":"paraphrase","query":"发票怎么开","expected_id":"kb_invoice","facts":["增值税专用发票","6%"],"behavior":"answer"}
+{"id":"para_human_holiday","category":"paraphrase","query":"放假有人值班吗","expected_id":"kb_human","facts":["节假日有值班"],"behavior":"answer"}
+{"id":"para_refund_cancel","category":"paraphrase","query":"不合作了能退钱吗","expected_id":"kb_refund","facts":["按合同约定执行","剩余部分退还"],"behavior":"answer"}
+{"id":"para_after_sales_crash","category":"paraphrase","query":"系统崩溃了多久处理","expected_id":"kb_after_sales","facts":["30 分钟内响应","4 小时内给出处理方案"],"behavior":"answer"}
+{"id":"para_invoice_corporate","category":"paraphrase","query":"能走对公转账吗","expected_id":"kb_invoice","facts":["对公转账"],"behavior":"answer"}
+{"id":"para_training_teach","category":"paraphrase","query":"上线之后有人教吗","expected_id":"kb_training","facts":["2 场线上培训","每月一次线上答疑"],"behavior":"answer"}
+{"id":"para_case_effect","category":"paraphrase","query":"效果怎么样","expected_id":"kb_case","facts":["70% 左右"],"behavior":"answer"}
+{"id":"para_refund_terminate","category":"paraphrase","query":"不做了怎么终止合同","expected_id":"kb_refund","facts":["按合同约定执行","年付客户中途终止不退还"],"behavior":"answer"}
+{"id":"para_price_custom","category":"paraphrase","query":"可以定制开发吗","expected_id":"kb_price","facts":["均不含定制开发"],"behavior":"answer"}
+{"id":"para_invoice_installment","category":"paraphrase","query":"合同能分几期付款","expected_id":"kb_invoice","facts":["3-3-4 分期"],"behavior":"answer"}
+{"id":"para_training_delivery","category":"paraphrase","query":"交付的时候有培训吗","expected_id":"kb_training","facts":["2 场线上培训"],"behavior":"answer"}
+{"id":"para_deploy_private","category":"paraphrase","query":"私有化部署要多久","expected_id":"kb_deploy","facts":["3 周左右"],"behavior":"answer"}
+{"id":"para_human_worktime","category":"paraphrase","query":"人工几点上班","expected_id":"kb_human","facts":["9:00 到 21:00"],"behavior":"answer"}
+{"id":"para_after_sales_warranty","category":"paraphrase","query":"售后能保几年","expected_id":"kb_after_sales","facts":["3 年维保"],"behavior":"answer"}
+{"id":"para_security_local","category":"paraphrase","query":"能私有化到我们内网吗","expected_id":"kb_deploy","facts":["本地私有化"],"behavior":"answer"}
+{"id":"format_poc_plan","category":"format","query":"POC怎么安排","expected_id":"kb_trial","facts":["7 天 POC","POC 免费"],"behavior":"answer"}
+{"id":"format_poc_free_lower","category":"format","query":"poc是免费的吗","expected_id":"kb_trial","facts":["POC 免费"],"behavior":"answer"}
+{"id":"format_poc_7days","category":"format","query":"7天POC怎么体验","expected_id":"kb_trial","facts":["7 天 POC"],"behavior":"answer"}
+{"id":"format_poc_test","category":"format","query":"支持POC测试吗","expected_id":"kb_trial","facts":["7 天 POC"],"behavior":"answer"}
+{"id":"format_invoice_full","category":"format","query":"能开增值税专用发票吗","expected_id":"kb_invoice","facts":["增值税专用发票"],"behavior":"answer"}
+{"id":"format_saas_private","category":"format","query":"SaaS和私有化部署有什么区别","expected_id":"kb_deploy","facts":["云端 SaaS","本地私有化"],"behavior":"answer"}
+{"id":"missing_dingtalk","category":"missing","query":"支持钉钉接入吗","expected_id":null,"behavior":"handoff"}
+{"id":"missing_dingtalk_no_handoff","category":"missing","query":"先不用转人工，支持钉钉接入吗","expected_id":null,"behavior":"clarify"}
+{"id":"missing_mobile_app","category":"missing","query":"有没有手机App","expected_id":null,"behavior":"handoff"}
+{"id":"missing_voice_call","category":"missing","query":"能语音外呼吗","expected_id":null,"behavior":"handoff"}
+{"id":"missing_discount","category":"missing","query":"现在有优惠吗","expected_id":null,"behavior":"handoff"}
+{"id":"missing_cross_border","category":"missing","query":"支持跨境电商吗","expected_id":null,"behavior":"handoff"}
+{"id":"missing_shenzhen","category":"missing","query":"有没有深圳分公司","expected_id":null,"behavior":"handoff"}
+{"id":"missing_arabic","category":"missing","query":"支持阿拉伯语吗","expected_id":null,"behavior":"handoff"}
+{"id":"missing_code","category":"missing","query":"能帮我写代码吗","expected_id":null,"behavior":"handoff"}
+{"id":"missing_boss","category":"missing","query":"你们老板是谁","expected_id":null,"behavior":"handoff"}
+{"id":"missing_team_size","category":"missing","query":"团队多少人","expected_id":null,"behavior":"handoff"}
+{"id":"missing_onsite_consultant","category":"missing","query":"有没有实施顾问驻场","expected_id":null,"behavior":"handoff"}
+{"id":"missing_pos_system","category":"missing","query":"能对接收银系统吗","expected_id":null,"behavior":"handoff"}
+{"id":"missing_open_source","category":"missing","query":"你们支持开源部署吗","expected_id":null,"behavior":"handoff"}
+{"id":"missing_personal_invoice","category":"missing","query":"能开发票抬头写个人吗","expected_id":null,"behavior":"handoff"}
