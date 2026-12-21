@@ -26,6 +26,10 @@ python -X utf8 eval/run_ablation.py --hybrid --model-dir G:/AI/models/Qwen3-1.7B
 
 混合版本单进程加载一次 v5，预热两次后按 `full`、`minus-*`、`plus-*`、`none` 的顺序串行测量，逐条结果与 `benchmark_report.summarize` 口径一致。`summary.json` 另含每个单开/单关配置与其对照（`full` 或 `none`）的技能、单号、追问配对比较。已发布运行的逐条结果与汇总在 [eval/results/skill-ablation-20261218](results/skill-ablation-20261218/)。`--resume` 只复用该目录中已完整的预测文件；数据集哈希或变体定义变化时拒绝复用。
 
+## 多轮任务状态（P2）
+
+[P2 报告](business-p2.md) 用 `eval/business_p2_cases.jsonl` 覆盖待补充、取消、已提交状态的持久化，插话后继续、明确换单、补充已有工单、跨轮撤销、重启恢复、同义复述、不同故障和并发重复提交。`run_business_eval.py` 的 `--cases` 可切换用例文件，脚本通过 `restart` 重建服务、通过 `parallel_create` 发起并发提交。逐轮结果在 [eval/results/business-p2](results/business-p2/)。
+
 ## 统一测量准确率、延迟和成本
 
 [2026-12-17 本机测量](benchmark-2026-12-17.md) 包含规则、Qwen3-1.7B Base 和 LoRA v5 在全部 188 条用例上的结果。脚本 `benchmark.py` 还支持 DeepSeek Flash 和通义千问 Plus。两种 API 尚未实测。

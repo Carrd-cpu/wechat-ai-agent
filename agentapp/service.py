@@ -19,6 +19,33 @@ from .tools import ToolBox
 from .triage import TriageRouter, make_triage
 
 
+REVOKE_TICKET = re.compile(
+    r"(?:取消|撤销|撤回|撤掉|删掉)(?:刚才|刚刚|之前|那个|这个|已提交|已经提交|已开|已建)?的?(?:工单|报修|报障)"
+    r"|(?:刚才|刚刚|之前|那个|这个)(?:那个|这个)?的?(?:工单|报修|报障).{0,8}(?:取消|撤销|撤回|撤掉|撤了|删掉|不要了|不用了)"
+)
+SUPPLEMENT = re.compile(
+    r"补充一下|再补充|补充说明|补充个|补充一?点|补一句|忘(?:了|记)?说|漏说"
+    r"|还有个?细节|再加一条|其实(?:是|我们|报错|还|有|页面|点)"
+)
+NEW_TICKET_HINT = re.compile(
+    r"另外一个问题|另一个问题|还有(?:一个|个)?问题|新的问题|换个问题"
+    r"|再开(?:一个|个)?工单|单独(?:开|建|提)(?:一个|个)?工单"
+)
+
+
+def _issue_text(text: str, resume: bool = False) -> str:
+    issue = re.sub(r"^(?:你好|您好|在吗)[，,。．. ]*", "", text)
+    if resume:
+        stripped = re.sub(
+            r"^(?:刚才|刚刚|之前)?的?(?:那个|这个)?的?(?:报修|工单|问题)[，,。：: ]*",
+            "",
+            issue,
+        )
+        if stripped:
+            issue = stripped
+    return issue
+
+
 def _load_dotenv(env_file: Path) -> None:
     if not env_file.exists():
         return
@@ -144,6 +171,79 @@ class CustomerServiceAgent:
         self.store.add_ticket(self.tenant_id, ticket)
         self.tickets.append(ticket)
 
+    def update_ticket(self, ticket_no: str, mutate):
+        updated = self.store.update_ticket(self.tenant_id, ticket_no, mutate)
+        if updated is not None:
+            for index, ticket in enumerate(self.tickets):
+                if ticket.get("ticket_no") == ticket_no:
+                    self.tickets[index] = updated
+                    break
+        return updated
+
+    def _repair(self, session: dict) -> dict:
+        repair = session.get("repair")
+        if isinstance(repair, dict) and repair.get("state"):
+            return repair
+        if session.get("ticket_creation_cancelled"):
+            return {
+                "state": "cancelled",
+                "issue": "",
+                "order_no": "",
+                "ticket_no": "",
+                "updated": now_str(),
+            }
+        return {}
+
+    def _set_repair(self, customer_id: str, state: str, *, issue: str = "",
+                    order_no: str = "", ticket_no: str = "") -> dict:
+        session = self.session(customer_id)
+        session.pop("ticket_creation_cancelled", None)
+        repair = {
+            "state": state,
+            "issue": issue,
+            "order_no": order_no,
+            "ticket_no": ticket_no,
+            "updated": now_str(),
+        }
+        session["repair"] = repair
+        self.persist_session(customer_id)
+        return repair
+
+    def _open_ticket(self, customer_id: str, repair: dict) -> dict | None:
+        ticket_no = (repair or {}).get("ticket_no") or ""
+        if not ticket_no:
+            return None
+        for ticket in reversed(self.tickets):
+            if (ticket.get("ticket_no") == ticket_no
+                    and ticket.get("customer_id") == customer_id
+                    and ticket.get("status") == "待受理"):
+                return ticket
+        return None
+
+    def _latest_open_ticket(self, customer_id: str, repair: dict) -> dict | None:
+        preferred = self._open_ticket(customer_id, repair)
+        if preferred is not None:
+            return preferred
+        for ticket in reversed(self.tickets):
+            if ticket.get("customer_id") == customer_id and ticket.get("status") == "待受理":
+                return ticket
+        return None
+
+    @staticmethod
+    def _explicit_order(text: str) -> str:
+        match = re.search(r"[A-Za-z]{2}\d{9,}", text or "")
+        return match.group(0).upper() if match else ""
+
+    @staticmethod
+    def _repair_order(session: dict, repair: dict, explicit_order: str) -> str:
+        if explicit_order:
+            return explicit_order
+        if repair:
+            order_no = repair.get("order_no", "")
+            if order_no or repair.get("state") in ("pending", "submitted"):
+                return order_no
+        return session.get("last_order_no", "")
+
     def state(self, customer_id: str) -> dict:
         customer = self.customers.get(customer_id, {"id": customer_id, "name": "客户"})
         session = self.session(customer_id)
@@ -217,8 +317,9 @@ class CustomerServiceAgent:
         handoff_keyword = self._hit_handoff_keyword(text)
         triage = isinstance(self.router, TriageRouter)
         declined_ticket = triage and self.router.declines_ticket(text)
-        if declined_ticket:
-            session["ticket_creation_cancelled"] = True
+        cancel_intent = triage and (
+            declined_ticket or bool(REVOKE_TICKET.search(re.sub(r"\s+", "", text)))
+        )
         intent, confidence = detect_intent(text)
         if not triage:
             trace.append({"step": "意图识别", "detail": f"{intent}（置信度 {confidence:.0%}）"})
@@ -243,7 +344,33 @@ class CustomerServiceAgent:
             self._finish(customer_id, "您消息发得有点快，我缓一下，马上逐条回复～", trace, "规则", started, intent)
             return {"ok": True}
 
-        # 3) Skill 路由（含上下文追问补全）
+        # 3) 售后取消/跨轮撤销：有未受理工单时先撤销，否则记住取消状态
+        if triage and cancel_intent:
+            repair = self._repair(session)
+            open_ticket = self._latest_open_ticket(customer_id, repair)
+            if open_ticket is not None:
+                result = self.tools.cancel_ticket(customer_id, open_ticket["ticket_no"])
+                if result.get("cancelled"):
+                    trace.append({"step": "售后状态", "detail": f"跨轮撤销工单 {open_ticket['ticket_no']}"})
+                    self._set_repair(
+                        customer_id, "cancelled",
+                        issue=open_ticket.get("issue", ""),
+                        order_no=open_ticket.get("order_no", ""),
+                        ticket_no=open_ticket["ticket_no"],
+                    )
+                    reply = f"已将工单 {open_ticket['ticket_no']} 撤销，不再跟进。如果还需要处理，请重新告诉我。"
+                else:
+                    trace.append({"step": "售后状态", "detail": f"工单 {open_ticket['ticket_no']} 撤销失败"})
+                    reply = f"工单 {open_ticket['ticket_no']} 当前无法自动撤销，请稍后重试或转人工处理。"
+                self._finish(customer_id, reply, trace, "规则", started, intent)
+                return {"ok": True}
+            self._set_repair(
+                customer_id, "cancelled",
+                issue=repair.get("issue", ""),
+                order_no=repair.get("order_no", ""),
+            )
+
+        # 4) Skill 路由（含上下文追问补全）
         context = {"last_order_no": session.get("last_order_no", "")}
         # 仅在服务层处理混合路由的模型故障。评测直接调用路由器，保留原始错误供复核。
         try:
@@ -284,19 +411,66 @@ class CustomerServiceAgent:
 
         # 分诊模式统一由服务端处理售后写入和结果确认。
         if triage and skill and skill.name == "after-sales":
-            if not declined_ticket and self.router.requests_ticket(text):
-                session.pop("ticket_creation_cancelled", None)
-            if session.get("ticket_creation_cancelled"):
-                trace.append({"step": "售后状态", "detail": "客户已取消建单"})
+            repair = self._repair(session)
+            explicit_order = self._explicit_order(text)
+            if not declined_ticket and self.router.requests_ticket(text) and repair.get("state") == "cancelled":
+                repair = self._set_repair(
+                    customer_id, "pending",
+                    issue=repair.get("issue", ""),
+                    order_no=repair.get("order_no", "") or session.get("last_order_no", ""),
+                )
+            if repair.get("state") == "cancelled":
+                trace.append({"step": "售后状态", "detail": "客户已取消报修"})
                 reply = "好的，我先不创建工单。需要重新报修时，请告诉我。"
-            elif decision.need_clarify:
-                trace.append({"step": "补充信息", "detail": "缺少问题描述，暂未建单"})
-                reply = "请问您在哪个页面、做什么操作时遇到了问题？有报错提示的话，请把提示内容发给我。"
             else:
-                reply = self._skill_after_sales(customer_id, text, trace)
+                open_ticket = self._open_ticket(customer_id, repair)
+                supplement = (
+                    repair.get("state") == "submitted"
+                    and open_ticket is not None
+                    and bool(SUPPLEMENT.search(text))
+                    and not NEW_TICKET_HINT.search(text)
+                    and (not explicit_order or explicit_order == open_ticket.get("order_no", ""))
+                )
+                if supplement:
+                    result = self.tools.append_ticket_update(customer_id, open_ticket["ticket_no"], text)
+                    if result.get("ok"):
+                        trace.append({"step": "售后状态", "detail": f"补充已有工单 {open_ticket['ticket_no']}"})
+                        if result.get("added"):
+                            reply = f"好的，已把补充信息追加到工单 {open_ticket['ticket_no']}，技术同事会一起查看。"
+                        else:
+                            reply = f"这条补充信息已经在工单 {open_ticket['ticket_no']} 里了，技术同事会一起查看。"
+                        self._set_repair(
+                            customer_id, "submitted",
+                            issue=repair.get("issue", open_ticket.get("issue", "")),
+                            order_no=repair.get("order_no", open_ticket.get("order_no", "")),
+                            ticket_no=open_ticket["ticket_no"],
+                        )
+                    else:
+                        trace.append({
+                            "step": "售后状态",
+                            "detail": f"补充工单失败（{result.get('error') or result.get('reason')}）",
+                        })
+                        reply = "补充信息暂时没有写入工单，请稍后重试。"
+                elif decision.need_clarify:
+                    if repair.get("state") == "pending":
+                        pending_issue = repair.get("issue", "") or text
+                        pending_order = explicit_order or repair.get("order_no", "")
+                    else:
+                        pending_issue = text
+                        pending_order = (explicit_order or repair.get("order_no", "")
+                                         or session.get("last_order_no", ""))
+                    self._set_repair(customer_id, "pending", issue=pending_issue, order_no=pending_order)
+                    trace.append({"step": "补充信息", "detail": "待补充 · 缺少问题描述，暂未建单"})
+                    reply = "请问您在哪个页面、做什么操作时遇到了问题？有报错提示的话，请把提示内容发给我。"
+                else:
+                    order_no = self._repair_order(session, repair, explicit_order)
+                    if repair.get("state") == "pending":
+                        trace.append({"step": "售后状态",
+                                      "detail": f"继续待补充的报修（订单 {order_no or '未关联'}）"})
+                    reply = self._skill_after_sales(customer_id, text, trace, order_no=order_no, repair=repair)
             self._finish(customer_id, reply, trace, "规则", started, intent)
             return {"ok": True}
-        if declined_ticket and not skill:
+        if cancel_intent and not skill:
             self._finish(customer_id, "好的，我先不创建工单。您希望我帮您查哪些信息？", trace, "规则", started, intent)
             return {"ok": True}
         if triage and not skill and self.router.is_identity_question(text):
@@ -383,30 +557,34 @@ class CustomerServiceAgent:
             reply += f"另外您名下还有一笔 {others[0]} 在处理中，需要一起看吗？"
         return reply
 
-    def _skill_after_sales(self, customer_id: str, text: str, trace: list[dict]) -> str:
+    def _skill_after_sales(self, customer_id: str, text: str, trace: list[dict],
+                           order_no: str | None = None, repair: dict | None = None) -> str:
         urgency_words = ["全部", "用不了", "打不开", "崩溃", "无法", "瘫痪", "所有"]
         priority = "high" if any(w in text for w in urgency_words) else "normal"
 
         session = self.session(customer_id)
-        order_no = session.get("last_order_no", "")
-        match = re.search(r"[A-Za-z]{2}\d{9,}", text)
-        if match:
-            order_no = match.group(0).upper()
-
-        issue = re.sub(r"^(你好|您好|在吗)[，,。 ]*", "", text)
+        repair = self._repair(session) if repair is None else repair
+        if order_no is None:
+            order_no = self._repair_order(session, repair, self._explicit_order(text))
+        issue = _issue_text(text, resume=repair.get("state") == "pending")
         trace.append({"step": "工具调用",
                       "detail": f"create_ticket(customer_id={customer_id}, priority={priority})"})
         ticket = self.tools.create_ticket(customer_id, issue=issue, order_no=order_no, priority=priority)
         if ticket.get("existing"):
             trace.append({"step": "工具返回", "detail": f"复用工单 {ticket['ticket_no']}"})
+            self._set_repair(customer_id, "submitted", issue=issue, order_no=order_no,
+                             ticket_no=ticket["ticket_no"])
             return f"这个问题已有工单 {ticket['ticket_no']}，会继续由技术同事跟进。"
         if not ticket.get("created"):
             trace.append({"step": "工具返回", "detail": f"工单未创建（{ticket.get('error', 'unknown')}）"})
+            self._set_repair(customer_id, "pending", issue=issue, order_no=order_no)
             if ticket.get("error") in {"order_not_belong_to_customer", "order_no_not_exist"}:
                 return "无法关联该订单，未创建工单。请核对单号，或不带单号重新描述故障。"
             return "暂时未创建工单，请稍后重试，也可以请人工客服帮您登记。"
 
         trace.append({"step": "工具返回", "detail": f"工单 {ticket['ticket_no']} 创建成功，SLA {ticket['sla']}"})
+        self._set_repair(customer_id, "submitted", issue=issue, order_no=order_no,
+                         ticket_no=ticket["ticket_no"])
         return (f"已经帮您登记工单 {ticket['ticket_no']}，问题记录为「{issue[:80]}」，"
                 f"优先级{'高' if priority == 'high' else '普通'}。技术同事会在 {ticket['sla']} 内联系您，"
                 f"工单进度我这边也能随时帮您查。")
@@ -529,7 +707,7 @@ class CustomerServiceAgent:
                         and self.router.declines_handoff(text)):
                     result = {"ok": False, "reason": "customer_declined_handoff"}
                 elif name == "create_ticket" and isinstance(self.router, TriageRouter):
-                    reason = ("customer_declined_ticket" if session.get("ticket_creation_cancelled")
+                    reason = ("customer_declined_ticket" if self._repair(session).get("state") == "cancelled"
                               else "ticket_requires_after_sales_flow")
                     result = {"ok": False, "reason": reason}
                 else:

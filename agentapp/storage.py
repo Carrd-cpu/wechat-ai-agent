@@ -188,3 +188,77 @@ class SqliteStore:
                 "INSERT INTO app_tickets(tenant_id, ticket_no, payload, created_at) VALUES (?, ?, ?, ?)",
                 (tenant_id, ticket_no, json.dumps(ticket, ensure_ascii=False), ticket.get("created", now_str())),
             )
+
+    def reserve_ticket(self, tenant_id: str, build):
+        """Run build against the committed ticket list under a write lock.
+
+        build(tickets) returns (result, new_ticket_or_None). The dedupe check and
+        insert happen in one IMMEDIATE transaction so concurrent duplicate
+        submissions collapse to a single row instead of racing.
+        """
+        conn = sqlite3.connect(self.db_path, timeout=10, isolation_level=None)
+        conn.row_factory = sqlite3.Row
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            rows = conn.execute(
+                "SELECT payload FROM app_tickets WHERE tenant_id = ? ORDER BY rowid", (tenant_id,)
+            ).fetchall()
+            tickets: list[dict] = []
+            for row in rows:
+                try:
+                    tickets.append(json.loads(row["payload"]))
+                except json.JSONDecodeError:
+                    continue
+            result, ticket = build(tickets)
+            if ticket is not None:
+                conn.execute(
+                    "INSERT INTO app_tickets(tenant_id, ticket_no, payload, created_at) VALUES (?, ?, ?, ?)",
+                    (
+                        tenant_id,
+                        ticket["ticket_no"],
+                        json.dumps(ticket, ensure_ascii=False),
+                        ticket.get("created", now_str()),
+                    ),
+                )
+            conn.execute("COMMIT")
+            return result, ticket
+        except Exception:
+            try:
+                conn.execute("ROLLBACK")
+            except sqlite3.Error:
+                pass
+            raise
+        finally:
+            conn.close()
+
+    def update_ticket(self, tenant_id: str, ticket_no: str, mutate) -> dict | None:
+        """Apply mutate(ticket) to one tenant-scoped ticket atomically."""
+        conn = sqlite3.connect(self.db_path, timeout=10, isolation_level=None)
+        conn.row_factory = sqlite3.Row
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            row = conn.execute(
+                "SELECT payload FROM app_tickets WHERE tenant_id = ? AND ticket_no = ?",
+                (tenant_id, ticket_no),
+            ).fetchone()
+            if row is None:
+                conn.execute("ROLLBACK")
+                return None
+            ticket = json.loads(row["payload"])
+            if mutate(ticket) is False:
+                conn.execute("ROLLBACK")
+                return None
+            conn.execute(
+                "UPDATE app_tickets SET payload = ? WHERE tenant_id = ? AND ticket_no = ?",
+                (json.dumps(ticket, ensure_ascii=False), tenant_id, ticket_no),
+            )
+            conn.execute("COMMIT")
+            return ticket
+        except Exception:
+            try:
+                conn.execute("ROLLBACK")
+            except sqlite3.Error:
+                pass
+            raise
+        finally:
+            conn.close()

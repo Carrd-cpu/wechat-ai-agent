@@ -9,12 +9,23 @@ from agentapp.service import CustomerServiceAgent
 from eval.run_business_eval import CASES, run_case
 from eval.run_eval import make_router
 
+P2_CASES = CASES.with_name("business_p2_cases.jsonl")
+
 
 @pytest.mark.parametrize(
     "case", [json.loads(line) for line in CASES.read_text(encoding="utf-8").splitlines()],
     ids=lambda case: case["id"],
 )
 def test_business_conversation(case):
+    result = run_case(case, make_router("triage", ""))
+    assert result["passed"], [turn for turn in result["turns"] if not turn["passed"]]
+
+
+@pytest.mark.parametrize(
+    "case", [json.loads(line) for line in P2_CASES.read_text(encoding="utf-8").splitlines()],
+    ids=lambda case: case["id"],
+)
+def test_p2_conversation(case):
     result = run_case(case, make_router("triage", ""))
     assert result["passed"], [turn for turn in result["turns"] if not turn["passed"]]
 

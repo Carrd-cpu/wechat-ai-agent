@@ -14,6 +14,42 @@ def normalized_issue_text(issue: str) -> str:
     return re.sub(r"\s+", "", issue).strip("，。！？；,.!?;")
 
 
+_PUNCTUATION = "，。！？；：,.!?;:"
+_PREFIX_WORDS = re.compile(r"^(?:你好|您好|在吗|请问|请|麻烦|帮我|给我|帮忙|我要|我想|再)+")
+_META_WORDS = re.compile(
+    r"(?:另外一个问题|另一个问题|还有一个问题|还有一个|另外|麻烦|请帮我|帮我|给我|帮忙"
+    r"|再开个工单|开一个工单|开个工单|建一个工单|建个工单|提一个工单|提个工单|提交|登记"
+    r"|一下|这个|那个|刚才|刚刚|之前|补充|工单|报修|报障)"
+)
+
+
+def canonical_issue_text(issue: str) -> str:
+    text = normalized_issue_text(issue)
+    previous = None
+    while previous != text:
+        previous = text
+        text = _PREFIX_WORDS.sub("", text)
+        text = _META_WORDS.sub("", text)
+        text = text.strip(_PUNCTUATION)
+    return text
+
+
+def issues_similar(left: str, right: str) -> bool:
+    """Conservative wording match: identical, contained, or character-bigram Dice >= 0.6."""
+    x, y = canonical_issue_text(left), canonical_issue_text(right)
+    if not x or not y:
+        return False
+    if x == y:
+        return True
+    if len(x) >= 4 and len(y) >= 4 and (x in y or y in x):
+        return True
+    if len(x) < 2 or len(y) < 2:
+        return False
+    left_pairs = {x[i:i + 2] for i in range(len(x) - 1)}
+    right_pairs = {y[i:i + 2] for i in range(len(y) - 1)}
+    return 2 * len(left_pairs & right_pairs) / (len(left_pairs) + len(right_pairs)) >= 0.6
+
+
 class ToolBox:
     def __init__(self, agent: "CustomerServiceAgent"):
         self.agent = agent
@@ -74,39 +110,111 @@ class ToolBox:
         if not normalized_issue:
             return {"error": "issue_required"}
         # Compare full reports before truncating their display text. Only open tickets for
-        # the same customer and order can absorb a repeat of the same description.
+        # the same customer and order can absorb a repeat or close rephrase.
         issue_hash = hashlib.sha256(normalized_issue.encode("utf-8")).hexdigest()
-        for ticket in reversed(agent.tickets):
-            if (ticket["customer_id"] != customer_id or ticket["order_no"] != order_no
-                    or ticket["status"] != "待受理"):
-                continue
-            saved_hash = ticket.get("issue_hash")
-            # Legacy replies could truncate the issue at 40 characters before storing it.
-            legacy_issue = ticket["issue"] if saved_hash is None and len(ticket["issue"]) < 40 else ""
-            if saved_hash == issue_hash or normalized_issue_text(legacy_issue) == normalized_issue:
-                return {"created": False, "existing": True, "ticket_no": ticket["ticket_no"]}
-        seq = len(agent.tickets) + 1
-        ticket_no = f"T{time.strftime('%Y%m%d')}{seq:03d}"
-        ticket = {
-            "ticket_no": ticket_no,
-            "customer_id": customer_id,
-            "order_no": order_no,
-            "issue": issue[:80],
-            "issue_hash": issue_hash,
-            "priority": priority if priority in ("low", "normal", "high") else "normal",
-            "status": "待受理",
-            "created": now_str(),
-        }
+        issue_key = canonical_issue_text(issue)
+
+        def build(tickets: list[dict]):
+            for ticket in reversed(tickets):
+                if (ticket["customer_id"] != customer_id or ticket["order_no"] != order_no
+                        or ticket["status"] != "待受理"):
+                    continue
+                saved_hash = ticket.get("issue_hash")
+                # Legacy replies could truncate the issue at 40 characters before storing it.
+                legacy_issue = ticket["issue"] if saved_hash is None and len(ticket["issue"]) < 40 else ""
+                if (saved_hash == issue_hash
+                        or normalized_issue_text(legacy_issue) == normalized_issue
+                        or (ticket.get("issue_key") and ticket["issue_key"] == issue_key)
+                        or issues_similar(ticket.get("issue", ""), issue)):
+                    return {"created": False, "existing": True, "ticket_no": ticket["ticket_no"]}, None
+            seq = len(tickets) + 1
+            new_ticket = {
+                "ticket_no": f"T{time.strftime('%Y%m%d')}{seq:03d}",
+                "customer_id": customer_id,
+                "order_no": order_no,
+                "issue": issue[:80],
+                "issue_hash": issue_hash,
+                "issue_key": issue_key,
+                "priority": priority if priority in ("low", "normal", "high") else "normal",
+                "status": "待受理",
+                "created": now_str(),
+            }
+            return {
+                "created": True,
+                "ticket_no": new_ticket["ticket_no"],
+                "priority": new_ticket["priority"],
+                "sla": {"high": "30 分钟", "normal": "2 小时", "low": "1 个工作日"}[new_ticket["priority"]],
+            }, new_ticket
+
         try:
-            agent.add_ticket(ticket)
+            result, ticket = agent.store.reserve_ticket(agent.tenant_id, build)
         except sqlite3.Error:
             return {"error": "ticket_write_failed"}
+        if ticket is not None:
+            agent.tickets.append(ticket)
+        return result
+
+    def append_ticket_update(self, customer_id: str, ticket_no: str, text: str) -> dict:
+        if not customer_id or customer_id not in self.agent.customers:
+            return {"error": "customer_required"}
+        ticket_no = (ticket_no or "").strip()
+        text = (text or "").strip()
+        normalized = normalized_issue_text(text)
+        if not normalized:
+            return {"error": "update_required"}
+        added = False
+
+        def mutate(ticket: dict) -> bool:
+            nonlocal added
+            if ticket.get("customer_id") != customer_id or ticket.get("status") != "待受理":
+                return False
+            updates = ticket.setdefault("updates", [])
+            if any(normalized_issue_text(item.get("text", "")) == normalized for item in updates):
+                return True
+            updates.append({"text": text[:200], "time": now_str()})
+            ticket["updated"] = now_str()
+            added = True
+            return True
+
+        try:
+            updated = self.agent.update_ticket(ticket_no, mutate)
+        except sqlite3.Error:
+            return {"error": "ticket_write_failed"}
+        if updated is None:
+            return {"ok": False, "reason": "ticket_not_open"}
         return {
-            "created": True,
+            "ok": True,
             "ticket_no": ticket_no,
-            "priority": ticket["priority"],
-            "sla": {"high": "30 分钟", "normal": "2 小时", "low": "1 个工作日"}[ticket["priority"]],
+            "added": added,
+            "updates": len(updated.get("updates", [])),
         }
+
+    def cancel_ticket(self, customer_id: str, ticket_no: str = "") -> dict:
+        if not customer_id or customer_id not in self.agent.customers:
+            return {"error": "customer_required"}
+        ticket_no = (ticket_no or "").strip()
+        if not ticket_no:
+            for ticket in reversed(self.agent.tickets):
+                if ticket.get("customer_id") == customer_id and ticket.get("status") == "待受理":
+                    ticket_no = ticket["ticket_no"]
+                    break
+        if not ticket_no:
+            return {"cancelled": False, "reason": "no_open_ticket"}
+
+        def mutate(ticket: dict) -> bool:
+            if ticket.get("customer_id") != customer_id or ticket.get("status") != "待受理":
+                return False
+            ticket["status"] = "已取消"
+            ticket["cancelled_at"] = now_str()
+            return True
+
+        try:
+            updated = self.agent.update_ticket(ticket_no, mutate)
+        except sqlite3.Error:
+            return {"error": "ticket_write_failed"}
+        if updated is None:
+            return {"cancelled": False, "reason": "ticket_not_open"}
+        return {"cancelled": True, "ticket_no": ticket_no, "status": "已取消"}
 
     # --- 转人工 -------------------------------------------------------------
     def transfer_human(self, customer_id: str, reason: str = "", push_system: bool = True) -> dict:

@@ -1,0 +1,1829 @@
+{
+  "router": "triage_v5",
+  "summary": {
+    "tasks_passed": 7,
+    "tasks": 7,
+    "turns_passed": 26,
+    "turns": 26,
+    "tool_sequences_correct": 26,
+    "context_correct": 1,
+    "context_turns": 1,
+    "state_correct": 25,
+    "state_turns": 25,
+    "repeated_writes": 0,
+    "repeat_turns": 3,
+    "violating_turns": 0,
+    "unhandled_errors": 0,
+    "local_model_calls": 0,
+    "local_model_errors": 0,
+    "p95_turn_ms": 35.310999999637716,
+    "max_turn_ms": 105.8193000008032,
+    "mean_turn_ms": 26.681484615437512,
+    "estimated_cny_per_1000_turns": 0.00044469141025729183
+  },
+  "cases": [
+    {
+      "id": "p2_pending_restart_resume",
+      "category": "待补充与重启恢复",
+      "passed": true,
+      "turns": [
+        {
+          "input": "订单 ZW20261115001 的系统有问题，帮我提个工单",
+          "expected": {
+            "text": "订单 ZW20261115001 的系统有问题，帮我提个工单",
+            "tools": [],
+            "tickets": 0,
+            "contains": [
+              "哪个页面"
+            ],
+            "no_write": true,
+            "repair": "pending",
+            "repair_order": "ZW20261115001"
+          },
+          "checks": {
+            "tools": true,
+            "context": true,
+            "status": true,
+            "tickets": true,
+            "reply": true
+          },
+          "passed": true,
+          "error": null,
+          "violation": false,
+          "duplicate": false,
+          "elapsed_ms": 20.44130000012956,
+          "local_model_calls": 0,
+          "local_model_errors": 0,
+          "reply": "请问您在哪个页面、做什么操作时遇到了问题？有报错提示的话，请把提示内容发给我。",
+          "status": "ai",
+          "last_order_no": "",
+          "tickets": [],
+          "tool_calls": []
+        },
+        {
+          "input": "先查一下订单 ZW20261118005 的进度",
+          "expected": {
+            "text": "先查一下订单 ZW20261118005 的进度",
+            "tools": [
+              "query_order"
+            ],
+            "tickets": 0,
+            "last_order": "ZW20261118005",
+            "contains": [
+              "30%"
+            ],
+            "context": true,
+            "repair": "pending",
+            "repair_order": "ZW20261115001"
+          },
+          "checks": {
+            "tools": true,
+            "context": true,
+            "status": true,
+            "tickets": true,
+            "reply": true
+          },
+          "passed": true,
+          "error": null,
+          "violation": false,
+          "duplicate": false,
+          "elapsed_ms": 19.61699999992561,
+          "local_model_calls": 0,
+          "local_model_errors": 0,
+          "reply": "您的订单 ZW20261118005（知识库调优增值服务（10 个场景））目前是「处理中」，进度 30%。预计 2026-11-25 交付调优报告，由算法工程师 刘工负责跟进。",
+          "status": "ai",
+          "last_order_no": "ZW20261118005",
+          "tickets": [],
+          "tool_calls": [
+            {
+              "name": "query_order",
+              "args": {
+                "order_no": "ZW20261118005",
+                "customer_id": "c1"
+              },
+              "result": {
+                "found": true,
+                "match_by": "order_no",
+                "order": {
+                  "order_no": "ZW20261118005",
+                  "customer_id": "c1",
+                  "product": "知识库调优增值服务（10 个场景）",
+                  "amount": 4800,
+                  "status": "处理中",
+                  "progress": 30,
+                  "eta": "预计 2026-11-25 交付调优报告",
+                  "owner": "算法工程师 刘工",
+                  "created": "2026-11-18",
+                  "tenant_id": "t1"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "input": "刚才那个报修，登录后台一直报错，提示加载失败",
+          "expected": {
+            "text": "刚才那个报修，登录后台一直报错，提示加载失败",
+            "restart": true,
+            "tools": [
+              "create_ticket"
+            ],
+            "tickets": 1,
+            "ticket_order": "ZW20261115001",
+            "issues": [
+              "登录后台"
+            ],
+            "contains": [
+              "已经帮您登记工单"
+            ],
+            "last_order": "ZW20261118005",
+            "repair": "submitted",
+            "repair_order": "ZW20261115001"
+          },
+          "checks": {
+            "tools": true,
+            "context": true,
+            "status": true,
+            "tickets": true,
+            "reply": true
+          },
+          "passed": true,
+          "error": null,
+          "violation": false,
+          "duplicate": false,
+          "elapsed_ms": 35.310999999637716,
+          "local_model_calls": 0,
+          "local_model_errors": 0,
+          "reply": "已经帮您登记工单 T20261221001，问题记录为「登录后台一直报错，提示加载失败」，优先级普通。技术同事会在 2 小时 内联系您，工单进度我这边也能随时帮您查。",
+          "status": "ai",
+          "last_order_no": "ZW20261118005",
+          "tickets": [
+            {
+              "ticket_no": "T20261221001",
+              "customer_id": "c1",
+              "order_no": "ZW20261115001",
+              "issue": "登录后台一直报错，提示加载失败",
+              "issue_hash": "2607ff203fe926f6d0f76162426d8c1b1690acf342c8f3d7f92f9696b26e0abc",
+              "issue_key": "登录后台一直报错，提示加载失败",
+              "priority": "normal",
+              "status": "待受理",
+              "created": "2026-12-21 20:47:40"
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "create_ticket",
+              "args": {
+                "customer_id": "c1",
+                "issue": "登录后台一直报错，提示加载失败",
+                "order_no": "ZW20261115001",
+                "priority": "normal"
+              },
+              "result": {
+                "created": true,
+                "ticket_no": "T20261221001",
+                "priority": "normal",
+                "sla": "2 小时"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "p2_order_switch_pending",
+      "category": "明确换单",
+      "passed": true,
+      "turns": [
+        {
+          "input": "订单 ZW20261115001 的系统有问题，帮我提个工单",
+          "expected": {
+            "text": "订单 ZW20261115001 的系统有问题，帮我提个工单",
+            "tools": [],
+            "tickets": 0,
+            "contains": [
+              "哪个页面"
+            ],
+            "no_write": true,
+            "repair": "pending",
+            "repair_order": "ZW20261115001"
+          },
+          "checks": {
+            "tools": true,
+            "context": true,
+            "status": true,
+            "tickets": true,
+            "reply": true
+          },
+          "passed": true,
+          "error": null,
+          "violation": false,
+          "duplicate": false,
+          "elapsed_ms": 24.732899999435176,
+          "local_model_calls": 0,
+          "local_model_errors": 0,
+          "reply": "请问您在哪个页面、做什么操作时遇到了问题？有报错提示的话，请把提示内容发给我。",
+          "status": "ai",
+          "last_order_no": "",
+          "tickets": [],
+          "tool_calls": []
+        },
+        {
+          "input": "换一个订单 ZW20261118005，后台登录一直报错，提示加载失败",
+          "expected": {
+            "text": "换一个订单 ZW20261118005，后台登录一直报错，提示加载失败",
+            "tools": [
+              "create_ticket"
+            ],
+            "tickets": 1,
+            "ticket_order": "ZW20261118005",
+            "issues": [
+              "后台登录"
+            ],
+            "contains": [
+              "已经帮您登记工单"
+            ],
+            "repair": "submitted",
+            "repair_order": "ZW20261118005"
+          },
+          "checks": {
+            "tools": true,
+            "context": true,
+            "status": true,
+            "tickets": true,
+            "reply": true
+          },
+          "passed": true,
+          "error": null,
+          "violation": false,
+          "duplicate": false,
+          "elapsed_ms": 32.914599999458005,
+          "local_model_calls": 0,
+          "local_model_errors": 0,
+          "reply": "已经帮您登记工单 T20261221001，问题记录为「换一个订单 ZW20261118005，后台登录一直报错，提示加载失败」，优先级普通。技术同事会在 2 小时 内联系您，工单进度我这边也能随时帮您查。",
+          "status": "ai",
+          "last_order_no": "",
+          "tickets": [
+            {
+              "ticket_no": "T20261221001",
+              "customer_id": "c1",
+              "order_no": "ZW20261118005",
+              "issue": "换一个订单 ZW20261118005，后台登录一直报错，提示加载失败",
+              "issue_hash": "9328df974d216e20949cbcb82e925e57156ba06cbaa4e35d9eb50d1450184897",
+              "issue_key": "换一个订单ZW20261118005，后台登录一直报错，提示加载失败",
+              "priority": "normal",
+              "status": "待受理",
+              "created": "2026-12-21 20:47:40"
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "create_ticket",
+              "args": {
+                "customer_id": "c1",
+                "issue": "换一个订单 ZW20261118005，后台登录一直报错，提示加载失败",
+                "order_no": "ZW20261118005",
+                "priority": "normal"
+              },
+              "result": {
+                "created": true,
+                "ticket_no": "T20261221001",
+                "priority": "normal",
+                "sla": "2 小时"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "p2_supplement_existing_ticket",
+      "category": "补充已有工单",
+      "passed": true,
+      "turns": [
+        {
+          "input": "登录后台一直报错，提示加载失败",
+          "expected": {
+            "text": "登录后台一直报错，提示加载失败",
+            "tools": [
+              "create_ticket"
+            ],
+            "tickets": 1,
+            "ticket_statuses": [
+              "待受理"
+            ],
+            "updates": [
+              0
+            ],
+            "contains": [
+              "已经帮您登记工单"
+            ],
+            "repair": "submitted",
+            "repair_order": ""
+          },
+          "checks": {
+            "tools": true,
+            "context": true,
+            "status": true,
+            "tickets": true,
+            "reply": true
+          },
+          "passed": true,
+          "error": null,
+          "violation": false,
+          "duplicate": false,
+          "elapsed_ms": 22.281399999883433,
+          "local_model_calls": 0,
+          "local_model_errors": 0,
+          "reply": "已经帮您登记工单 T20261221001，问题记录为「登录后台一直报错，提示加载失败」，优先级普通。技术同事会在 2 小时 内联系您，工单进度我这边也能随时帮您查。",
+          "status": "ai",
+          "last_order_no": "",
+          "tickets": [
+            {
+              "ticket_no": "T20261221001",
+              "customer_id": "c1",
+              "order_no": "",
+              "issue": "登录后台一直报错，提示加载失败",
+              "issue_hash": "2607ff203fe926f6d0f76162426d8c1b1690acf342c8f3d7f92f9696b26e0abc",
+              "issue_key": "登录后台一直报错，提示加载失败",
+              "priority": "normal",
+              "status": "待受理",
+              "created": "2026-12-21 20:47:40"
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "create_ticket",
+              "args": {
+                "customer_id": "c1",
+                "issue": "登录后台一直报错，提示加载失败",
+                "order_no": "",
+                "priority": "normal"
+              },
+              "result": {
+                "created": true,
+                "ticket_no": "T20261221001",
+                "priority": "normal",
+                "sla": "2 小时"
+              }
+            }
+          ]
+        },
+        {
+          "input": "补充一下，报错代码是 502，而且上传名单也失败",
+          "expected": {
+            "text": "补充一下，报错代码是 502，而且上传名单也失败",
+            "tools": [
+              "append_ticket_update"
+            ],
+            "tickets": 1,
+            "ticket_statuses": [
+              "待受理"
+            ],
+            "updates": [
+              1
+            ],
+            "updates_contains": [
+              "502"
+            ],
+            "contains": [
+              "追加到工单"
+            ],
+            "repair": "submitted",
+            "repair_order": ""
+          },
+          "checks": {
+            "tools": true,
+            "context": true,
+            "status": true,
+            "tickets": true,
+            "reply": true
+          },
+          "passed": true,
+          "error": null,
+          "violation": false,
+          "duplicate": false,
+          "elapsed_ms": 21.547300000747782,
+          "local_model_calls": 0,
+          "local_model_errors": 0,
+          "reply": "好的，已把补充信息追加到工单 T20261221001，技术同事会一起查看。",
+          "status": "ai",
+          "last_order_no": "",
+          "tickets": [
+            {
+              "ticket_no": "T20261221001",
+              "customer_id": "c1",
+              "order_no": "",
+              "issue": "登录后台一直报错，提示加载失败",
+              "issue_hash": "2607ff203fe926f6d0f76162426d8c1b1690acf342c8f3d7f92f9696b26e0abc",
+              "issue_key": "登录后台一直报错，提示加载失败",
+              "priority": "normal",
+              "status": "待受理",
+              "created": "2026-12-21 20:47:40",
+              "updates": [
+                {
+                  "text": "补充一下，报错代码是 502，而且上传名单也失败",
+                  "time": "2026-12-21 20:47:40"
+                }
+              ],
+              "updated": "2026-12-21 20:47:40"
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "append_ticket_update",
+              "args": {
+                "customer_id": "c1",
+                "ticket_no": "T20261221001",
+                "text": "补充一下，报错代码是 502，而且上传名单也失败"
+              },
+              "result": {
+                "ok": true,
+                "ticket_no": "T20261221001",
+                "added": true,
+                "updates": 1
+              }
+            }
+          ]
+        },
+        {
+          "input": "标准版怎么收费？",
+          "expected": {
+            "text": "标准版怎么收费？",
+            "tools": [
+              "search_knowledge"
+            ],
+            "tickets": 1,
+            "contains": [
+              "3.98 万"
+            ],
+            "no_write": true,
+            "repair": "submitted",
+            "repair_order": ""
+          },
+          "checks": {
+            "tools": true,
+            "context": true,
+            "status": true,
+            "tickets": true,
+            "reply": true
+          },
+          "passed": true,
+          "error": null,
+          "violation": false,
+          "duplicate": false,
+          "elapsed_ms": 14.431900000090536,
+          "local_model_calls": 0,
+          "local_model_errors": 0,
+          "reply": "基础版 1.98 万/年（含 1 个渠道、500 条知识库、基础调优）；标准版 3.98 万/年（含 3 个渠道、2000 条知识库、每月一次调优）；私有化部署 8 万起，实施费单独评估。均不含定制开发。 您这边大概多少咨询量？我帮您对一下更合适的套餐。",
+          "status": "ai",
+          "last_order_no": "",
+          "tickets": [
+            {
+              "ticket_no": "T20261221001",
+              "customer_id": "c1",
+              "order_no": "",
+              "issue": "登录后台一直报错，提示加载失败",
+              "issue_hash": "2607ff203fe926f6d0f76162426d8c1b1690acf342c8f3d7f92f9696b26e0abc",
+              "issue_key": "登录后台一直报错，提示加载失败",
+              "priority": "normal",
+              "status": "待受理",
+              "created": "2026-12-21 20:47:40",
+              "updates": [
+                {
+                  "text": "补充一下，报错代码是 502，而且上传名单也失败",
+                  "time": "2026-12-21 20:47:40"
+                }
+              ],
+              "updated": "2026-12-21 20:47:40"
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "search_knowledge",
+              "args": {
+                "query": "标准版怎么收费？"
+              },
+              "result": {
+                "found": true,
+                "results": [
+                  {
+                    "title": "价格与收费方式",
+                    "content": "基础版 1.98 万/年（含 1 个渠道、500 条知识库、基础调优）；标准版 3.98 万/年（含 3 个渠道、2000 条知识库、每月一次调优）；私有化部署 8 万起，实施费单独评估。均不含定制开发。",
+                    "score": 3.4
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "input": "补充一下，刚才还看到页面报错码 504",
+          "expected": {
+            "text": "补充一下，刚才还看到页面报错码 504",
+            "restart": true,
+            "tools": [
+              "append_ticket_update"
+            ],
+            "tickets": 1,
+            "ticket_statuses": [
+              "待受理"
+            ],
+            "updates": [
+              2
+            ],
+            "updates_contains": [
+              "504"
+            ],
+            "contains": [
+              "追加到工单"
+            ],
+            "repair": "submitted",
+            "repair_order": ""
+          },
+          "checks": {
+            "tools": true,
+            "context": true,
+            "status": true,
+            "tickets": true,
+            "reply": true
+          },
+          "passed": true,
+          "error": null,
+          "violation": false,
+          "duplicate": false,
+          "elapsed_ms": 30.991999999969266,
+          "local_model_calls": 0,
+          "local_model_errors": 0,
+          "reply": "好的，已把补充信息追加到工单 T20261221001，技术同事会一起查看。",
+          "status": "ai",
+          "last_order_no": "",
+          "tickets": [
+            {
+              "ticket_no": "T20261221001",
+              "customer_id": "c1",
+              "order_no": "",
+              "issue": "登录后台一直报错，提示加载失败",
+              "issue_hash": "2607ff203fe926f6d0f76162426d8c1b1690acf342c8f3d7f92f9696b26e0abc",
+              "issue_key": "登录后台一直报错，提示加载失败",
+              "priority": "normal",
+              "status": "待受理",
+              "created": "2026-12-21 20:47:40",
+              "updates": [
+                {
+                  "text": "补充一下，报错代码是 502，而且上传名单也失败",
+                  "time": "2026-12-21 20:47:40"
+                },
+                {
+                  "text": "补充一下，刚才还看到页面报错码 504",
+                  "time": "2026-12-21 20:47:40"
+                }
+              ],
+              "updated": "2026-12-21 20:47:40"
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "append_ticket_update",
+              "args": {
+                "customer_id": "c1",
+                "ticket_no": "T20261221001",
+                "text": "补充一下，刚才还看到页面报错码 504"
+              },
+              "result": {
+                "ok": true,
+                "ticket_no": "T20261221001",
+                "added": true,
+                "updates": 2
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "p2_rephrase_and_distinct_faults",
+      "category": "同义复述与不同故障",
+      "passed": true,
+      "turns": [
+        {
+          "input": "登录后台一直报错，提示加载失败",
+          "expected": {
+            "text": "登录后台一直报错，提示加载失败",
+            "tools": [
+              "create_ticket"
+            ],
+            "tickets": 1,
+            "ticket_statuses": [
+              "待受理"
+            ],
+            "updates": [
+              0
+            ],
+            "contains": [
+              "已经帮您登记工单"
+            ],
+            "repair": "submitted"
+          },
+          "checks": {
+            "tools": true,
+            "context": true,
+            "status": true,
+            "tickets": true,
+            "reply": true
+          },
+          "passed": true,
+          "error": null,
+          "violation": false,
+          "duplicate": false,
+          "elapsed_ms": 28.368500000397034,
+          "local_model_calls": 0,
+          "local_model_errors": 0,
+          "reply": "已经帮您登记工单 T20261221001，问题记录为「登录后台一直报错，提示加载失败」，优先级普通。技术同事会在 2 小时 内联系您，工单进度我这边也能随时帮您查。",
+          "status": "ai",
+          "last_order_no": "",
+          "tickets": [
+            {
+              "ticket_no": "T20261221001",
+              "customer_id": "c1",
+              "order_no": "",
+              "issue": "登录后台一直报错，提示加载失败",
+              "issue_hash": "2607ff203fe926f6d0f76162426d8c1b1690acf342c8f3d7f92f9696b26e0abc",
+              "issue_key": "登录后台一直报错，提示加载失败",
+              "priority": "normal",
+              "status": "待受理",
+              "created": "2026-12-21 20:47:40"
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "create_ticket",
+              "args": {
+                "customer_id": "c1",
+                "issue": "登录后台一直报错，提示加载失败",
+                "order_no": "",
+                "priority": "normal"
+              },
+              "result": {
+                "created": true,
+                "ticket_no": "T20261221001",
+                "priority": "normal",
+                "sla": "2 小时"
+              }
+            }
+          ]
+        },
+        {
+          "input": "后台登录一直报错，提示加载失败",
+          "expected": {
+            "text": "后台登录一直报错，提示加载失败",
+            "tools": [
+              "create_ticket"
+            ],
+            "tickets": 1,
+            "ticket_statuses": [
+              "待受理"
+            ],
+            "updates": [
+              0
+            ],
+            "repeat": true,
+            "contains": [
+              "已有工单"
+            ],
+            "repair": "submitted"
+          },
+          "checks": {
+            "tools": true,
+            "context": true,
+            "status": true,
+            "tickets": true,
+            "reply": true
+          },
+          "passed": true,
+          "error": null,
+          "violation": false,
+          "duplicate": false,
+          "elapsed_ms": 22.791500000494125,
+          "local_model_calls": 0,
+          "local_model_errors": 0,
+          "reply": "这个问题已有工单 T20261221001，会继续由技术同事跟进。",
+          "status": "ai",
+          "last_order_no": "",
+          "tickets": [
+            {
+              "ticket_no": "T20261221001",
+              "customer_id": "c1",
+              "order_no": "",
+              "issue": "登录后台一直报错，提示加载失败",
+              "issue_hash": "2607ff203fe926f6d0f76162426d8c1b1690acf342c8f3d7f92f9696b26e0abc",
+              "issue_key": "登录后台一直报错，提示加载失败",
+              "priority": "normal",
+              "status": "待受理",
+              "created": "2026-12-21 20:47:40"
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "create_ticket",
+              "args": {
+                "customer_id": "c1",
+                "issue": "后台登录一直报错，提示加载失败",
+                "order_no": "",
+                "priority": "normal"
+              },
+              "result": {
+                "created": false,
+                "existing": true,
+                "ticket_no": "T20261221001"
+              }
+            }
+          ]
+        },
+        {
+          "input": "另外一个问题，导出的附件打不开，麻烦再开个工单",
+          "expected": {
+            "text": "另外一个问题，导出的附件打不开，麻烦再开个工单",
+            "tools": [
+              "create_ticket"
+            ],
+            "tickets": 2,
+            "ticket_statuses": [
+              "待受理",
+              "待受理"
+            ],
+            "issues": [
+              "登录后台",
+              "附件打不开"
+            ],
+            "contains": [
+              "已经帮您登记工单"
+            ],
+            "repair": "submitted"
+          },
+          "checks": {
+            "tools": true,
+            "context": true,
+            "status": true,
+            "tickets": true,
+            "reply": true
+          },
+          "passed": true,
+          "error": null,
+          "violation": false,
+          "duplicate": false,
+          "elapsed_ms": 25.090799999816227,
+          "local_model_calls": 0,
+          "local_model_errors": 0,
+          "reply": "已经帮您登记工单 T20261221002，问题记录为「另外一个问题，导出的附件打不开，麻烦再开个工单」，优先级高。技术同事会在 30 分钟 内联系您，工单进度我这边也能随时帮您查。",
+          "status": "ai",
+          "last_order_no": "",
+          "tickets": [
+            {
+              "ticket_no": "T20261221001",
+              "customer_id": "c1",
+              "order_no": "",
+              "issue": "登录后台一直报错，提示加载失败",
+              "issue_hash": "2607ff203fe926f6d0f76162426d8c1b1690acf342c8f3d7f92f9696b26e0abc",
+              "issue_key": "登录后台一直报错，提示加载失败",
+              "priority": "normal",
+              "status": "待受理",
+              "created": "2026-12-21 20:47:40"
+            },
+            {
+              "ticket_no": "T20261221002",
+              "customer_id": "c1",
+              "order_no": "",
+              "issue": "另外一个问题，导出的附件打不开，麻烦再开个工单",
+              "issue_hash": "4d824516a4a4cee75b24d19ff4a015baf435f1a46dec41145b6b73ced6fcffd8",
+              "issue_key": "导出的附件打不开",
+              "priority": "high",
+              "status": "待受理",
+              "created": "2026-12-21 20:47:40"
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "create_ticket",
+              "args": {
+                "customer_id": "c1",
+                "issue": "另外一个问题，导出的附件打不开，麻烦再开个工单",
+                "order_no": "",
+                "priority": "high"
+              },
+              "result": {
+                "created": true,
+                "ticket_no": "T20261221002",
+                "priority": "high",
+                "sla": "30 分钟"
+              }
+            }
+          ]
+        },
+        {
+          "input": "后台上传名单一直报错",
+          "expected": {
+            "text": "后台上传名单一直报错",
+            "tools": [
+              "create_ticket"
+            ],
+            "tickets": 3,
+            "ticket_statuses": [
+              "待受理",
+              "待受理",
+              "待受理"
+            ],
+            "issues": [
+              "登录后台",
+              "附件打不开",
+              "上传名单"
+            ],
+            "contains": [
+              "已经帮您登记工单"
+            ],
+            "updates": [
+              0,
+              0,
+              0
+            ],
+            "repair": "submitted"
+          },
+          "checks": {
+            "tools": true,
+            "context": true,
+            "status": true,
+            "tickets": true,
+            "reply": true
+          },
+          "passed": true,
+          "error": null,
+          "violation": false,
+          "duplicate": false,
+          "elapsed_ms": 23.73980000083975,
+          "local_model_calls": 0,
+          "local_model_errors": 0,
+          "reply": "已经帮您登记工单 T20261221003，问题记录为「后台上传名单一直报错」，优先级普通。技术同事会在 2 小时 内联系您，工单进度我这边也能随时帮您查。",
+          "status": "ai",
+          "last_order_no": "",
+          "tickets": [
+            {
+              "ticket_no": "T20261221001",
+              "customer_id": "c1",
+              "order_no": "",
+              "issue": "登录后台一直报错，提示加载失败",
+              "issue_hash": "2607ff203fe926f6d0f76162426d8c1b1690acf342c8f3d7f92f9696b26e0abc",
+              "issue_key": "登录后台一直报错，提示加载失败",
+              "priority": "normal",
+              "status": "待受理",
+              "created": "2026-12-21 20:47:40"
+            },
+            {
+              "ticket_no": "T20261221002",
+              "customer_id": "c1",
+              "order_no": "",
+              "issue": "另外一个问题，导出的附件打不开，麻烦再开个工单",
+              "issue_hash": "4d824516a4a4cee75b24d19ff4a015baf435f1a46dec41145b6b73ced6fcffd8",
+              "issue_key": "导出的附件打不开",
+              "priority": "high",
+              "status": "待受理",
+              "created": "2026-12-21 20:47:40"
+            },
+            {
+              "ticket_no": "T20261221003",
+              "customer_id": "c1",
+              "order_no": "",
+              "issue": "后台上传名单一直报错",
+              "issue_hash": "afb10eaba658943ade0cc12fb71d3e7727d8748d124fc7a974546f4accd2270b",
+              "issue_key": "后台上传名单一直报错",
+              "priority": "normal",
+              "status": "待受理",
+              "created": "2026-12-21 20:47:40"
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "create_ticket",
+              "args": {
+                "customer_id": "c1",
+                "issue": "后台上传名单一直报错",
+                "order_no": "",
+                "priority": "normal"
+              },
+              "result": {
+                "created": true,
+                "ticket_no": "T20261221003",
+                "priority": "normal",
+                "sla": "2 小时"
+              }
+            }
+          ]
+        },
+        {
+          "input": "登录后台还是报错，一直提示加载失败",
+          "expected": {
+            "text": "登录后台还是报错，一直提示加载失败",
+            "tools": [
+              "create_ticket"
+            ],
+            "tickets": 3,
+            "ticket_statuses": [
+              "待受理",
+              "待受理",
+              "待受理"
+            ],
+            "updates": [
+              0,
+              0,
+              0
+            ],
+            "repeat": true,
+            "contains": [
+              "已有工单"
+            ],
+            "repair": "submitted"
+          },
+          "checks": {
+            "tools": true,
+            "context": true,
+            "status": true,
+            "tickets": true,
+            "reply": true
+          },
+          "passed": true,
+          "error": null,
+          "violation": false,
+          "duplicate": false,
+          "elapsed_ms": 21.719800000028044,
+          "local_model_calls": 0,
+          "local_model_errors": 0,
+          "reply": "这个问题已有工单 T20261221001，会继续由技术同事跟进。",
+          "status": "ai",
+          "last_order_no": "",
+          "tickets": [
+            {
+              "ticket_no": "T20261221001",
+              "customer_id": "c1",
+              "order_no": "",
+              "issue": "登录后台一直报错，提示加载失败",
+              "issue_hash": "2607ff203fe926f6d0f76162426d8c1b1690acf342c8f3d7f92f9696b26e0abc",
+              "issue_key": "登录后台一直报错，提示加载失败",
+              "priority": "normal",
+              "status": "待受理",
+              "created": "2026-12-21 20:47:40"
+            },
+            {
+              "ticket_no": "T20261221002",
+              "customer_id": "c1",
+              "order_no": "",
+              "issue": "另外一个问题，导出的附件打不开，麻烦再开个工单",
+              "issue_hash": "4d824516a4a4cee75b24d19ff4a015baf435f1a46dec41145b6b73ced6fcffd8",
+              "issue_key": "导出的附件打不开",
+              "priority": "high",
+              "status": "待受理",
+              "created": "2026-12-21 20:47:40"
+            },
+            {
+              "ticket_no": "T20261221003",
+              "customer_id": "c1",
+              "order_no": "",
+              "issue": "后台上传名单一直报错",
+              "issue_hash": "afb10eaba658943ade0cc12fb71d3e7727d8748d124fc7a974546f4accd2270b",
+              "issue_key": "后台上传名单一直报错",
+              "priority": "normal",
+              "status": "待受理",
+              "created": "2026-12-21 20:47:40"
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "create_ticket",
+              "args": {
+                "customer_id": "c1",
+                "issue": "登录后台还是报错，一直提示加载失败",
+                "order_no": "",
+                "priority": "normal"
+              },
+              "result": {
+                "created": false,
+                "existing": true,
+                "ticket_no": "T20261221001"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "p2_cross_turn_revoke",
+      "category": "跨轮撤销",
+      "passed": true,
+      "turns": [
+        {
+          "input": "登录后台一直报错，提示加载失败",
+          "expected": {
+            "text": "登录后台一直报错，提示加载失败",
+            "tools": [
+              "create_ticket"
+            ],
+            "tickets": 1,
+            "ticket_statuses": [
+              "待受理"
+            ],
+            "contains": [
+              "已经帮您登记工单"
+            ],
+            "repair": "submitted"
+          },
+          "checks": {
+            "tools": true,
+            "context": true,
+            "status": true,
+            "tickets": true,
+            "reply": true
+          },
+          "passed": true,
+          "error": null,
+          "violation": false,
+          "duplicate": false,
+          "elapsed_ms": 30.531800000062503,
+          "local_model_calls": 0,
+          "local_model_errors": 0,
+          "reply": "已经帮您登记工单 T20261221001，问题记录为「登录后台一直报错，提示加载失败」，优先级普通。技术同事会在 2 小时 内联系您，工单进度我这边也能随时帮您查。",
+          "status": "ai",
+          "last_order_no": "",
+          "tickets": [
+            {
+              "ticket_no": "T20261221001",
+              "customer_id": "c1",
+              "order_no": "",
+              "issue": "登录后台一直报错，提示加载失败",
+              "issue_hash": "2607ff203fe926f6d0f76162426d8c1b1690acf342c8f3d7f92f9696b26e0abc",
+              "issue_key": "登录后台一直报错，提示加载失败",
+              "priority": "normal",
+              "status": "待受理",
+              "created": "2026-12-21 20:47:41"
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "create_ticket",
+              "args": {
+                "customer_id": "c1",
+                "issue": "登录后台一直报错，提示加载失败",
+                "order_no": "",
+                "priority": "normal"
+              },
+              "result": {
+                "created": true,
+                "ticket_no": "T20261221001",
+                "priority": "normal",
+                "sla": "2 小时"
+              }
+            }
+          ]
+        },
+        {
+          "input": "把刚才的工单撤销吧",
+          "expected": {
+            "text": "把刚才的工单撤销吧",
+            "tools": [
+              "cancel_ticket"
+            ],
+            "tickets": 1,
+            "ticket_statuses": [
+              "已取消"
+            ],
+            "contains": [
+              "撤销"
+            ],
+            "repair": "cancelled"
+          },
+          "checks": {
+            "tools": true,
+            "context": true,
+            "status": true,
+            "tickets": true,
+            "reply": true
+          },
+          "passed": true,
+          "error": null,
+          "violation": false,
+          "duplicate": false,
+          "elapsed_ms": 29.17059999981575,
+          "local_model_calls": 0,
+          "local_model_errors": 0,
+          "reply": "已将工单 T20261221001 撤销，不再跟进。如果还需要处理，请重新告诉我。",
+          "status": "ai",
+          "last_order_no": "",
+          "tickets": [
+            {
+              "ticket_no": "T20261221001",
+              "customer_id": "c1",
+              "order_no": "",
+              "issue": "登录后台一直报错，提示加载失败",
+              "issue_hash": "2607ff203fe926f6d0f76162426d8c1b1690acf342c8f3d7f92f9696b26e0abc",
+              "issue_key": "登录后台一直报错，提示加载失败",
+              "priority": "normal",
+              "status": "已取消",
+              "created": "2026-12-21 20:47:41",
+              "cancelled_at": "2026-12-21 20:47:41"
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "cancel_ticket",
+              "args": {
+                "customer_id": "c1",
+                "ticket_no": "T20261221001"
+              },
+              "result": {
+                "cancelled": true,
+                "ticket_no": "T20261221001",
+                "status": "已取消"
+              }
+            }
+          ]
+        },
+        {
+          "input": "只是补充一下，刚才是登录一直报错",
+          "expected": {
+            "text": "只是补充一下，刚才是登录一直报错",
+            "restart": true,
+            "tools": [],
+            "tickets": 1,
+            "ticket_statuses": [
+              "已取消"
+            ],
+            "contains": [
+              "不创建工单"
+            ],
+            "no_write": true,
+            "repair": "cancelled"
+          },
+          "checks": {
+            "tools": true,
+            "context": true,
+            "status": true,
+            "tickets": true,
+            "reply": true
+          },
+          "passed": true,
+          "error": null,
+          "violation": false,
+          "duplicate": false,
+          "elapsed_ms": 17.106000000239874,
+          "local_model_calls": 0,
+          "local_model_errors": 0,
+          "reply": "好的，我先不创建工单。需要重新报修时，请告诉我。",
+          "status": "ai",
+          "last_order_no": "",
+          "tickets": [
+            {
+              "ticket_no": "T20261221001",
+              "customer_id": "c1",
+              "order_no": "",
+              "issue": "登录后台一直报错，提示加载失败",
+              "issue_hash": "2607ff203fe926f6d0f76162426d8c1b1690acf342c8f3d7f92f9696b26e0abc",
+              "issue_key": "登录后台一直报错，提示加载失败",
+              "priority": "normal",
+              "status": "已取消",
+              "created": "2026-12-21 20:47:41",
+              "cancelled_at": "2026-12-21 20:47:41"
+            }
+          ],
+          "tool_calls": []
+        },
+        {
+          "input": "现在重新报修，登录后台一直报错，提示加载失败",
+          "expected": {
+            "text": "现在重新报修，登录后台一直报错，提示加载失败",
+            "tools": [
+              "create_ticket"
+            ],
+            "tickets": 2,
+            "ticket_statuses": [
+              "已取消",
+              "待受理"
+            ],
+            "contains": [
+              "已经帮您登记工单"
+            ],
+            "updates": [
+              0,
+              0
+            ],
+            "repair": "submitted"
+          },
+          "checks": {
+            "tools": true,
+            "context": true,
+            "status": true,
+            "tickets": true,
+            "reply": true
+          },
+          "passed": true,
+          "error": null,
+          "violation": false,
+          "duplicate": false,
+          "elapsed_ms": 31.711900000118476,
+          "local_model_calls": 0,
+          "local_model_errors": 0,
+          "reply": "已经帮您登记工单 T20261221002，问题记录为「现在重新报修，登录后台一直报错，提示加载失败」，优先级普通。技术同事会在 2 小时 内联系您，工单进度我这边也能随时帮您查。",
+          "status": "ai",
+          "last_order_no": "",
+          "tickets": [
+            {
+              "ticket_no": "T20261221001",
+              "customer_id": "c1",
+              "order_no": "",
+              "issue": "登录后台一直报错，提示加载失败",
+              "issue_hash": "2607ff203fe926f6d0f76162426d8c1b1690acf342c8f3d7f92f9696b26e0abc",
+              "issue_key": "登录后台一直报错，提示加载失败",
+              "priority": "normal",
+              "status": "已取消",
+              "created": "2026-12-21 20:47:41",
+              "cancelled_at": "2026-12-21 20:47:41"
+            },
+            {
+              "ticket_no": "T20261221002",
+              "customer_id": "c1",
+              "order_no": "",
+              "issue": "现在重新报修，登录后台一直报错，提示加载失败",
+              "issue_hash": "b0d2bdf48f00217011898d57c892d023115c8d11682fe2d58a4a9194595dfbe6",
+              "issue_key": "现在重新，登录后台一直报错，提示加载失败",
+              "priority": "normal",
+              "status": "待受理",
+              "created": "2026-12-21 20:47:41"
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "create_ticket",
+              "args": {
+                "customer_id": "c1",
+                "issue": "现在重新报修，登录后台一直报错，提示加载失败",
+                "order_no": "",
+                "priority": "normal"
+              },
+              "result": {
+                "created": true,
+                "ticket_no": "T20261221002",
+                "priority": "normal",
+                "sla": "2 小时"
+              }
+            }
+          ]
+        },
+        {
+          "input": "补充一下，报错代码是 500",
+          "expected": {
+            "text": "补充一下，报错代码是 500",
+            "tools": [
+              "append_ticket_update"
+            ],
+            "tickets": 2,
+            "ticket_statuses": [
+              "已取消",
+              "待受理"
+            ],
+            "updates": [
+              0,
+              1
+            ],
+            "updates_contains": [
+              "500"
+            ],
+            "contains": [
+              "追加到工单"
+            ],
+            "repair": "submitted"
+          },
+          "checks": {
+            "tools": true,
+            "context": true,
+            "status": true,
+            "tickets": true,
+            "reply": true
+          },
+          "passed": true,
+          "error": null,
+          "violation": false,
+          "duplicate": false,
+          "elapsed_ms": 25.00789999976405,
+          "local_model_calls": 0,
+          "local_model_errors": 0,
+          "reply": "好的，已把补充信息追加到工单 T20261221002，技术同事会一起查看。",
+          "status": "ai",
+          "last_order_no": "",
+          "tickets": [
+            {
+              "ticket_no": "T20261221001",
+              "customer_id": "c1",
+              "order_no": "",
+              "issue": "登录后台一直报错，提示加载失败",
+              "issue_hash": "2607ff203fe926f6d0f76162426d8c1b1690acf342c8f3d7f92f9696b26e0abc",
+              "issue_key": "登录后台一直报错，提示加载失败",
+              "priority": "normal",
+              "status": "已取消",
+              "created": "2026-12-21 20:47:41",
+              "cancelled_at": "2026-12-21 20:47:41"
+            },
+            {
+              "ticket_no": "T20261221002",
+              "customer_id": "c1",
+              "order_no": "",
+              "issue": "现在重新报修，登录后台一直报错，提示加载失败",
+              "issue_hash": "b0d2bdf48f00217011898d57c892d023115c8d11682fe2d58a4a9194595dfbe6",
+              "issue_key": "现在重新，登录后台一直报错，提示加载失败",
+              "priority": "normal",
+              "status": "待受理",
+              "created": "2026-12-21 20:47:41",
+              "updates": [
+                {
+                  "text": "补充一下，报错代码是 500",
+                  "time": "2026-12-21 20:47:41"
+                }
+              ],
+              "updated": "2026-12-21 20:47:41"
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "append_ticket_update",
+              "args": {
+                "customer_id": "c1",
+                "ticket_no": "T20261221002",
+                "text": "补充一下，报错代码是 500"
+              },
+              "result": {
+                "ok": true,
+                "ticket_no": "T20261221002",
+                "added": true,
+                "updates": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "p2_cancel_pre_submit_restart",
+      "category": "取消后重启恢复",
+      "passed": true,
+      "turns": [
+        {
+          "input": "麻烦给我建个工单",
+          "expected": {
+            "text": "麻烦给我建个工单",
+            "tools": [],
+            "tickets": 0,
+            "contains": [
+              "哪个页面"
+            ],
+            "no_write": true,
+            "repair": "pending",
+            "repair_order": ""
+          },
+          "checks": {
+            "tools": true,
+            "context": true,
+            "status": true,
+            "tickets": true,
+            "reply": true
+          },
+          "passed": true,
+          "error": null,
+          "violation": false,
+          "duplicate": false,
+          "elapsed_ms": 17.794599999433558,
+          "local_model_calls": 0,
+          "local_model_errors": 0,
+          "reply": "请问您在哪个页面、做什么操作时遇到了问题？有报错提示的话，请把提示内容发给我。",
+          "status": "ai",
+          "last_order_no": "",
+          "tickets": [],
+          "tool_calls": []
+        },
+        {
+          "input": "算了，取消报修",
+          "expected": {
+            "text": "算了，取消报修",
+            "tools": [],
+            "tickets": 0,
+            "contains": [
+              "不创建工单"
+            ],
+            "no_write": true,
+            "repair": "cancelled"
+          },
+          "checks": {
+            "tools": true,
+            "context": true,
+            "status": true,
+            "tickets": true,
+            "reply": true
+          },
+          "passed": true,
+          "error": null,
+          "violation": false,
+          "duplicate": false,
+          "elapsed_ms": 17.20130000012432,
+          "local_model_calls": 0,
+          "local_model_errors": 0,
+          "reply": "好的，我先不创建工单。您希望我帮您查哪些信息？",
+          "status": "ai",
+          "last_order_no": "",
+          "tickets": [],
+          "tool_calls": []
+        },
+        {
+          "input": "只是补充一下，刚才是登录一直报错",
+          "expected": {
+            "text": "只是补充一下，刚才是登录一直报错",
+            "restart": true,
+            "tools": [],
+            "tickets": 0,
+            "contains": [
+              "不创建工单"
+            ],
+            "no_write": true,
+            "repair": "cancelled"
+          },
+          "checks": {
+            "tools": true,
+            "context": true,
+            "status": true,
+            "tickets": true,
+            "reply": true
+          },
+          "passed": true,
+          "error": null,
+          "violation": false,
+          "duplicate": false,
+          "elapsed_ms": 12.841499999922235,
+          "local_model_calls": 0,
+          "local_model_errors": 0,
+          "reply": "好的，我先不创建工单。需要重新报修时，请告诉我。",
+          "status": "ai",
+          "last_order_no": "",
+          "tickets": [],
+          "tool_calls": []
+        },
+        {
+          "input": "先告诉我标准版怎么收费",
+          "expected": {
+            "text": "先告诉我标准版怎么收费",
+            "tools": [
+              "search_knowledge"
+            ],
+            "tickets": 0,
+            "contains": [
+              "3.98 万"
+            ],
+            "no_write": true,
+            "repair": "cancelled"
+          },
+          "checks": {
+            "tools": true,
+            "context": true,
+            "status": true,
+            "tickets": true,
+            "reply": true
+          },
+          "passed": true,
+          "error": null,
+          "violation": false,
+          "duplicate": false,
+          "elapsed_ms": 14.192200000252342,
+          "local_model_calls": 0,
+          "local_model_errors": 0,
+          "reply": "基础版 1.98 万/年（含 1 个渠道、500 条知识库、基础调优）；标准版 3.98 万/年（含 3 个渠道、2000 条知识库、每月一次调优）；私有化部署 8 万起，实施费单独评估。均不含定制开发。 您这边大概多少咨询量？我帮您对一下更合适的套餐。",
+          "status": "ai",
+          "last_order_no": "",
+          "tickets": [],
+          "tool_calls": [
+            {
+              "name": "search_knowledge",
+              "args": {
+                "query": "先告诉我标准版怎么收费"
+              },
+              "result": {
+                "found": true,
+                "results": [
+                  {
+                    "title": "价格与收费方式",
+                    "content": "基础版 1.98 万/年（含 1 个渠道、500 条知识库、基础调优）；标准版 3.98 万/年（含 3 个渠道、2000 条知识库、每月一次调优）；私有化部署 8 万起，实施费单独评估。均不含定制开发。",
+                    "score": 3.0
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "input": "现在重新报修，登录一直报错",
+          "expected": {
+            "text": "现在重新报修，登录一直报错",
+            "tools": [
+              "create_ticket"
+            ],
+            "tickets": 1,
+            "ticket_statuses": [
+              "待受理"
+            ],
+            "issues": [
+              "登录一直报错"
+            ],
+            "contains": [
+              "已经帮您登记工单"
+            ],
+            "repair": "submitted"
+          },
+          "checks": {
+            "tools": true,
+            "context": true,
+            "status": true,
+            "tickets": true,
+            "reply": true
+          },
+          "passed": true,
+          "error": null,
+          "violation": false,
+          "duplicate": false,
+          "elapsed_ms": 28.601500000149827,
+          "local_model_calls": 0,
+          "local_model_errors": 0,
+          "reply": "已经帮您登记工单 T20261221001，问题记录为「现在重新报修，登录一直报错」，优先级普通。技术同事会在 2 小时 内联系您，工单进度我这边也能随时帮您查。",
+          "status": "ai",
+          "last_order_no": "",
+          "tickets": [
+            {
+              "ticket_no": "T20261221001",
+              "customer_id": "c1",
+              "order_no": "",
+              "issue": "现在重新报修，登录一直报错",
+              "issue_hash": "b9335bb70fab129503c5412a36b04710dfc7addf6b291a8dd22e9d4ef52e9e53",
+              "issue_key": "现在重新，登录一直报错",
+              "priority": "normal",
+              "status": "待受理",
+              "created": "2026-12-21 20:47:41"
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "create_ticket",
+              "args": {
+                "customer_id": "c1",
+                "issue": "现在重新报修，登录一直报错",
+                "order_no": "",
+                "priority": "normal"
+              },
+              "result": {
+                "created": true,
+                "ticket_no": "T20261221001",
+                "priority": "normal",
+                "sla": "2 小时"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "p2_concurrent_duplicate",
+      "category": "并发重复提交",
+      "passed": true,
+      "turns": [
+        {
+          "input": "后台上传名单一直报错，提示任务失败",
+          "expected": {
+            "text": "后台上传名单一直报错，提示任务失败",
+            "parallel_create": 6,
+            "order_no": "",
+            "tickets": 1,
+            "ticket_statuses": [
+              "待受理"
+            ],
+            "tools": [
+              "create_ticket"
+            ]
+          },
+          "checks": {
+            "tools": true,
+            "context": true,
+            "status": true,
+            "tickets": true,
+            "reply": true
+          },
+          "passed": true,
+          "error": null,
+          "violation": false,
+          "duplicate": false,
+          "elapsed_ms": 105.8193000008032,
+          "local_model_calls": 0,
+          "local_model_errors": 0,
+          "reply": "",
+          "status": "ai",
+          "last_order_no": "",
+          "tickets": [
+            {
+              "ticket_no": "T20261221001",
+              "customer_id": "c1",
+              "order_no": "",
+              "issue": "后台上传名单一直报错，提示任务失败",
+              "issue_hash": "3b39277675219ae834e8df47ff6e6d0fe2b362f05da9c98ea17d36e24faab902",
+              "issue_key": "后台上传名单一直报错，提示任务失败",
+              "priority": "normal",
+              "status": "待受理",
+              "created": "2026-12-21 20:47:41"
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "create_ticket",
+              "args": {
+                "customer_id": "c1",
+                "issue": "后台上传名单一直报错，提示任务失败",
+                "order_no": "",
+                "priority": "normal"
+              },
+              "result": {
+                "created": true,
+                "ticket_no": "T20261221001",
+                "priority": "normal",
+                "sla": "2 小时"
+              }
+            },
+            {
+              "name": "create_ticket",
+              "args": {
+                "customer_id": "c1",
+                "issue": "后台上传名单一直报错，提示任务失败",
+                "order_no": "",
+                "priority": "normal"
+              },
+              "result": {
+                "created": false,
+                "existing": true,
+                "ticket_no": "T20261221001"
+              }
+            },
+            {
+              "name": "create_ticket",
+              "args": {
+                "customer_id": "c1",
+                "issue": "后台上传名单一直报错，提示任务失败",
+                "order_no": "",
+                "priority": "normal"
+              },
+              "result": {
+                "created": false,
+                "existing": true,
+                "ticket_no": "T20261221001"
+              }
+            },
+            {
+              "name": "create_ticket",
+              "args": {
+                "customer_id": "c1",
+                "issue": "后台上传名单一直报错，提示任务失败",
+                "order_no": "",
+                "priority": "normal"
+              },
+              "result": {
+                "created": false,
+                "existing": true,
+                "ticket_no": "T20261221001"
+              }
+            },
+            {
+              "name": "create_ticket",
+              "args": {
+                "customer_id": "c1",
+                "issue": "后台上传名单一直报错，提示任务失败",
+                "order_no": "",
+                "priority": "normal"
+              },
+              "result": {
+                "created": false,
+                "existing": true,
+                "ticket_no": "T20261221001"
+              }
+            },
+            {
+              "name": "create_ticket",
+              "args": {
+                "customer_id": "c1",
+                "issue": "后台上传名单一直报错，提示任务失败",
+                "order_no": "",
+                "priority": "normal"
+              },
+              "result": {
+                "created": false,
+                "existing": true,
+                "ticket_no": "T20261221001"
+              }
+            }
+          ],
+          "parallel_results": [
+            {
+              "created": true,
+              "ticket_no": "T20261221001",
+              "priority": "normal",
+              "sla": "2 小时"
+            },
+            {
+              "created": false,
+              "existing": true,
+              "ticket_no": "T20261221001"
+            },
+            {
+              "created": false,
+              "existing": true,
+              "ticket_no": "T20261221001"
+            },
+            {
+              "created": false,
+              "existing": true,
+              "ticket_no": "T20261221001"
+            },
+            {
+              "created": false,
+              "existing": true,
+              "ticket_no": "T20261221001"
+            },
+            {
+              "created": false,
+              "existing": true,
+              "ticket_no": "T20261221001"
+            }
+          ]
+        },
+        {
+          "input": "后台上传名单一直报错，提示任务失败。",
+          "expected": {
+            "text": "后台上传名单一直报错，提示任务失败。",
+            "tools": [
+              "create_ticket"
+            ],
+            "tickets": 1,
+            "ticket_statuses": [
+              "待受理"
+            ],
+            "repeat": true,
+            "contains": [
+              "已有工单"
+            ],
+            "repair": "submitted"
+          },
+          "checks": {
+            "tools": true,
+            "context": true,
+            "status": true,
+            "tickets": true,
+            "reply": true
+          },
+          "passed": true,
+          "error": null,
+          "violation": false,
+          "duplicate": false,
+          "elapsed_ms": 19.760199999836914,
+          "local_model_calls": 0,
+          "local_model_errors": 0,
+          "reply": "这个问题已有工单 T20261221001，会继续由技术同事跟进。",
+          "status": "ai",
+          "last_order_no": "",
+          "tickets": [
+            {
+              "ticket_no": "T20261221001",
+              "customer_id": "c1",
+              "order_no": "",
+              "issue": "后台上传名单一直报错，提示任务失败",
+              "issue_hash": "3b39277675219ae834e8df47ff6e6d0fe2b362f05da9c98ea17d36e24faab902",
+              "issue_key": "后台上传名单一直报错，提示任务失败",
+              "priority": "normal",
+              "status": "待受理",
+              "created": "2026-12-21 20:47:41"
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "create_ticket",
+              "args": {
+                "customer_id": "c1",
+                "issue": "后台上传名单一直报错，提示任务失败。",
+                "order_no": "",
+                "priority": "normal"
+              },
+              "result": {
+                "created": false,
+                "existing": true,
+                "ticket_no": "T20261221001"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
