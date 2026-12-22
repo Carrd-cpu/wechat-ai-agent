@@ -1,4 +1,4 @@
-"""Refresh the embedded, allowlisted synthetic records in the self-contained P9 demo."""
+"""Embed only selected fields of the archived, synthetic P8 and P13 records."""
 import json
 from pathlib import Path
 
@@ -13,18 +13,34 @@ def read(name):
 def compact(t):
     return {"reply": t["reply"], "tools": [a["name"] for a in t["tool_calls"]],
             "status": t["status"], "tickets": [item["status"] for item in t["tickets"]],
+            "updates": sum(len(item.get("updates", [])) for item in t["tickets"]),
+            "risks": t.get("audit", {}).get("risks", []),
             "order": t["last_order_no"], "ok": t["passed"]}
 
 
-def collect():
-    data = {"cases": [], "bench": {"fallback": [], "regression": []}, "retrieval": []}
-    for a, b in zip(read("p8/triage")["cases"], read("final-candidate/p8")["cases"], strict=True):
-        assert a["id"] == b["id"]
+def pair(original, replay):
+    cases = []
+    for a, b in zip(original, replay, strict=True):
+        if a["id"] != b["id"] or a["category"] != b["category"]:
+            raise ValueError("Mismatched scenario")
         row = {"category": a["category"], "ok": a["passed"], "turns": []}
         for x, y in zip(a["turns"], b["turns"], strict=True):
-            assert x["expected"] == y["expected"]
-            row["turns"].append({"q": x["input"], "replies": [compact(x), compact(y)]})
-        data["cases"].append(row)
+            if x["expected"] != y["expected"] or x["input"] != y["input"]:
+                raise ValueError("Mismatched turn")
+            row["turns"].append({"q": x["input"], "expected": x["expected"]["tools"],
+                                 "restart": x["expected"].get("restart", False),
+                                 "replies": [compact(x), compact(y)]})
+        cases.append(row)
+    return cases
+
+
+def collect():
+    raw = ROOT / "eval/results/p13/turns.jsonl"
+    data = {
+        "p8": pair(read("p8/triage")["cases"], read("final-candidate/p8")["cases"]),
+        "p13": pair(map(json.loads, raw.read_bytes().splitlines()), read("post-p13/p13")["cases"]),
+        "bench": {"fallback": [], "regression": []}, "retrieval": [],
+    }
     for backend, name in [("rules", "离线规则"), ("v5", "本地 v5"), ("deepseek", "DeepSeek Flash")]:
         for suite, report in read("p7/" + backend)["suites"].items():
             m = report["summary"]
