@@ -107,6 +107,12 @@ def _keyword_part(query_norm: str, keywords: list[str]) -> float:
 def _specific_evidence(query: str, item: dict) -> bool:
     """Long questions dilute bigram coverage. Require both a topic and an intent."""
     keywords = set(item.get("keywords", []))
+    # A topic alone is weak. Require an independently named fact in the source
+    # text, so stale metadata cannot supply facts or authorize an answer.
+    if any(len(k) >= 2 and _normalize(k) in query for k in keywords):
+        for anchor, aliases in item.get("evidence_terms", {}).items():
+            if anchor in item.get("content", "") and any(_normalize(a) in query for a in aliases):
+                return True
     if "价格" in keywords and re.search(r"价格|年费|预算", query):
         return bool(re.search(r"(?:这套|你们的?|贵司的?)(?:智能客服|系统|产品|软件)|基础版|标准版|私有化部署", query))
     if "接入" in keywords and re.search(r"能接|接入|对接|支持|能.{0,4}接|接到", query):
@@ -119,7 +125,10 @@ def _specific_evidence(query: str, item: dict) -> bool:
 def _unsupported_scope(query: str, item: dict) -> bool:
     """Do not quote general terms for an unsupported edition, discount or channel."""
     evidence = _normalize(item.get("title", "") + item.get("content", "") + "".join(item.get("keywords", [])))
-    for term in re.findall(r"折扣|打折|优惠|开源|驻场|钉钉|飞书|收银系统|发票抬头|按月|月付|月费", query):
+    if (re.search(r"(?:准确率|解决率|成功率).{0,6}(?:多少|百分之|几成)", query)
+            and "%" not in evidence):
+        return True
+    for term in re.findall(r"折扣|打折|优惠|开源|驻场|钉钉|飞书|收银系统|发票抬头|按月|月付|月费|优惠券|证书|考试|退款比例|显存|方言|语音识别|ocr|pdf", query):
         if term not in evidence:
             return True
     # A named edition must be present in the same source as its answer.

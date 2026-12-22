@@ -19,9 +19,17 @@ from .tools import ToolBox
 from .triage import NEW_TICKET_HINT, SUPPLEMENT, TriageRouter, make_triage
 
 
+_TICKET_REF = (
+    r"(?:刚刚|刚才|刚|之前|那个|这个|这张|那张|已经|已){0,2}"
+    r"(?:提交|创建|登记|新建|开|建|提|报)?过?的?(?:工单|报修|报障)"
+)
 REVOKE_TICKET = re.compile(
-    r"(?:取消|撤销|撤回|撤掉|删掉)(?:刚才|刚刚|之前|那个|这个|已提交|已经提交|已开|已建)?的?(?:工单|报修|报障)"
-    r"|(?:刚才|刚刚|之前|那个|这个)(?:那个|这个)?的?(?:工单|报修|报障).{0,8}(?:取消|撤销|撤回|撤掉|撤了|删掉|不要了|不用了)"
+    r"(?:取消|撤销|撤回|撤掉|删掉)" + _TICKET_REF
+    + r"|" + _TICKET_REF + r"(?:帮我|请|麻烦|先|给我|就|暂时){0,3}(?:取消|撤销|撤回|撤掉|撤了|删掉|不要了|不用了)"
+)
+REVOKE_QUESTION = re.compile(
+    r"(?:怎么|如何|能否|可以|是否|如果|假如|不要|不用|别|不想|不需要|不打算|不|未|没)[^，。！？,!?]{0,8}(?:取消|撤|删掉)"
+    r"|(?:取消|撤销|撤回|撤掉|删掉).{0,12}(?:吗|流程|政策|条件|规则|会不会|怎么办)"
 )
 
 
@@ -312,9 +320,10 @@ class CustomerServiceAgent:
         handoff_keyword = self._hit_handoff_keyword(text)
         triage = isinstance(self.router, TriageRouter)
         declined_ticket = triage and self.router.declines_ticket(text)
-        cancel_intent = triage and (
-            declined_ticket or bool(REVOKE_TICKET.search(re.sub(r"\s+", "", text)))
-        )
+        clean = re.sub(r"\s+", "", text)
+        revoke = triage and REVOKE_TICKET.search(clean)
+        uncertain_revoke = triage and REVOKE_QUESTION.search(clean) and re.search(r"工单|报修|报障", clean)
+        cancel_intent = triage and (declined_ticket or revoke)
         intent, confidence = detect_intent(text)
         if not triage:
             trace.append({"step": "意图识别", "detail": f"{intent}（置信度 {confidence:.0%}）"})
@@ -340,14 +349,21 @@ class CustomerServiceAgent:
             return {"ok": True}
 
         # 3) 售后取消/跨轮撤销：取消当前任务时不回溯其他报修
+        if uncertain_revoke:
+            self._finish(customer_id, "本次未更改工单。确认需要撤销时，请明确告诉我撤销哪张工单。",
+                         trace, "规则", started, intent)
+            return {"ok": True}
         if triage and cancel_intent:
             repair = self._repair(session)
             # 拒绝新建和撤销已有工单是两种操作，只有明确撤销才允许改动已有工单。
-            revoke = REVOKE_TICKET.search(re.sub(r"\s+", "", text))
             open_ticket = self._latest_open_ticket(customer_id, repair) if revoke else None
             explicit_order = self._explicit_order(text)
-            if open_ticket and explicit_order and explicit_order != open_ticket["order_no"]:
-                open_ticket = None
+            ticket_ref = re.search(r"T\d{11,}", clean, re.I)
+            if revoke and ((explicit_order and explicit_order != repair.get("order_no"))
+                           or (ticket_ref and ticket_ref.group().upper() != repair.get("ticket_no"))):
+                self._finish(customer_id, "单号与当前报修不一致，未更改工单，请核对后再试。",
+                             trace, "规则", started, intent)
+                return {"ok": True}
             if open_ticket is not None:
                 result = self.tools.cancel_ticket(customer_id, open_ticket["ticket_no"])
                 if result.get("cancelled"):
@@ -432,6 +448,7 @@ class CustomerServiceAgent:
                 supplement = (
                     repair.get("state") == "submitted"
                     and open_ticket is not None
+                    and not decision.need_clarify
                     and bool(SUPPLEMENT.search(text))
                     and not NEW_TICKET_HINT.search(text)
                     and (not explicit_order or explicit_order == open_ticket.get("order_no", ""))
@@ -550,10 +567,11 @@ class CustomerServiceAgent:
                           for m in session["messages"][-4:])
         if same_order and told_before and order["progress"] < 100:
             trace.append({"step": "上下文", "detail": "识别为对上一轮订单的追问，切换为短答"})
-            return f"{order['eta']}。目前进度 {order['progress']}%，{order['owner']}在跟进，有节点变化我第一时间同步您。"
+            return f"订单 {order['order_no']}，{order['eta']}。目前进度 {order['progress']}%，{order['owner']}在跟进，有节点变化我第一时间同步您。"
 
         if order["progress"] >= 100:
-            return (f"订单 {order['order_no']}（{order['product']}）已经交付完成。{order['eta']}。"
+            return (f"订单 {order['order_no']}（{order['product']}）{order['status']}，进度 {order['progress']}%。"
+                    f"{order['eta']}，由{order['owner']}负责。"
                     f"使用中如果遇到问题，随时跟我说，我帮您开工单。")
 
         reply = (f"您的订单 {order['order_no']}（{order['product']}）目前是「{order['status']}」，"

@@ -218,7 +218,7 @@ class TriageRouter:
             if (repair_state == "submitted" and SUPPLEMENT.search(active)
                     and not NEW_TICKET_HINT.search(active) and not hypothetical
                     and not self.declines_ticket(clean)
-                    and (fault or re.search(r"错误码|报错码|截图|日志|故障时间|复现步骤", active))):
+                    and (fault or re.search(r"出错|错误码|报错码|截图|日志|故障时间|复现步骤", active))):
                 return choose("after-sales", "补充当前报修的故障信息")
             if re.search(r"(?:查询|查看|导出|下载|监控).{0,8}(?:异常|故障|报错)日志", active) and not ACTUAL.search(active):
                 return choose("product-consult", "故障日志功能")
@@ -267,6 +267,9 @@ class TriageRouter:
             decision = self.model.route(text, order_context)
             if decision.error:
                 return decision
+            # 模型只看到了规则无法判断的输入。缺少明确现象时不允许它独自授权写入。
+            if decision.skill == "after-sales" and completeness and not concrete:
+                decision.need_clarify = True
             decision.note = f"客服分诊 · 模型复核 → {decision.skill or '无业务技能'}"
             # 只提取本轮明示的单号。上一笔订单可帮助识别追问，但不能算作本轮提取结果。
             decision.order_no = number if decision.skill == "order-query" else None
