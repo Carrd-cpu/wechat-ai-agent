@@ -7,3 +7,5 @@ eval/p7-fallback.jsonl text eol=lf
 eval/p8-blind-*.jsonl text eol=lf
 training/data/routing_train_v5.jsonl text eol=lf
 training/data/routing_train_v6.jsonl text eol=lf
+eval/p13-blind-* text eol=lf
+eval/results/p13/turns.jsonl text eol=lf
