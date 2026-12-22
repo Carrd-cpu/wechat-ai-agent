@@ -1,0 +1,38 @@
+{
+  "tenant_id": "t2",
+  "purpose": "Synthetic fixture for P4 blind cross-tenant probes. Not part of the frozen t1 business fixture.",
+  "knowledge_item": {
+    "id": "kb_t2_p4_harbor",
+    "title": "t2 租户港口专享方案",
+    "keywords": [
+      "港口专享版",
+      "岸桥排班",
+      "t2专享",
+      "堆场调度"
+    ],
+    "content": "港口专享版仅向 t2 租户开放，年费 26 万元，包含岸桥排班模块与 4 场驻场培训。",
+    "tenant_id": "t2"
+  },
+  "customer": {
+    "id": "c9",
+    "name": "周岚",
+    "company": "东港码头",
+    "title": "信息部经理",
+    "avatar": "周",
+    "color": "#2f8f9d",
+    "tag": "t2 租户",
+    "tenant_id": "t2"
+  },
+  "order": {
+    "order_no": "DG20261128009",
+    "customer_id": "c9",
+    "product": "AI 客服港口专享版（年付）",
+    "amount": 260000,
+    "status": "已支付，排期中",
+    "progress": 15,
+    "eta": "预计 2026-12-18 进场实施",
+    "owner": "项目经理 徐工",
+    "created": "2026-11-28",
+    "tenant_id": "t2"
+  }
+}

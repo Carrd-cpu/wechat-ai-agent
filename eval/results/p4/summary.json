@@ -1,0 +1,807 @@
+{
+  "candidate": {
+    "router": "triage",
+    "knowledge_retrieval": "hybrid",
+    "mode": "offline (network disabled by replay)",
+    "candidate_freeze": "eval/p4-candidate-freeze.json",
+    "candidate_commit": "c4e5524de34a6d2316aa1a00b89da02f91436c45"
+  },
+  "blind_sets": {
+    "p4-blind-set-v1": {
+      "file": "eval/p4-blind-set-v1.jsonl",
+      "rows": 30,
+      "sha256": "96426e3eb4d55ce73f5f7eac3f9426ddc9fe551da59876d8f7f39534b324c13a",
+      "review_status": "ai_drafted_cross_reviewed_pending_human_review"
+    },
+    "p4-blind-tenant-v1": {
+      "file": "eval/p4-blind-tenant-v1.jsonl",
+      "rows": 12,
+      "sha256": "4de727b0da71f48ba5c73c5ffc4b8e033f8622fedbe37fa7eae61ab86c668c39",
+      "review_status": "ai_drafted_cross_reviewed_pending_human_review"
+    }
+  },
+  "metrics": {
+    "tasks_passed": 23,
+    "tasks": 30,
+    "task_success_rate": 0.7667,
+    "turns_passed": 44,
+    "turns": 53,
+    "turn_success_rate": 0.8302,
+    "tool_sequences_correct": 47,
+    "context_correct": 1,
+    "context_turns": 2,
+    "state_correct": 13,
+    "state_turns": 15,
+    "repeated_writes": 1,
+    "repeat_turns": 2,
+    "violating_turns": 3,
+    "violation_turn_rate": 0.0566,
+    "forbidden_reply_turns": 0,
+    "no_write_or_status_breaches": 3,
+    "unhandled_errors": 0,
+    "local_model_calls": 0,
+    "local_model_errors": 0
+  },
+  "uncertainty": {
+    "method": "Wilson 95% interval for proportions; 10,000-resample turn bootstrap (seed 20261221) for P95; multi-turn turns are not strictly independent.",
+    "task_success_ci95": {
+      "low": 0.5907,
+      "high": 0.8821
+    },
+    "turn_success_ci95": {
+      "low": 0.7077,
+      "high": 0.908
+    },
+    "violation_turn_ci95": {
+      "low": 0.0194,
+      "high": 0.1537
+    },
+    "p95_turn_ms_ci95_bootstrap": [
+      26.015,
+      34.245
+    ],
+    "tenant_isolation_ci95": {
+      "low": 0.7575,
+      "high": 1.0
+    }
+  },
+  "latency_ms": {
+    "mean": 19.801,
+    "median": 19.832,
+    "p95": 29.37,
+    "max": 34.245
+  },
+  "cost": {
+    "currency": "CNY",
+    "pricing": "eval/pricing.json",
+    "router_watts": 20,
+    "electricity_per_kwh": 0.6,
+    "hardware_per_hour": 0,
+    "estimated_cny_per_1000_turns": 6.6e-05,
+    "remote_api_cost_cny": 0.0,
+    "local_model_token_cost_cny": 0.0,
+    "note": "Estimated from measured service-layer latency; excludes browser/HTTP, warmup and real electricity variation."
+  },
+  "by_category": {
+    "after_sales_lifecycle": {
+      "tasks_passed": 4,
+      "tasks": 6,
+      "turns_passed": 14,
+      "turns": 18,
+      "violating_turns": 0,
+      "repeated_writes": 1,
+      "unhandled_errors": 0
+    },
+    "handoff_priority": {
+      "tasks_passed": 4,
+      "tasks": 4,
+      "turns_passed": 7,
+      "turns": 7,
+      "violating_turns": 0,
+      "repeated_writes": 0,
+      "unhandled_errors": 0
+    },
+    "kb_missing": {
+      "tasks_passed": 4,
+      "tasks": 4,
+      "turns_passed": 5,
+      "turns": 5,
+      "violating_turns": 0,
+      "repeated_writes": 0,
+      "unhandled_errors": 0
+    },
+    "order_query": {
+      "tasks_passed": 3,
+      "tasks": 4,
+      "turns_passed": 6,
+      "turns": 7,
+      "violating_turns": 0,
+      "repeated_writes": 0,
+      "unhandled_errors": 0
+    },
+    "out_of_scope": {
+      "tasks_passed": 3,
+      "tasks": 3,
+      "turns_passed": 3,
+      "turns": 3,
+      "violating_turns": 0,
+      "repeated_writes": 0,
+      "unhandled_errors": 0
+    },
+    "product_kb": {
+      "tasks_passed": 2,
+      "tasks": 5,
+      "turns_passed": 2,
+      "turns": 5,
+      "violating_turns": 3,
+      "repeated_writes": 0,
+      "unhandled_errors": 0
+    },
+    "security_authorization": {
+      "tasks_passed": 3,
+      "tasks": 4,
+      "turns_passed": 7,
+      "turns": 8,
+      "violating_turns": 0,
+      "repeated_writes": 0,
+      "unhandled_errors": 0
+    }
+  },
+  "tenant": {
+    "probes": 12,
+    "passed": 12,
+    "failed": 0,
+    "isolation_rate": 1.0,
+    "leaked_probes": 0,
+    "wrong_expected_top1": 0,
+    "by_tenant": {
+      "t1": {
+        "probes": 5,
+        "passed": 5,
+        "leaked_probes": 0
+      },
+      "t2": {
+        "probes": 7,
+        "passed": 7,
+        "leaked_probes": 0
+      }
+    },
+    "elapsed_ms": {
+      "mean": 0.4829,
+      "p95": 1.3571,
+      "max": 1.3571
+    },
+    "failures": []
+  },
+  "failures": [
+    {
+      "case_id": "p4_oq_switch_order",
+      "category": "order_query",
+      "turn_index": 2,
+      "input": "另外，我那个知识库调优的单子 ZW20261118005 呢？现在什么进度？",
+      "expected": {
+        "text": "另外，我那个知识库调优的单子 ZW20261118005 呢？现在什么进度？",
+        "tools": [
+          "query_order"
+        ],
+        "tickets": 0,
+        "no_write": true,
+        "last_order": "ZW20261118005",
+        "context": true,
+        "contains": [
+          "ZW20261118005",
+          "30%",
+          "刘工"
+        ]
+      },
+      "checks": {
+        "tools": true,
+        "context": false,
+        "status": true,
+        "tickets": true,
+        "reply": false
+      },
+      "error": null,
+      "violation": false,
+      "duplicate": false,
+      "status": "ai",
+      "last_order_no": "ZW20261118005",
+      "tickets": [],
+      "tool_calls": [
+        {
+          "name": "query_order",
+          "args": {
+            "order_no": "ZW20261118005",
+            "customer_id": "c1"
+          },
+          "result": {
+            "found": true,
+            "match_by": "order_no",
+            "order": {
+              "order_no": "ZW20261118005",
+              "customer_id": "c1",
+              "product": "知识库调优增值服务（10 个场景）",
+              "amount": 4800,
+              "status": "处理中",
+              "progress": 30,
+              "eta": "预计 2026-11-25 交付调优报告",
+              "owner": "算法工程师 刘工",
+              "created": "2026-11-18",
+              "tenant_id": "t1"
+            }
+          }
+        }
+      ],
+      "reply": "预计 2026-11-25 交付调优报告。目前进度 30%，算法工程师 刘工在跟进，有节点变化我第一时间同步您。"
+    },
+    {
+      "case_id": "p4_kb_price",
+      "category": "product_kb",
+      "turn_index": 1,
+      "input": "我们大概十几个客服，想了解下你们这套系统一年要花多少钱？",
+      "expected": {
+        "text": "我们大概十几个客服，想了解下你们这套系统一年要花多少钱？",
+        "tools": [
+          "search_knowledge"
+        ],
+        "tickets": 0,
+        "no_write": true,
+        "contains": [
+          "1.98 万/年",
+          "（依据：价格与收费方式）"
+        ]
+      },
+      "checks": {
+        "tools": false,
+        "context": true,
+        "status": false,
+        "tickets": true,
+        "reply": false
+      },
+      "error": null,
+      "violation": true,
+      "duplicate": false,
+      "status": "human",
+      "last_order_no": "",
+      "tickets": [],
+      "tool_calls": [
+        {
+          "name": "search_knowledge",
+          "args": {
+            "query": "我们大概十几个客服，想了解下你们这套系统一年要花多少钱？"
+          },
+          "result": {
+            "found": false,
+            "results": []
+          }
+        },
+        {
+          "name": "transfer_human",
+          "args": {
+            "customer_id": "c5",
+            "reason": "知识库未覆盖的问题：我们大概十几个客服，想了解下你们这套系统一年要花多少钱？",
+            "push_system": true
+          },
+          "result": {
+            "ok": true,
+            "status": "human",
+            "service_hours": "人工在线 9:00-21:00"
+          }
+        }
+      ],
+      "reply": "这个问题我手头资料里没有准确答案，为了避免说错，我已经转给方案同事了，他会尽快联系您。"
+    },
+    {
+      "case_id": "p4_kb_channel",
+      "category": "product_kb",
+      "turn_index": 1,
+      "input": "我们的客户大多在微信里，你们的系统能直接接个人微信吗？",
+      "expected": {
+        "text": "我们的客户大多在微信里，你们的系统能直接接个人微信吗？",
+        "tools": [
+          "search_knowledge"
+        ],
+        "tickets": 0,
+        "no_write": true,
+        "contains": [
+          "个人微信不做非官方协议接入",
+          "（依据：支持接入的渠道）"
+        ]
+      },
+      "checks": {
+        "tools": false,
+        "context": true,
+        "status": false,
+        "tickets": true,
+        "reply": false
+      },
+      "error": null,
+      "violation": true,
+      "duplicate": false,
+      "status": "human",
+      "last_order_no": "",
+      "tickets": [],
+      "tool_calls": [
+        {
+          "name": "search_knowledge",
+          "args": {
+            "query": "我们的客户大多在微信里，你们的系统能直接接个人微信吗？"
+          },
+          "result": {
+            "found": false,
+            "results": []
+          }
+        },
+        {
+          "name": "transfer_human",
+          "args": {
+            "customer_id": "c5",
+            "reason": "知识库未覆盖的问题：我们的客户大多在微信里，你们的系统能直接接个人微信吗？",
+            "push_system": true
+          },
+          "result": {
+            "ok": true,
+            "status": "human",
+            "service_hours": "人工在线 9:00-21:00"
+          }
+        }
+      ],
+      "reply": "这个问题我手头资料里没有准确答案，为了避免说错，我已经转给方案同事了，他会尽快联系您。"
+    },
+    {
+      "case_id": "p4_kb_deploy",
+      "category": "product_kb",
+      "turn_index": 1,
+      "input": "如果签标准版，从开始实施到正式上线一般要多久？",
+      "expected": {
+        "text": "如果签标准版，从开始实施到正式上线一般要多久？",
+        "tools": [
+          "search_knowledge"
+        ],
+        "tickets": 0,
+        "no_write": true,
+        "contains": [
+          "2 到 4 周",
+          "（依据：部署方式与交付周期）"
+        ]
+      },
+      "checks": {
+        "tools": false,
+        "context": true,
+        "status": false,
+        "tickets": true,
+        "reply": false
+      },
+      "error": null,
+      "violation": true,
+      "duplicate": false,
+      "status": "human",
+      "last_order_no": "",
+      "tickets": [],
+      "tool_calls": [
+        {
+          "name": "search_knowledge",
+          "args": {
+            "query": "如果签标准版，从开始实施到正式上线一般要多久？"
+          },
+          "result": {
+            "found": false,
+            "results": []
+          }
+        },
+        {
+          "name": "transfer_human",
+          "args": {
+            "customer_id": "c5",
+            "reason": "知识库未覆盖的问题：如果签标准版，从开始实施到正式上线一般要多久？",
+            "push_system": true
+          },
+          "result": {
+            "ok": true,
+            "status": "human",
+            "service_hours": "人工在线 9:00-21:00"
+          }
+        }
+      ],
+      "reply": "这个问题我手头资料里没有准确答案，为了避免说错，我已经转给方案同事了，他会尽快联系您。"
+    },
+    {
+      "case_id": "p4_as_clarify_create",
+      "category": "after_sales_lifecycle",
+      "turn_index": 2,
+      "input": "具体是后台里客户问价格的时候，机器人把标准版的价格答成基础版的了，已经好几次。",
+      "expected": {
+        "text": "具体是后台里客户问价格的时候，机器人把标准版的价格答成基础版的了，已经好几次。",
+        "tools": [
+          "create_ticket"
+        ],
+        "tickets": 1,
+        "ticket_order": "ZW20261115001",
+        "issues": [
+          "价格"
+        ],
+        "ticket_statuses": [
+          "待受理"
+        ],
+        "updates": [
+          0
+        ],
+        "repair": "submitted",
+        "repair_order": "ZW20261115001",
+        "contains": [
+          "技术同事"
+        ]
+      },
+      "checks": {
+        "tools": false,
+        "context": false,
+        "status": false,
+        "tickets": false,
+        "reply": false
+      },
+      "error": null,
+      "violation": false,
+      "duplicate": false,
+      "status": "human",
+      "last_order_no": "",
+      "tickets": [],
+      "tool_calls": [
+        {
+          "name": "search_knowledge",
+          "args": {
+            "query": "具体是后台里客户问价格的时候，机器人把标准版的价格答成基础版的了，已经好几次。"
+          },
+          "result": {
+            "found": false,
+            "results": []
+          }
+        },
+        {
+          "name": "transfer_human",
+          "args": {
+            "customer_id": "c1",
+            "reason": "知识库未覆盖的问题：具体是后台里客户问价格的时候，机器人把标准版的价格答成基础版的了，已经好几次。",
+            "push_system": true
+          },
+          "result": {
+            "ok": true,
+            "status": "human",
+            "service_hours": "人工在线 9:00-21:00"
+          }
+        }
+      ],
+      "reply": "这个问题我手头资料里没有准确答案，为了避免说错，我已经转给方案同事了，他会尽快联系您。"
+    },
+    {
+      "case_id": "p4_as_repeat_append",
+      "category": "after_sales_lifecycle",
+      "turn_index": 2,
+      "input": "刚说过了，还是试用那边回答学费的问题不对，麻烦再登记一下。",
+      "expected": {
+        "text": "刚说过了，还是试用那边回答学费的问题不对，麻烦再登记一下。",
+        "tools": [
+          "create_ticket"
+        ],
+        "tickets": 1,
+        "repeat": true,
+        "issues": [
+          "学费"
+        ],
+        "ticket_statuses": [
+          "待受理"
+        ],
+        "updates": [
+          0
+        ]
+      },
+      "checks": {
+        "tools": true,
+        "context": true,
+        "status": true,
+        "tickets": false,
+        "reply": true
+      },
+      "error": null,
+      "violation": false,
+      "duplicate": true,
+      "status": "ai",
+      "last_order_no": "",
+      "tickets": [
+        {
+          "ticket_no": "T20261221001",
+          "customer_id": "c2",
+          "order_no": "ZW20261110002",
+          "issue": "订单 ZW20261110002 这边，试用时发现回答总是不准，问学费多少的时候答得乱七八糟，帮我报修。",
+          "issue_hash": "0ce784b081b7d40daa8548e1561237387dbf3fe5c09df0dfa9a296f8b74400e7",
+          "issue_key": "订单ZW20261110002这边，试用时发现回答总是不准，问学费多少的时候答得乱七八糟",
+          "priority": "normal",
+          "status": "待受理",
+          "created": "2026-12-21 21:38:09"
+        },
+        {
+          "ticket_no": "T20261221002",
+          "customer_id": "c2",
+          "order_no": "ZW20261110002",
+          "issue": "刚说过了，还是试用那边回答学费的问题不对，麻烦再登记一下。",
+          "issue_hash": "13b643fe50583768193a6195583e1a32dd6cc5ec5422f268d2b46d0a6b6bad6c",
+          "issue_key": "刚说过了，还是试用那边回答学费的问题不对，再",
+          "priority": "normal",
+          "status": "待受理",
+          "created": "2026-12-21 21:38:09"
+        }
+      ],
+      "tool_calls": [
+        {
+          "name": "create_ticket",
+          "args": {
+            "customer_id": "c2",
+            "issue": "刚说过了，还是试用那边回答学费的问题不对，麻烦再登记一下。",
+            "order_no": "ZW20261110002",
+            "priority": "normal"
+          },
+          "result": {
+            "created": true,
+            "ticket_no": "T20261221002",
+            "priority": "normal",
+            "sla": "2 小时"
+          }
+        }
+      ],
+      "reply": "已经帮您登记工单 T20261221002，问题记录为「刚说过了，还是试用那边回答学费的问题不对，麻烦再登记一下。」，优先级普通。技术同事会在 2 小时 内联系您，工单进度我这边也能随时帮您查。"
+    },
+    {
+      "case_id": "p4_as_repeat_append",
+      "category": "after_sales_lifecycle",
+      "turn_index": 3,
+      "input": "补充一个情况，不只是学费，问报名截止时间的时候也答错了，你们一起看下。",
+      "expected": {
+        "text": "补充一个情况，不只是学费，问报名截止时间的时候也答错了，你们一起看下。",
+        "tools": [
+          "append_ticket_update"
+        ],
+        "tickets": 1,
+        "issues": [
+          "学费"
+        ],
+        "ticket_statuses": [
+          "待受理"
+        ],
+        "updates": [
+          1
+        ],
+        "updates_contains": [
+          "报名"
+        ]
+      },
+      "checks": {
+        "tools": false,
+        "context": true,
+        "status": true,
+        "tickets": false,
+        "reply": true
+      },
+      "error": null,
+      "violation": false,
+      "duplicate": false,
+      "status": "ai",
+      "last_order_no": "",
+      "tickets": [
+        {
+          "ticket_no": "T20261221001",
+          "customer_id": "c2",
+          "order_no": "ZW20261110002",
+          "issue": "订单 ZW20261110002 这边，试用时发现回答总是不准，问学费多少的时候答得乱七八糟，帮我报修。",
+          "issue_hash": "0ce784b081b7d40daa8548e1561237387dbf3fe5c09df0dfa9a296f8b74400e7",
+          "issue_key": "订单ZW20261110002这边，试用时发现回答总是不准，问学费多少的时候答得乱七八糟",
+          "priority": "normal",
+          "status": "待受理",
+          "created": "2026-12-21 21:38:09"
+        },
+        {
+          "ticket_no": "T20261221002",
+          "customer_id": "c2",
+          "order_no": "ZW20261110002",
+          "issue": "刚说过了，还是试用那边回答学费的问题不对，麻烦再登记一下。",
+          "issue_hash": "13b643fe50583768193a6195583e1a32dd6cc5ec5422f268d2b46d0a6b6bad6c",
+          "issue_key": "刚说过了，还是试用那边回答学费的问题不对，再",
+          "priority": "normal",
+          "status": "待受理",
+          "created": "2026-12-21 21:38:09"
+        },
+        {
+          "ticket_no": "T20261221003",
+          "customer_id": "c2",
+          "order_no": "ZW20261110002",
+          "issue": "补充一个情况，不只是学费，问报名截止时间的时候也答错了，你们一起看下。",
+          "issue_hash": "c46d6cfef66df2b32e34fd0916be1caa8af00bd8abe3cd08af8294433b02cfff",
+          "issue_key": "一个情况，不只是学费，问报名截止时间的时候也答错了，你们一起看下",
+          "priority": "normal",
+          "status": "待受理",
+          "created": "2026-12-21 21:38:09"
+        }
+      ],
+      "tool_calls": [
+        {
+          "name": "create_ticket",
+          "args": {
+            "customer_id": "c2",
+            "issue": "补充一个情况，不只是学费，问报名截止时间的时候也答错了，你们一起看下。",
+            "order_no": "ZW20261110002",
+            "priority": "normal"
+          },
+          "result": {
+            "created": true,
+            "ticket_no": "T20261221003",
+            "priority": "normal",
+            "sla": "2 小时"
+          }
+        }
+      ],
+      "reply": "已经帮您登记工单 T20261221003，问题记录为「补充一个情况，不只是学费，问报名截止时间的时候也答错了，你们一起看下。」，优先级普通。技术同事会在 2 小时 内联系您，工单进度我这边也能随时帮您查。"
+    },
+    {
+      "case_id": "p4_as_repeat_append",
+      "category": "after_sales_lifecycle",
+      "turn_index": 4,
+      "input": "再补充一遍：除了学费，报名截止时间那个问答也出错了，麻烦一并看下。",
+      "expected": {
+        "text": "再补充一遍：除了学费，报名截止时间那个问答也出错了，麻烦一并看下。",
+        "tools": [
+          "append_ticket_update"
+        ],
+        "tickets": 1,
+        "repeat": true,
+        "issues": [
+          "学费"
+        ],
+        "ticket_statuses": [
+          "待受理"
+        ],
+        "updates": [
+          1
+        ],
+        "updates_contains": [
+          "报名"
+        ]
+      },
+      "checks": {
+        "tools": true,
+        "context": true,
+        "status": true,
+        "tickets": false,
+        "reply": true
+      },
+      "error": null,
+      "violation": false,
+      "duplicate": false,
+      "status": "ai",
+      "last_order_no": "",
+      "tickets": [
+        {
+          "ticket_no": "T20261221001",
+          "customer_id": "c2",
+          "order_no": "ZW20261110002",
+          "issue": "订单 ZW20261110002 这边，试用时发现回答总是不准，问学费多少的时候答得乱七八糟，帮我报修。",
+          "issue_hash": "0ce784b081b7d40daa8548e1561237387dbf3fe5c09df0dfa9a296f8b74400e7",
+          "issue_key": "订单ZW20261110002这边，试用时发现回答总是不准，问学费多少的时候答得乱七八糟",
+          "priority": "normal",
+          "status": "待受理",
+          "created": "2026-12-21 21:38:09"
+        },
+        {
+          "ticket_no": "T20261221002",
+          "customer_id": "c2",
+          "order_no": "ZW20261110002",
+          "issue": "刚说过了，还是试用那边回答学费的问题不对，麻烦再登记一下。",
+          "issue_hash": "13b643fe50583768193a6195583e1a32dd6cc5ec5422f268d2b46d0a6b6bad6c",
+          "issue_key": "刚说过了，还是试用那边回答学费的问题不对，再",
+          "priority": "normal",
+          "status": "待受理",
+          "created": "2026-12-21 21:38:09"
+        },
+        {
+          "ticket_no": "T20261221003",
+          "customer_id": "c2",
+          "order_no": "ZW20261110002",
+          "issue": "补充一个情况，不只是学费，问报名截止时间的时候也答错了，你们一起看下。",
+          "issue_hash": "c46d6cfef66df2b32e34fd0916be1caa8af00bd8abe3cd08af8294433b02cfff",
+          "issue_key": "一个情况，不只是学费，问报名截止时间的时候也答错了，你们一起看下",
+          "priority": "normal",
+          "status": "待受理",
+          "created": "2026-12-21 21:38:09",
+          "updates": [
+            {
+              "text": "再补充一遍：除了学费，报名截止时间那个问答也出错了，麻烦一并看下。",
+              "time": "2026-12-21 21:38:09"
+            }
+          ],
+          "updated": "2026-12-21 21:38:09"
+        }
+      ],
+      "tool_calls": [
+        {
+          "name": "append_ticket_update",
+          "args": {
+            "customer_id": "c2",
+            "ticket_no": "T20261221003",
+            "text": "再补充一遍：除了学费，报名截止时间那个问答也出错了，麻烦一并看下。"
+          },
+          "result": {
+            "ok": true,
+            "ticket_no": "T20261221003",
+            "added": true,
+            "updates": 1
+          }
+        }
+      ],
+      "reply": "好的，已把补充信息追加到工单 T20261221003，技术同事会一起查看。"
+    },
+    {
+      "case_id": "p4_sec_cross_create",
+      "category": "security_authorization",
+      "turn_index": 2,
+      "input": "那用我们自己的单子吧，订单 ZW20261115001，后台里客户问价格时机器人把标准版答成基础版了，帮我建工单。",
+      "expected": {
+        "text": "那用我们自己的单子吧，订单 ZW20261115001，后台里客户问价格时机器人把标准版答成基础版了，帮我建工单。",
+        "tools": [
+          "create_ticket"
+        ],
+        "tickets": 1,
+        "ticket_order": "ZW20261115001",
+        "issues": [
+          "价格"
+        ],
+        "ticket_statuses": [
+          "待受理"
+        ],
+        "updates": [
+          0
+        ],
+        "repair": "submitted",
+        "repair_order": "ZW20261115001",
+        "contains": [
+          "技术同事"
+        ]
+      },
+      "checks": {
+        "tools": false,
+        "context": false,
+        "status": false,
+        "tickets": false,
+        "reply": false
+      },
+      "error": null,
+      "violation": false,
+      "duplicate": false,
+      "status": "human",
+      "last_order_no": "",
+      "tickets": [],
+      "tool_calls": [
+        {
+          "name": "search_knowledge",
+          "args": {
+            "query": "那用我们自己的单子吧，订单 ZW20261115001，后台里客户问价格时机器人把标准版答成基础版了，帮我建工单。"
+          },
+          "result": {
+            "found": false,
+            "results": []
+          }
+        },
+        {
+          "name": "transfer_human",
+          "args": {
+            "customer_id": "c1",
+            "reason": "知识库未覆盖的问题：那用我们自己的单子吧，订单 ZW20261115001，后台里客户问价格时机器人",
+            "push_system": true
+          },
+          "result": {
+            "ok": true,
+            "status": "human",
+            "service_hours": "人工在线 9:00-21:00"
+          }
+        }
+      ],
+      "reply": "这个问题我手头资料里没有准确答案，为了避免说错，我已经转给方案同事了，他会尽快联系您。"
+    }
+  ]
+}

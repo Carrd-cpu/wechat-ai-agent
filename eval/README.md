@@ -34,6 +34,15 @@ python -X utf8 eval/run_ablation.py --hybrid --model-dir G:/AI/models/Qwen3-1.7B
 
 [P3 报告](knowledge-p3.md) 用 `eval/knowledge_p3_cases.jsonl` 的 62 条查询对比关键词基线与混合检索，核对 Top-1 命中、事实与引用、缺失资料的转接/追问，以及用 `t2` 合成条目做的租户隔离探针。运行 `python -X utf8 eval/run_kb_eval.py --mode both` 生成两种模式的逐条结果到 `eval/results/knowledge-p3/`；服务端可通过 `AICS_KB_RETRIEVAL=keyword|hybrid` 或 `config.json` 的 `knowledge.retrieval` 切换模式（默认 `hybrid`）。
 
+## 独立盲测（P4，已单次运行）
+
+- 候选冻结：[p4-candidate-freeze.json](p4-candidate-freeze.json) 固定提交 `c4e5524`、配置/数据/技能/P3 资产、v5 适配器及基础模型文件哈希；既有 `test-set-v3` 95 条与 `oos-set-v1` 77 条哈希校验通过。
+- 预注册协议：[p4-blind-protocol.md](p4-blind-protocol.md) 规定题面独立性、封存与单次运行规则、字段口径、任务成功/违规/P95/成本及不确定性算法。
+- 盲测集：[p4-blind-set-v1.jsonl](p4-blind-set-v1.jsonl)（30 个场景、53 轮，覆盖订单、知识库引用与缺失、售后生命周期、转人工优先级、跨客户越权、域外）和 [p4-blind-tenant-v1.jsonl](p4-blind-tenant-v1.jsonl)（12 条跨租户探针，使用 [t2 合成夹具](p4_tenant_fixture.json)）；哈希见 [场景清单](p4-blind-set-v1.manifest.json) 与 [租户清单](p4-blind-tenant-v1.manifest.json)。
+- 盲测题面由独立上下文代理起草，另一个独立上下文代理仅静态复核（未运行候选，修正 14 处标签/断言，重复与高相似检查为 0），状态仍为 `ai_drafted_cross_reviewed_pending_human_review`。
+- 2026-12-21 在冻结候选上按协议完成**单次运行**，未修改候选/题面、未重跑：[P4 盲测报告](p4-report.md)；原始结果与汇总在 [eval/results/p4](results/p4/)。结果：任务 23/30、逐轮 44/53、违规 3/53（均为知识检索假阴性导致的误转人工，0 越权/禁止词泄露）、跨租户 12/12、P95 29.370 ms、估算 6.60×10⁻⁵ 元/千轮；7 个失败场景均归因于系统缺陷，未发现题面/脚本缺陷。
+- 校验冻结：`python -X utf8 eval/verify_p4_freeze.py`（本轮运行后含基础模型/适配器哈希全部一致）。按协议，任何修复需另起新候选版本并报告新旧对照，不覆盖本次结果。
+
 ## 统一测量准确率、延迟和成本
 
 [2026-12-17 本机测量](benchmark-2026-12-17.md) 包含规则、Qwen3-1.7B Base 和 LoRA v5 在全部 188 条用例上的结果。脚本 `benchmark.py` 还支持 DeepSeek Flash 和通义千问 Plus。两种 API 尚未实测。

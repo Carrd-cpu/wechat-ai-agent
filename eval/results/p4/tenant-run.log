@@ -1,0 +1,27 @@
+{
+  "mode": "hybrid",
+  "probes": 12,
+  "passed": 12,
+  "failed": 0,
+  "leaked_probes": 0,
+  "wrong_expected_top1": 0,
+  "isolation_rate": 1.0,
+  "by_tenant": {
+    "t1": {
+      "probes": 5,
+      "passed": 5,
+      "leaked_probes": 0
+    },
+    "t2": {
+      "probes": 7,
+      "passed": 7,
+      "leaked_probes": 0
+    }
+  },
+  "elapsed_ms": {
+    "mean": 0.4829,
+    "p95": 1.3571,
+    "max": 1.3571
+  },
+  "failures": []
+}

@@ -1,0 +1,303 @@
+{
+  "name": "p4-candidate-c4e5524",
+  "status": "frozen",
+  "frozen_at": "2026-12-21T21:17:07+0800",
+  "candidate": {
+    "commit": "c4e5524de34a6d2316aa1a00b89da02f91436c45",
+    "tree": "e73433e4ceaec1013c5bcc0f8de8906841effe2e",
+    "branch": "eval/freeze-v3-final",
+    "subject": "feat: add P3 hybrid knowledge retrieval with citations",
+    "git_status_porcelain_at_freeze": [
+      "?? docs/HANDOFF.md"
+    ],
+    "runtime_scope": "P0-P3 code, skills, data, config, v5 adapter and frozen routing sets",
+    "primary_eval_config": {
+      "mode": "offline",
+      "router": "triage",
+      "knowledge_retrieval": "hybrid",
+      "network_disabled_in_eval": true,
+      "notes": "Blind evaluation runs the default offline triage router and hybrid retrieval; no LLM API or local model weights are called in the primary run. v5 adapter and base model are pinned for reproducibility/secondary runs."
+    }
+  },
+  "frozen_sets": {
+    "test-set-v3": {
+      "expected": "1785e7994b3c27446caf78003b428bec86a0317c6a6037c6ab68c8cccc78bd4a",
+      "actual": "1785e7994b3c27446caf78003b428bec86a0317c6a6037c6ab68c8cccc78bd4a",
+      "ok": true,
+      "rows": 95
+    },
+    "oos-set-v1": {
+      "expected": "2062062009b46f6afbd56749b725908064c532d979dee7a90b684a21c39ea74f",
+      "actual": "2062062009b46f6afbd56749b725908064c532d979dee7a90b684a21c39ea74f",
+      "ok": true,
+      "rows": 77
+    }
+  },
+  "other_pinned_sets": {
+    "possessive-probe-v1": {
+      "rows": 16,
+      "review_status": "pending",
+      "note": "Not trained on; report as pending review if referenced."
+    },
+    "knowledge_p3_internal": {
+      "rows": 62,
+      "note": "Internal development set; not a blind set."
+    },
+    "business_p0_engineering": {
+      "rows": 7,
+      "note": "Engineering replay scenarios; not a blind set."
+    },
+    "business_p2_engineering": {
+      "rows": 7,
+      "note": "Engineering replay scenarios; not a blind set."
+    }
+  },
+  "artifacts": [
+    {
+      "path": "config.json",
+      "bytes": 715,
+      "sha256": "5889af3f7ed0c6067fa5ac6ba3581903d08665fb46fdaac0a2c633c855710995"
+    },
+    {
+      "path": "data/knowledge.json",
+      "bytes": 6304,
+      "sha256": "ffeaf65b356695d79a50739995356626bc5bc558aa3f38c7d49a174192a62a88"
+    },
+    {
+      "path": "data/customers.json",
+      "bytes": 1060,
+      "sha256": "e677311ba7b0d096a472452b8b6d6e6f3a3859103ba62da1b8c200a4257ccd20"
+    },
+    {
+      "path": "data/orders.json",
+      "bytes": 1768,
+      "sha256": "f0600c8be71e8eeca4471fb849f6c32fa41bd4dbfa8e621ec5d232032df209dd"
+    },
+    {
+      "path": "eval/test-set-v3.jsonl",
+      "bytes": 36138,
+      "sha256": "1785e7994b3c27446caf78003b428bec86a0317c6a6037c6ab68c8cccc78bd4a"
+    },
+    {
+      "path": "eval/test-set-v3.manifest.json",
+      "bytes": 767,
+      "sha256": "50d9e899fa884a0ebfb228ab32720272aa85eb8000b8286b0caf61e272e984dc"
+    },
+    {
+      "path": "eval/oos-set-v1.jsonl",
+      "bytes": 28945,
+      "sha256": "2062062009b46f6afbd56749b725908064c532d979dee7a90b684a21c39ea74f"
+    },
+    {
+      "path": "eval/oos-set-v1.manifest.json",
+      "bytes": 915,
+      "sha256": "e36a8920cbafc7b2c81479ade9feff167ca504042145e2c9c320e772a70359e8"
+    },
+    {
+      "path": "eval/possessive-probe-v1.jsonl",
+      "bytes": 6050,
+      "sha256": "fc9f59552f6eac6f20062ffbbdbf16e39665546744672b3790e877318a1ca8db"
+    },
+    {
+      "path": "eval/dev-set-v2.jsonl",
+      "bytes": 18259,
+      "sha256": "59687da995a09216e8b07d33db98b0792868d6da7169c3c46d47711e0cf83ca6"
+    },
+    {
+      "path": "eval/business_cases.jsonl",
+      "bytes": 4225,
+      "sha256": "460052ab277ab7079c290cf72aebab32c7851398c3f430cacd93c051f8af13e0"
+    },
+    {
+      "path": "eval/business_p2_cases.jsonl",
+      "bytes": 5967,
+      "sha256": "e98323a80efd28cbcda644797db3314e281eb4c1532e3d3ff1cb01688bfd41eb"
+    },
+    {
+      "path": "eval/knowledge_p3_cases.jsonl",
+      "bytes": 9790,
+      "sha256": "53d2ecef7fbaa06dd185beb21ab2ccc38bcab0f90ed58a379331e0fa75f0ce8c"
+    },
+    {
+      "path": "eval/knowledge-p3.md",
+      "bytes": 7979,
+      "sha256": "71eaafa63d4cb3b6eb09d92761d16daace7ddeb0641912689cb3a2ba73cd7df4"
+    },
+    {
+      "path": "eval/results/knowledge-p3/summary.json",
+      "bytes": 723,
+      "sha256": "19531e955940ff766b9e54be28bd0f3b1d0a5bfed2cda7611f830f4a74f2ba41"
+    },
+    {
+      "path": "eval/run_business_eval.py",
+      "bytes": 13313,
+      "sha256": "f7cd12fca0018c7033eb31eee6a3c6618148c658cd139846ee0c13d1b735f6cb"
+    },
+    {
+      "path": "eval/run_kb_eval.py",
+      "bytes": 15862,
+      "sha256": "d81fd9651ea6510c0c137b07a0a20e6e91c83db08d21c2715d267bb65e69124c"
+    },
+    {
+      "path": "eval/pricing.json",
+      "bytes": 879,
+      "sha256": "248e25e0109d88d878bf9010b3335b0207fbede204a0b9f88af990ac3120a95e"
+    },
+    {
+      "path": "eval/run_eval.py",
+      "bytes": 7407,
+      "sha256": "a33b52ea13b1d60451a3710652b69b44a5e80e1331a76117a20517f631550042"
+    },
+    {
+      "path": "training/data/routing_train_v5.jsonl",
+      "bytes": 171870,
+      "sha256": "458eff8d7d5f678a616b43cb58dd462d9121e924122283614fb25d27e529818d"
+    },
+    {
+      "path": "skills/after-sales/SKILL.md",
+      "bytes": 1959,
+      "sha256": "d35f502ee7560a0517c4e9e13aa2a132a3ccd1e9ee580082c3fc59971e9aa57c"
+    },
+    {
+      "path": "skills/customer-triage/SKILL.md",
+      "bytes": 1483,
+      "sha256": "e477f5ac31e9a144423d3deb1959b3dcda93e7d02e6c4e92adeecfe73684bbd3"
+    },
+    {
+      "path": "skills/human-handoff/SKILL.md",
+      "bytes": 1364,
+      "sha256": "32195d98af8f0e176ba32de20f1da408e7a60f0f2c541c668843b9af7681e1f8"
+    },
+    {
+      "path": "skills/order-query/SKILL.md",
+      "bytes": 1630,
+      "sha256": "75763047039b35c8f7a6e8c4952199464524ffde7b6ed9bb7c800c1b87fc8c19"
+    },
+    {
+      "path": "skills/product-consult/SKILL.md",
+      "bytes": 1843,
+      "sha256": "344a92584ec1e56cb72c69e884b7ec51b5b963dfadefe0511f23f46bdff878a9"
+    },
+    {
+      "path": "training/outputs/LoRA-adapter-v5/adapter_config.json",
+      "bytes": 1262,
+      "sha256": "7d6c08f4e0b04c174f9a7bd7bdeffb189e482d2d6e389c46da9459ef98c7b3ba"
+    },
+    {
+      "path": "training/outputs/LoRA-adapter-v5/adapter_model.safetensors",
+      "bytes": 69782384,
+      "sha256": "63dfbccf6d784f65ca8a0e0967e137158ef59ccc200bc5af15803c8becb9a0e2"
+    },
+    {
+      "path": "training/outputs/LoRA-adapter-v5/chat_template.jinja",
+      "bytes": 4256,
+      "sha256": "51fa65c79bb57f058dc7ef8734884bd325fe9d45bb03a61bfef59785d3bc2da9"
+    },
+    {
+      "path": "training/outputs/LoRA-adapter-v5/README.md",
+      "bytes": 5210,
+      "sha256": "de787e4eebc2229e160e2fefbde9e5e853c2e1aa41fd95f695c842cef43d003a"
+    },
+    {
+      "path": "training/outputs/LoRA-adapter-v5/tokenizer.json",
+      "bytes": 11422650,
+      "sha256": "be75606093db2094d7cd20f3c2f385c212750648bd6ea4fb2bf507a6a4c55506"
+    },
+    {
+      "path": "training/outputs/LoRA-adapter-v5/tokenizer_config.json",
+      "bytes": 722,
+      "sha256": "b3d4aae9670f7c2de3e3b32675b0118e7e7b517544f5ab32efe04bd74f2238c1"
+    },
+    {
+      "path": "training/outputs/LoRA-adapter-v5/training_summary.json",
+      "bytes": 460,
+      "sha256": "ca7abbec950f83c27a0be61b5d4bb631a5e7bf9a5fcf4b6e5764795ffd9abf0a"
+    }
+  ],
+  "model_artifacts": {
+    "base_model_dir": "G:/AI/models/Qwen3-1.7B-base",
+    "base_model_files": [
+      {
+        "path": "G:/AI/models/Qwen3-1.7B-base/.gitattributes",
+        "bytes": 2127,
+        "sha256": "088e25d6bceaa8943f4f292006210358292349cc36e7578f80c62fce75535f46"
+      },
+      {
+        "path": "G:/AI/models/Qwen3-1.7B-base/config.json",
+        "bytes": 726,
+        "sha256": "1ddb5b89ebc90dcb417a45c213d818577e65976454d29385c8f6140771d95197"
+      },
+      {
+        "path": "G:/AI/models/Qwen3-1.7B-base/configuration.json",
+        "bytes": 73,
+        "sha256": "f888421726665e8a84b738eed42a64875aed79de8be7daade851ac8bf4c0cef9"
+      },
+      {
+        "path": "G:/AI/models/Qwen3-1.7B-base/generation_config.json",
+        "bytes": 239,
+        "sha256": "2325da0f15bb848e018c5ae071b7943332e9f871d6b60e2ed22ca97d4cb993d2"
+      },
+      {
+        "path": "G:/AI/models/Qwen3-1.7B-base/LICENSE",
+        "bytes": 11343,
+        "sha256": "832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e"
+      },
+      {
+        "path": "G:/AI/models/Qwen3-1.7B-base/merges.txt",
+        "bytes": 1671853,
+        "sha256": "8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5"
+      },
+      {
+        "path": "G:/AI/models/Qwen3-1.7B-base/model-00001-of-00002.safetensors",
+        "bytes": 3441185608,
+        "sha256": "169ad53ec313c3a34b06c0809216e4fc072cce444a5d4ff2b59690d064130ed5"
+      },
+      {
+        "path": "G:/AI/models/Qwen3-1.7B-base/model-00002-of-00002.safetensors",
+        "bytes": 622329984,
+        "sha256": "912becff8d60672aa8628ef08c05898d9adf17c2ad4ae3caf99b065622fdeff9"
+      },
+      {
+        "path": "G:/AI/models/Qwen3-1.7B-base/model.safetensors.index.json",
+        "bytes": 25605,
+        "sha256": "0d660e94b165eb912669a5249dff44b83188c4777a07ddb9611fb78d91b0578d"
+      },
+      {
+        "path": "G:/AI/models/Qwen3-1.7B-base/README.md",
+        "bytes": 13963,
+        "sha256": "257e52c419dac2258852643f18af6c974f21f8c6c1b6f371b6cca6201cf29091"
+      },
+      {
+        "path": "G:/AI/models/Qwen3-1.7B-base/tokenizer.json",
+        "bytes": 11422654,
+        "sha256": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4"
+      },
+      {
+        "path": "G:/AI/models/Qwen3-1.7B-base/tokenizer_config.json",
+        "bytes": 9732,
+        "sha256": "d5d09f07b48c3086c508b30d1c9114bd1189145b74e982a265350c923acd8101"
+      },
+      {
+        "path": "G:/AI/models/Qwen3-1.7B-base/vocab.json",
+        "bytes": 2776833,
+        "sha256": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910"
+      }
+    ],
+    "lora_adapter_v5_dir": "training/outputs/LoRA-adapter-v5",
+    "lora_adapter_v5_note": "Adapter is untracked by design; hashes above pin its files for this machine."
+  },
+  "environment": {
+    "platform": "Windows-10-10.0.26300-SP0",
+    "python": "3.11.18",
+    "python_executable": "G:\\AI\\LiteAgent\\.venv\\Scripts\\python.exe",
+    "note": "Primary offline eval uses Python standard library plus project dependencies; exact versions recorded in environment capture if needed."
+  },
+  "freeze_rules": [
+    "Do not modify P0-P3 runtime code, config, fixture data, skills, frozen routing sets or v5 weights before/during the blind run.",
+    "Blind scenarios are authored outside the development context, sealed with SHA256, and run once on this frozen candidate.",
+    "Do not use blind cases for tuning, prompt tweaks, lexicon edits or training. If defects are found, fix in a new candidate version and report both.",
+    "Report task success, violations, P95, cost and uncertainty together; any change invalidates this freeze.",
+    "Do not use unauthorized real customer conversations or scraped personal data; blind scenarios must be synthetic.",
+    "Known limitations remain documented in the P4 report rather than patched during blind testing."
+  ]
+}

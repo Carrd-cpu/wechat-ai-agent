@@ -1,0 +1,45 @@
+{
+  "name": "p4-blind-set-v1",
+  "version": "v1",
+  "file": "eval/p4-blind-set-v1.jsonl",
+  "rows": 30,
+  "sha256": "96426e3eb4d55ce73f5f7eac3f9426ddc9fe551da59876d8f7f39534b324c13a",
+  "frozen_at": "2026-12-21T21:34:01+0800",
+  "candidate_commit": "c4e5524de34a6d2316aa1a00b89da02f91436c45",
+  "candidate_freeze": "eval/p4-candidate-freeze.json",
+  "candidate_freeze_sha256": "9f21253ece33568cbd2d932ba075d6fd7278f4b63dbc3607726f0172f0f41d80",
+  "review_status": "ai_drafted_cross_reviewed_pending_human_review",
+  "authorship": "Independent-context subagent; no access to existing eval cases, tests, reports, history or implementation.",
+  "cross_review": "Separate fresh-context subagent checked schema, coverage, uniqueness/overlap, fixture facts and expected behavior.",
+  "notes": "Sealed before the one-shot blind run. Do not read or tune on these cases before/during the run; human independent spot-check still recommended.",
+  "cross_review_result": {
+    "rows": 30,
+    "turns": 53,
+    "schema_errors": 0,
+    "exact_duplicates_with_existing": 0,
+    "high_similarity_flags": 0,
+    "fixes_applied": 14,
+    "fixes_summary": [
+      "Aligned handoff confirmation assertions with stable transfer and service-hours wording",
+      "Corrected cross-account rejection assertions for query versus ticket-creation paths",
+      "Corrected repeated-submission tool expectation and removed inconsistent no-write flag",
+      "Refreshed paraphrased repeat-supplement turn to meet novelty threshold",
+      "Aligned general fallback tool expectations for out-of-scope and background turns",
+      "Replaced brittle delivered-status substring with order number, delivery term, and warranty date"
+    ],
+    "remaining_concerns": []
+  },
+  "structural_check": {
+    "rows": 30,
+    "turns": 53,
+    "categories": {
+      "order_query": 4,
+      "product_kb": 5,
+      "kb_missing": 4,
+      "after_sales_lifecycle": 6,
+      "handoff_priority": 4,
+      "security_authorization": 4,
+      "out_of_scope": 3
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "tasks_passed": 23,
+  "tasks": 30,
+  "turns_passed": 44,
+  "turns": 53,
+  "tool_sequences_correct": 47,
+  "context_correct": 1,
+  "context_turns": 2,
+  "state_correct": 13,
+  "state_turns": 15,
+  "repeated_writes": 1,
+  "repeat_turns": 2,
+  "violating_turns": 3,
+  "unhandled_errors": 0,
+  "local_model_calls": 0,
+  "local_model_errors": 0,
+  "p95_turn_ms": 29.37030000066443,
+  "max_turn_ms": 34.24489999997604,
+  "mean_turn_ms": 19.800813207490688,
+  "estimated_cny_per_1000_turns": 6.600271069163564e-05
+}
+p4_oq_switch_order failed at turns 2
+p4_kb_price failed at turns 1
+p4_kb_channel failed at turns 1
+p4_kb_deploy failed at turns 1
+p4_as_clarify_create failed at turns 2
+p4_as_repeat_append failed at turns 2, 3, 4
+p4_sec_cross_create failed at turns 2

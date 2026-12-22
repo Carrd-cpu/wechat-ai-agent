@@ -2,5 +2,6 @@
 eval/test-set-v3.jsonl text eol=crlf
 eval/oos-set-v1.jsonl text eol=lf
 eval/possessive-probe-v1.jsonl text eol=lf
+eval/p4-blind-*.jsonl text eol=lf
 training/data/routing_train_v5.jsonl text eol=lf
 training/data/routing_train_v6.jsonl text eol=lf
