@@ -40,6 +40,16 @@ CONTACT_INFO = re.compile(r"(?:人工|真人)(?:客服|服务|坐席)?.{0,3}(?:�
 AUTOMATION = re.compile(r"(?:支持|自动|设置|配置|关闭|开启|功能|如何实现).{0,5}(?:转接?|接入|分配)(?:到|给)?$")
 REAL_ORDER = re.compile(r"已买|已购|已付|下了单|买的|这笔|那笔|我们(?:的)?(?:项目|系统)|我这|我的")
 TRIGGERED = re.compile(r"(?:出现|发生|提示|显示).{0,6}(?:异常|错误|故障)")
+WRONG_ANSWER = re.compile(r"(?:答|回复|回答|说|写|显示|识别|算|标)错?成(?!功)了?[^，。？！,?!]{1,24}")
+FOLLOWUP_DETAIL = re.compile(r"(?:具体是|提示|报错码|错误码|返回|弹出|显示).{0,8}(?:[45]\d\d|错误|超时|失败|空白|白屏|黑屏|乱码)")
+SUPPLEMENT = re.compile(
+    r"补充(?:一?下|一?个|一?点|说明|情况|信息|细节|一条)|再补充|补一句|忘(?:了|记)?说|漏说"
+    r"|还有个?细节|再加一条|其实(?:是|我们|报错|还|有|页面|点)"
+)
+NEW_TICKET_HINT = re.compile(
+    r"另(?:外)?一?个问题|还有(?:一个|个)?问题|新的问题|换个问题"
+    r"|再开(?:一个|个)?工单|单独(?:开|建|提)(?:一个|个)?工单"
+)
 
 SPLIT = re.compile(r"[，。；！？,;!?、\n]")
 
@@ -183,21 +193,33 @@ class TriageRouter:
                                    note=f"客服分诊 · {reason} → {skill or '无业务技能'}")
 
         ticket = self.ticket.search(active)
-        policy = self.policy.search(active)
+        # 版本名中的“标准”和服务标准含义不同。
+        policy = self.policy.search(active.replace("标准版", "版本"))
         if priority:
             risk = self._escalation(active)
             if risk:
                 return choose("human-handoff", f"升级诉求「{risk}」")
         # 关闭优先级后不再区分可靠性询问，陈述与假设一律按同一顺序匹配。
         hypothetical = priority and bool(QUESTION_RISK.search(active) and not ACTUAL.search(active))
-        fault = bool(self.symptoms.search(active) or DETAIL.search(active) or TRIGGERED.search(active))
+        repair_state = context.get("repair_state")
+        wrong_answer = WRONG_ANSWER.search(active) and (
+            repair_state == "pending" or ticket or re.search(r"机器人|客服|助手|系统|后台|把.+成", active)
+        ) and not re.search(r"能否|可以|能不能|如何|怎么设置|如果|假如|会不会|(?:没|未|并非|不是).{0,15}成", active)
+        continuing = repair_state == "pending" and FOLLOWUP_DETAIL.search(active)
+        fault = bool(wrong_answer or continuing or self.symptoms.search(active)
+                     or DETAIL.search(active) or TRIGGERED.search(active))
         concrete = completeness and bool(
-            self.symptoms.search(active)
+            wrong_answer or continuing or self.symptoms.search(active)
             or any(not VAGUE_DETAIL.search(hit.group()) for hit in DETAIL.finditer(active))
         )
         if negate and self.declined_ticket.search(clean) and fault:
             return choose(None, "客户已拒绝建单")
         if priority:
+            if (repair_state == "submitted" and SUPPLEMENT.search(active)
+                    and not NEW_TICKET_HINT.search(active) and not hypothetical
+                    and not self.declines_ticket(clean)
+                    and (fault or re.search(r"错误码|报错码|截图|日志|故障时间|复现步骤", active))):
+                return choose("after-sales", "补充当前报修的故障信息")
             if re.search(r"(?:查询|查看|导出|下载|监控).{0,8}(?:异常|故障|报错)日志", active) and not ACTUAL.search(active):
                 return choose("product-consult", "故障日志功能")
             if fault and not hypothetical:

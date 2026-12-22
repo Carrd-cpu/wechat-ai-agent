@@ -15,6 +15,13 @@ def normalized_issue_text(issue: str) -> str:
 
 
 _PUNCTUATION = "，。！？；：,.!?;:"
+_ANSWER_ERROR = re.compile(r"答错|答成(?!功)|回答.{0,18}(?:不对|不准|错)|乱七八糟|答非所问|问答.{0,6}出错")
+_REPEAT = re.compile(r"刚说过|刚才说|还是|同一个|再登记|再补充一遍|重复一遍|又是")
+_TOPIC = re.compile(
+    r"(?:问(?!题|答)(?:到|了)?|回答|关于|除了|不只是|[，,](?=[^，,]{2,16}那个问答))"
+    r"([\u4e00-\u9fffA-Za-z0-9]{2,16}?)"
+    r"(?=的(?:问题|时候)|多少|那个|这个|不对|也答|[，,。？?]|$)"
+)
 _PREFIX_WORDS = re.compile(r"^(?:你好|您好|在吗|请问|请|麻烦|帮我|给我|帮忙|我要|我想|再)+")
 _META_WORDS = re.compile(
     r"(?:另外一个问题|另一个问题|还有一个问题|还有一个|另外|麻烦|请帮我|帮我|给我|帮忙"
@@ -39,6 +46,8 @@ def issues_similar(left: str, right: str) -> bool:
     x, y = canonical_issue_text(left), canonical_issue_text(right)
     if not x or not y:
         return False
+    if re.findall(r"\d+", x) != re.findall(r"\d+", y):
+        return False
     if x == y:
         return True
     if len(x) >= 4 and len(y) >= 4 and (x in y or y in x):
@@ -48,6 +57,24 @@ def issues_similar(left: str, right: str) -> bool:
     left_pairs = {x[i:i + 2] for i in range(len(x) - 1)}
     right_pairs = {y[i:i + 2] for i in range(len(y) - 1)}
     return 2 * len(left_pairs & right_pairs) / (len(left_pairs) + len(right_pairs)) >= 0.6
+
+
+def repeated_answer_issue(previous: str, text: str) -> bool:
+    """A rephrase must refer to the same question and the same kind of answer error."""
+    if not (_REPEAT.search(text) and _ANSWER_ERROR.search(previous) and _ANSWER_ERROR.search(text)):
+        return False
+
+    def topics(message):
+        return {term for term in _TOPIC.findall(message)
+                if term not in {"问题", "情况", "客户", "客服", "机器人", "系统"}
+                and not re.search(r"总是|不准|答错|错误|不对|失败", term)}
+
+    # 订单归属和单号已由调用方核验。保留真正的数字差异，例如错误码和金额。
+    def numbers(message):
+        return re.findall(r"\d+", re.sub(r"[A-Za-z]{2}\d{9,}", "", message))
+
+    old = topics(previous)
+    return bool(old) and old == topics(text) and numbers(text) == numbers(previous)
 
 
 class ToolBox:
@@ -101,7 +128,8 @@ class ToolBox:
         }
 
     # --- 创建售后工单 -------------------------------------------------------
-    def create_ticket(self, customer_id: str, issue: str = "", order_no: str = "", priority: str = "normal") -> dict:
+    def create_ticket(self, customer_id: str, issue: str = "", order_no: str = "", priority: str = "normal",
+                      *, active_ticket_no: str = "", separate: bool = False) -> dict:
         if not customer_id or customer_id not in self.agent.customers:
             return {"error": "customer_required"}
         agent = self.agent
@@ -127,9 +155,12 @@ class ToolBox:
                 saved_hash = ticket.get("issue_hash")
                 # Legacy replies could truncate the issue at 40 characters before storing it.
                 legacy_issue = ticket["issue"] if saved_hash is None and len(ticket["issue"]) < 40 else ""
+                if separate and saved_hash != issue_hash:
+                    continue
                 if (saved_hash == issue_hash
                         or normalized_issue_text(legacy_issue) == normalized_issue
                         or (ticket.get("issue_key") and ticket["issue_key"] == issue_key)
+                        or (ticket["ticket_no"] == active_ticket_no and repeated_answer_issue(ticket["issue"], issue))
                         or issues_similar(ticket.get("issue", ""), issue)):
                     return {"created": False, "existing": True, "ticket_no": ticket["ticket_no"]}, None
             seq = len(tickets) + 1
@@ -174,7 +205,9 @@ class ToolBox:
             if ticket.get("customer_id") != customer_id or ticket.get("status") != "待受理":
                 return False
             updates = ticket.setdefault("updates", [])
-            if any(normalized_issue_text(item.get("text", "")) == normalized for item in updates):
+            if any(normalized_issue_text(item.get("text", "")) == normalized
+                   or repeated_answer_issue(item.get("text", ""), text)
+                   for item in updates):
                 return True
             updates.append({"text": text[:200], "time": now_str()})
             ticket["updated"] = now_str()

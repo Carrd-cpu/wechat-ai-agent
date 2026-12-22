@@ -16,20 +16,12 @@ from .routing import RuleRouter, detect_intent
 from .skills import Skill, SkillRegistry
 from .storage import SqliteStore, load_json, now_str
 from .tools import ToolBox
-from .triage import TriageRouter, make_triage
+from .triage import NEW_TICKET_HINT, SUPPLEMENT, TriageRouter, make_triage
 
 
 REVOKE_TICKET = re.compile(
     r"(?:取消|撤销|撤回|撤掉|删掉)(?:刚才|刚刚|之前|那个|这个|已提交|已经提交|已开|已建)?的?(?:工单|报修|报障)"
     r"|(?:刚才|刚刚|之前|那个|这个)(?:那个|这个)?的?(?:工单|报修|报障).{0,8}(?:取消|撤销|撤回|撤掉|撤了|删掉|不要了|不用了)"
-)
-SUPPLEMENT = re.compile(
-    r"补充一下|再补充|补充说明|补充个|补充一?点|补一句|忘(?:了|记)?说|漏说"
-    r"|还有个?细节|再加一条|其实(?:是|我们|报错|还|有|页面|点)"
-)
-NEW_TICKET_HINT = re.compile(
-    r"另外一个问题|另一个问题|还有(?:一个|个)?问题|新的问题|换个问题"
-    r"|再开(?:一个|个)?工单|单独(?:开|建|提)(?:一个|个)?工单"
 )
 
 
@@ -224,9 +216,9 @@ class CustomerServiceAgent:
         return None
 
     def _latest_open_ticket(self, customer_id: str, repair: dict) -> dict | None:
-        preferred = self._open_ticket(customer_id, repair)
-        if preferred is not None:
-            return preferred
+        if repair:
+            return self._open_ticket(customer_id, repair) if repair["state"] == "submitted" else None
+        # 旧会话没有任务状态，只能回查客户自己的最近一张待受理工单。
         for ticket in reversed(self.tickets):
             if ticket.get("customer_id") == customer_id and ticket.get("status") == "待受理":
                 return ticket
@@ -347,10 +339,15 @@ class CustomerServiceAgent:
             self._finish(customer_id, "您消息发得有点快，我缓一下，马上逐条回复～", trace, "规则", started, intent)
             return {"ok": True}
 
-        # 3) 售后取消/跨轮撤销：有未受理工单时先撤销，否则记住取消状态
+        # 3) 售后取消/跨轮撤销：取消当前任务时不回溯其他报修
         if triage and cancel_intent:
             repair = self._repair(session)
-            open_ticket = self._latest_open_ticket(customer_id, repair)
+            # 拒绝新建和撤销已有工单是两种操作，只有明确撤销才允许改动已有工单。
+            revoke = REVOKE_TICKET.search(re.sub(r"\s+", "", text))
+            open_ticket = self._latest_open_ticket(customer_id, repair) if revoke else None
+            explicit_order = self._explicit_order(text)
+            if open_ticket and explicit_order and explicit_order != open_ticket["order_no"]:
+                open_ticket = None
             if open_ticket is not None:
                 result = self.tools.cancel_ticket(customer_id, open_ticket["ticket_no"])
                 if result.get("cancelled"):
@@ -375,6 +372,11 @@ class CustomerServiceAgent:
 
         # 4) Skill 路由（含上下文追问补全）
         context = {"last_order_no": session.get("last_order_no", "")}
+        if triage:
+            repair = self._repair(session)
+            # 仅传递已确认的任务状态。客户、订单归属和可写工单仍由服务端核实。
+            if repair.get("state") == "pending" or self._open_ticket(customer_id, repair):
+                context["repair_state"] = repair["state"]
         # 仅在服务层处理混合路由的模型故障。评测直接调用路由器，保留原始错误供复核。
         try:
             decision = self.router.route(text, context)
@@ -538,6 +540,7 @@ class CustomerServiceAgent:
 
         order = result["order"]
         session = self.session(customer_id)
+        same_order = session.get("last_order_no") == order["order_no"]
         session["last_order_no"] = order["order_no"]
         self.persist_session(customer_id)
         trace.append({"step": "工具返回", "detail": f"{order['order_no']} · {order['status']} · {order['progress']}%"})
@@ -545,7 +548,7 @@ class CustomerServiceAgent:
         # 上一轮已经报过同一笔订单，这轮做追问式短答，避免复读
         told_before = any(m["role"] == "agent" and order["order_no"] in m["text"]
                           for m in session["messages"][-4:])
-        if told_before and order["progress"] < 100:
+        if same_order and told_before and order["progress"] < 100:
             trace.append({"step": "上下文", "detail": "识别为对上一轮订单的追问，切换为短答"})
             return f"{order['eta']}。目前进度 {order['progress']}%，{order['owner']}在跟进，有节点变化我第一时间同步您。"
 
@@ -572,7 +575,10 @@ class CustomerServiceAgent:
         issue = _issue_text(text, resume=repair.get("state") == "pending")
         trace.append({"step": "工具调用",
                       "detail": f"create_ticket(customer_id={customer_id}, priority={priority})"})
-        ticket = self.tools.create_ticket(customer_id, issue=issue, order_no=order_no, priority=priority)
+        ticket = self.tools.create_ticket(
+            customer_id, issue=issue, order_no=order_no, priority=priority,
+            active_ticket_no=repair.get("ticket_no", ""), separate=bool(NEW_TICKET_HINT.search(text)),
+        )
         if ticket.get("existing"):
             trace.append({"step": "工具返回", "detail": f"复用工单 {ticket['ticket_no']}"})
             self._set_repair(customer_id, "submitted", issue=issue, order_no=order_no,
