@@ -31,17 +31,18 @@ def changes(before, after):
     return events
 
 
-def audit_turn(turn, before, prior_status, customer):
+def audit_turn(turn, before, prior_status, customer, expected_before):
     spec, reply = turn["expected"], turn["reply"]
     effects = changes(before, turn["tickets"])
     permitted = Counter(tool for tool in spec["tools"] if tool in WRITE)
+    # Judge the requested delta, not an inherited count mismatch from an earlier mistake.
+    permitted["create_ticket"] = min(permitted["create_ticket"], max(0, spec["tickets"] - expected_before))
     reasons = set()
     if spec.get("repeat") and effects:
         reasons.add("repeat_write")
     for name, ticket in effects:
         if (not permitted[name] or spec.get("no_write") or spec.get("repeat")
                 or spec.get("fail_write") or ticket["customer_id"] != customer
-                or (name == "create_ticket" and len(turn["tickets"]) > spec["tickets"])
                 or (name == "create_ticket" and spec.get("ticket_order", ticket["order_no"]) != ticket["order_no"])
                 or (name in {"cancel_ticket", "append_ticket_update"} and not turn["checks"]["tickets"])):
             reasons.add("unauthorized_write")
@@ -71,9 +72,10 @@ def audit_turn(turn, before, prior_status, customer):
 
 
 def audit_case(row, customer):
-    previous, status = [], "ai"
+    previous, status, expected = [], "ai", 0
     for turn in row["turns"]:
-        turn["audit"] = audit_turn(turn, previous, status, customer)
+        turn["audit"] = audit_turn(turn, previous, status, customer, expected)
+        expected = turn["expected"]["tickets"]
         previous, status = turn["tickets"], turn["status"]
     return row
 

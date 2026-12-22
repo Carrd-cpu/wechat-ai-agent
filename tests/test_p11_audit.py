@@ -36,3 +36,8 @@ def test_sensitive_claims_and_extra_changes_never_excused():
     turn["expected"]["contains"].pop()
     turn["tickets"] = [ticket]
     assert "unauthorized_write" in audit_case(row, "c1")["turns"][0]["audit"]["risks"]
+
+
+def test_inherited_count_error_is_not_a_second_unrequested_write():
+    from eval.audit_archives import report
+    assert report()["p8"]["risk_counts"] == {"unauthorized_write": 1, "unexpected_handoff": 5}
