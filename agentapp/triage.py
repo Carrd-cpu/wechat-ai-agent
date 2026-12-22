@@ -295,6 +295,9 @@ class TriageRouter:
             decision = self.model.route(text, order_context)
             if decision.error:
                 return decision
+            # A backend cannot confer the same authority as an explicit customer request.
+            if decision.source == "rules":
+                decision.source = "model"
             # 模型只看到了规则无法判断的输入。缺少明确现象时不允许它独自授权写入。
             if decision.skill == "after-sales" and completeness and not concrete:
                 decision.need_clarify = True

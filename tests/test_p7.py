@@ -12,14 +12,13 @@ class MockBackend:
     usage = {"prompt": 100, "cached": 30, "completion": 10}
 
     def route(self, text, context):
-        return RoutingDecision("human-handoff", raw="PRIVATE_RESPONSE")
+        return RoutingDecision(None, raw="PRIVATE_RESPONSE")
 
 
 def _measure(backend):
     router = make_router("triage", "")
     router.model = Meter(backend)
-    case = load_suite(*SUITES["fallback"])[0]
-    case["turns"][0]["text"] = "后面还有人接手么"
+    case = next(row for row in load_suite(*SUITES["fallback"]) if row["category"] == "unrelated")
     prices = json.loads((Path(__file__).parents[1] / "eval/pricing.json").read_bytes())
     return measure_suite(router, [case], "deepseek", prices)
 
