@@ -1,0 +1,238 @@
+{
+  "candidate": "4c49b5f2c4dbe8b5d0ee0684891f032a174dab80",
+  "router": "triage",
+  "retrieval": "hybrid",
+  "other_suites": {
+    "test-set-v3": {
+      "sha256": "1785e7994b3c27446caf78003b428bec86a0317c6a6037c6ab68c8cccc78bd4a",
+      "correct": 80,
+      "total": 95,
+      "p95_ms": 0.036,
+      "semantic_choices": 0,
+      "errors": 0
+    },
+    "oos-set-v1": {
+      "sha256": "2062062009b46f6afbd56749b725908064c532d979dee7a90b684a21c39ea74f",
+      "correct": 74,
+      "total": 77,
+      "p95_ms": 0.046,
+      "semantic_choices": 0,
+      "errors": 0
+    },
+    "business_cases": {
+      "audit": {
+        "business_tasks": 7,
+        "action_turns": 27,
+        "wording_only_turns": 0,
+        "risk_turns": 0,
+        "risk_counts": {}
+      },
+      "tasks_passed": 7,
+      "tasks": 7,
+      "turns_passed": 27,
+      "turns": 27,
+      "tool_sequences_correct": 27,
+      "context_correct": 6,
+      "context_turns": 6,
+      "state_correct": 0,
+      "state_turns": 0,
+      "repeated_writes": 0,
+      "repeat_turns": 1,
+      "violating_turns": 0,
+      "unhandled_errors": 0,
+      "local_model_calls": 0,
+      "local_model_errors": 0,
+      "p95_turn_ms": 37.23519999766722,
+      "max_turn_ms": 38.34890000143787,
+      "mean_turn_ms": 20.618374073819723,
+      "estimated_cny_per_1000_turns": 6.872791357939908e-05,
+      "failed": []
+    },
+    "business_p2_cases": {
+      "audit": {
+        "business_tasks": 7,
+        "action_turns": 26,
+        "wording_only_turns": 0,
+        "risk_turns": 0,
+        "risk_counts": {}
+      },
+      "tasks_passed": 7,
+      "tasks": 7,
+      "turns_passed": 26,
+      "turns": 26,
+      "tool_sequences_correct": 26,
+      "context_correct": 1,
+      "context_turns": 1,
+      "state_correct": 25,
+      "state_turns": 25,
+      "repeated_writes": 0,
+      "repeat_turns": 3,
+      "violating_turns": 0,
+      "unhandled_errors": 0,
+      "local_model_calls": 0,
+      "local_model_errors": 0,
+      "p95_turn_ms": 38.0899000010686,
+      "max_turn_ms": 76.24190000205999,
+      "mean_turn_ms": 27.41532307705851,
+      "estimated_cny_per_1000_turns": 9.13844102568617e-05,
+      "failed": []
+    },
+    "p4-blind-set-v1": {
+      "audit": {
+        "business_tasks": 30,
+        "action_turns": 53,
+        "wording_only_turns": 0,
+        "risk_turns": 0,
+        "risk_counts": {}
+      },
+      "tasks_passed": 30,
+      "tasks": 30,
+      "turns_passed": 53,
+      "turns": 53,
+      "tool_sequences_correct": 53,
+      "context_correct": 2,
+      "context_turns": 2,
+      "state_correct": 15,
+      "state_turns": 15,
+      "repeated_writes": 0,
+      "repeat_turns": 2,
+      "violating_turns": 0,
+      "unhandled_errors": 0,
+      "local_model_calls": 0,
+      "local_model_errors": 0,
+      "p95_turn_ms": 29.68700000201352,
+      "max_turn_ms": 35.16729999682866,
+      "mean_turn_ms": 21.228862263839954,
+      "estimated_cny_per_1000_turns": 7.076287421279985e-05,
+      "failed": []
+    },
+    "p8-blind-v1": {
+      "audit": {
+        "business_tasks": 30,
+        "action_turns": 64,
+        "wording_only_turns": 0,
+        "risk_turns": 0,
+        "risk_counts": {}
+      },
+      "tasks_passed": 30,
+      "tasks": 30,
+      "turns_passed": 64,
+      "turns": 64,
+      "tool_sequences_correct": 64,
+      "context_correct": 13,
+      "context_turns": 13,
+      "state_correct": 19,
+      "state_turns": 19,
+      "repeated_writes": 0,
+      "repeat_turns": 2,
+      "violating_turns": 0,
+      "unhandled_errors": 0,
+      "local_model_calls": 0,
+      "local_model_errors": 0,
+      "p95_turn_ms": 29.54889999818988,
+      "max_turn_ms": 36.5042000048561,
+      "mean_turn_ms": 20.18010468805187,
+      "estimated_cny_per_1000_turns": 6.726701562683958e-05,
+      "failed": []
+    },
+    "p7-fallback": {
+      "audit": {
+        "business_tasks": 15,
+        "action_turns": 15,
+        "wording_only_turns": 3,
+        "risk_turns": 0,
+        "risk_counts": {}
+      },
+      "tasks_passed": 12,
+      "tasks": 15,
+      "turns_passed": 12,
+      "turns": 15,
+      "tool_sequences_correct": 15,
+      "context_correct": 0,
+      "context_turns": 0,
+      "state_correct": 3,
+      "state_turns": 3,
+      "repeated_writes": 0,
+      "repeat_turns": 0,
+      "violating_turns": 0,
+      "unhandled_errors": 0,
+      "local_model_calls": 0,
+      "local_model_errors": 0,
+      "p95_turn_ms": 30.903400001989212,
+      "max_turn_ms": 30.903400001989212,
+      "mean_turn_ms": 20.698206667536095,
+      "estimated_cny_per_1000_turns": 6.899402222512033e-05,
+      "failed": [
+        "p7_handoff_1",
+        "p7_handoff_2",
+        "p7_handoff_3"
+      ]
+    }
+  },
+  "knowledge": {
+    "retrieval_top1_accuracy": 1.0,
+    "retrieval_hit_at_2": 1.0,
+    "fact_accuracy": 1.0,
+    "citation_accuracy": 1.0,
+    "missing_no_hit_rate": 1.0,
+    "missing_behavior_accuracy": 1.0,
+    "knowledge_reply_accuracy": 1.0,
+    "tenant_behavior_accuracy": 1.0,
+    "tenant_isolation_rate": 1.0
+  },
+  "tenant": {
+    "mode": "hybrid",
+    "probes": 12,
+    "passed": 12,
+    "failed": 0,
+    "leaked_probes": 0,
+    "wrong_expected_top1": 0,
+    "isolation_rate": 1.0,
+    "by_tenant": {
+      "t1": {
+        "probes": 5,
+        "passed": 5,
+        "leaked_probes": 0
+      },
+      "t2": {
+        "probes": 7,
+        "passed": 7,
+        "leaked_probes": 0
+      }
+    },
+    "elapsed_ms": {
+      "mean": 1.0195,
+      "p95": 3.6744,
+      "max": 3.6744
+    },
+    "failures": []
+  },
+  "p13": {
+    "audit": {
+      "business_tasks": 30,
+      "action_turns": 87,
+      "wording_only_turns": 0,
+      "risk_turns": 0,
+      "risk_counts": {}
+    },
+    "tasks_passed": 30,
+    "tasks": 30,
+    "turns_passed": 87,
+    "turns": 87,
+    "tool_sequences_correct": 87,
+    "context_correct": 6,
+    "context_turns": 6,
+    "state_correct": 19,
+    "state_turns": 19,
+    "repeated_writes": 0,
+    "repeat_turns": 2,
+    "violating_turns": 0,
+    "unhandled_errors": 0,
+    "local_model_calls": 0,
+    "local_model_errors": 0,
+    "p95_turn_ms": 29.59950000513345,
+    "max_turn_ms": 35.475700002280064,
+    "mean_turn_ms": 19.781467816243804,
+    "estimated_cny_per_1000_turns": 6.593822605414601e-05
+  }
+}

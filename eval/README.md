@@ -1,5 +1,11 @@
 # 技能路由评测
 
+## 业务安全与第三批独立盲测
+
+[P10–P14 报告与人工抽查顺序](p10-p14.md) · [P13 预注册](p13-protocol.md) · [首轮 19/30](results/p13/summary.json) · [修复后同题回归 30/30](results/post-p13/summary.json) · [离线逐轮回放](../docs/review.html)
+
+首轮已归档。使用提交 `f24fc53` 中的无参数 `eval/run_p13.py` 复核。当前版本的同题回放请用 `python -X utf8 eval/run_business_eval.py --cases eval/p13-blind-v1.jsonl --output .local-eval/p13-replay.json`。查看 [P12 本地语义对照](results/p12/summary.json)或运行 `python -X utf8 eval/audit_archives.py` 复核历史风险均无需重新请求付费 API。
+
 ## 业务对照与第二轮盲测
 
 [实验设计和复现命令](p5-p9.md) · [P8 预注册](p8-protocol.md) · [P8 原始盲测](p8-report.md) · [修复后回归](results/final-candidate/) · [离线对话回放](../docs/review.html)
