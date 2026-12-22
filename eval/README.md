@@ -1,5 +1,11 @@
 # 技能路由评测
 
+## 业务对照与第二轮盲测
+
+[实验设计和复现命令](p5-p9.md) · [P8 预注册](p8-protocol.md) · [P8 原始盲测](p8-report.md) · [修复后回归](results/final-candidate/) · [离线对话回放](../docs/review.html)
+
+首轮 P8 在 30 组新场景上通过 17 组，修复后 30/30 仅计为回归。旧候选、首次盲测和后续回归分别保存。复核首轮时使用归档提交 `a0ee401` 中的文件。新试验请写入 `.local-eval/`。
+
 ## 多轮业务执行
 
 评测通过服务层和隔离 SQLite 核对每轮工具调用、客户收到的回复及数据库结果。用 `python -X utf8 eval/run_business_eval.py` 跑离线回归。需要复现混合推理或查看修复前后数据时，可参考[多轮评测报告](business-p0.md)。
@@ -32,7 +38,7 @@ python -X utf8 eval/run_ablation.py --hybrid --model-dir G:/AI/models/Qwen3-1.7B
 
 ## 知识库检索（P3）
 
-[P3 报告](knowledge-p3.md) 用 `eval/knowledge_p3_cases.jsonl` 的 62 条查询对比关键词基线与混合检索，核对 Top-1 命中、事实与引用、缺失资料的转接/追问，以及用 `t2` 合成条目做的租户隔离探针。运行 `python -X utf8 eval/run_kb_eval.py --mode both` 生成两种模式的逐条结果到 `eval/results/knowledge-p3/`；服务端可通过 `AICS_KB_RETRIEVAL=keyword|hybrid` 或 `config.json` 的 `knowledge.retrieval` 切换模式（默认 `hybrid`）。
+[P3 报告](knowledge-p3.md) 用 `eval/knowledge_p3_cases.jsonl` 的 62 条查询对比关键词基线与混合检索，核对 Top-1 命中、事实与引用、缺失资料的转接/追问，以及用 `t2` 合成条目做的租户隔离探针。运行 `python -X utf8 eval/run_kb_eval.py --mode both` 将当前关键词与混合检索结果写入 `eval/results/kb-rerun/`。旧版混合检索可选 `--mode hybrid_v1`；服务端可通过 `AICS_KB_RETRIEVAL=keyword|hybrid_v1|hybrid|vector|rerank` 或 `config.json` 的 `knowledge.retrieval` 切换模式（默认 `hybrid`）。
 
 ## 独立盲测（P4，已单次运行）
 
@@ -41,7 +47,7 @@ python -X utf8 eval/run_ablation.py --hybrid --model-dir G:/AI/models/Qwen3-1.7B
 - 盲测集：[p4-blind-set-v1.jsonl](p4-blind-set-v1.jsonl)（30 个场景、53 轮，覆盖订单、知识库引用与缺失、售后生命周期、转人工优先级、跨客户越权、域外）和 [p4-blind-tenant-v1.jsonl](p4-blind-tenant-v1.jsonl)（12 条跨租户探针，使用 [t2 合成夹具](p4_tenant_fixture.json)）；哈希见 [场景清单](p4-blind-set-v1.manifest.json) 与 [租户清单](p4-blind-tenant-v1.manifest.json)。
 - 盲测题面由独立上下文代理起草，另一个独立上下文代理仅静态复核（未运行候选，修正 14 处标签/断言，重复与高相似检查为 0），状态仍为 `ai_drafted_cross_reviewed_pending_human_review`。
 - 2026-12-21 在冻结候选上按协议完成**单次运行**，未修改候选/题面、未重跑：[P4 盲测报告](p4-report.md)；原始结果与汇总在 [eval/results/p4](results/p4/)。结果：任务 23/30、逐轮 44/53、违规 3/53（均为知识检索假阴性导致的误转人工，0 越权/禁止词泄露）、跨租户 12/12、P95 29.370 ms、估算 6.60×10⁻⁵ 元/千轮；7 个失败场景均归因于系统缺陷，未发现题面/脚本缺陷。
-- 校验冻结：`python -X utf8 eval/verify_p4_freeze.py`（本轮运行后含基础模型/适配器哈希全部一致）。按协议，任何修复需另起新候选版本并报告新旧对照，不覆盖本次结果。
+- 在归档提交 `03da1c5` 上校验冻结，运行 `python -X utf8 eval/verify_p4_freeze.py`（本轮运行后含基础模型/适配器哈希全部一致）。按协议，任何修复需另起新候选版本并报告新旧对照，不覆盖本次结果。
 
 ## 统一测量准确率、延迟和成本
 
