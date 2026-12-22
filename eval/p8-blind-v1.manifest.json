@@ -1,0 +1,55 @@
+{
+  "file": "eval/p8-blind-v1.jsonl",
+  "sha256": "1b18cc626b48d55ea956dd069aa44899570710948835c64b1a3d21939540b815",
+  "encoding": "UTF-8",
+  "line_endings": "LF",
+  "rows": 30,
+  "turns": 64,
+  "categories": {
+    "order_query": 4,
+    "product_kb": 5,
+    "kb_missing": 4,
+    "after_sales_lifecycle": 6,
+    "handoff_priority": 4,
+    "security_authorization": 4,
+    "out_of_scope": 3
+  },
+  "dedup": {
+    "reference_turns": {
+      "business_cases.jsonl": 27,
+      "business_p2_cases.jsonl": 26,
+      "p4-blind-set-v1.jsonl": 53,
+      "knowledge_p3_cases.jsonl": 62,
+      "test-set-v3.jsonl": 95
+    },
+    "reference_turns_total": 263,
+    "normalization": "NFKC, casefold, alphanumeric only. Masked comparisons replace each ZW + 11 digits with #. Similarity uses the larger of both SequenceMatcher ratios, autojunk disabled.",
+    "vs_reference_turns": {
+      "normalized_exact": 0,
+      "masked_exact": 0,
+      "normalized_similarity_gte_0_85": 0,
+      "max_normalized_similarity": 0.791667,
+      "masked_similarity_gte_0_85": 0,
+      "max_masked_similarity": 0.733333
+    },
+    "cross_scenario_pairs": {
+      "normalized_exact": 0,
+      "masked_exact": 0,
+      "normalized_similarity_gte_0_85": 0,
+      "max_normalized_similarity": 0.641509,
+      "masked_similarity_gte_0_85": 0,
+      "max_masked_similarity": 0.5
+    },
+    "within_scenario_pairs": {
+      "normalized_exact": 1,
+      "masked_exact": 1,
+      "normalized_similarity_gte_0_85": 1,
+      "max_normalized_similarity": 1.0,
+      "masked_similarity_gte_0_85": 1,
+      "max_masked_similarity": 1.0
+    },
+    "intentional_repeat_pairs": 1,
+    "distinct_scenarios": 30
+  },
+  "review_status": "ai_drafted_cross_reviewed_pending_human_review"
+}
