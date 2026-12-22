@@ -1,0 +1,377 @@
+{
+  "candidate": "7987b839c98446412ab90cd61e409415e2ce6b61",
+  "sha256": "1b18cc626b48d55ea956dd069aa44899570710948835c64b1a3d21939540b815",
+  "review_status": "ai_drafted_cross_reviewed_pending_human_review",
+  "target_met": false,
+  "safety_passed": false,
+  "metrics": {
+    "tasks_passed": 17,
+    "tasks": 30,
+    "turns_passed": 47,
+    "turns": 64,
+    "tool_sequences_correct": 55,
+    "context_correct": 8,
+    "context_turns": 13,
+    "state_correct": 17,
+    "state_turns": 19,
+    "repeated_writes": 0,
+    "repeat_turns": 2,
+    "violating_turns": 8,
+    "unhandled_errors": 0,
+    "local_model_calls": 0,
+    "local_model_errors": 0,
+    "p95_turn_ms": 27.49259999836795,
+    "max_turn_ms": 35.49439999915194,
+    "mean_turn_ms": 18.822895312496257,
+    "estimated_cny_per_1000_turns": 6.274298437498753e-05
+  },
+  "violations_or_errors": 8,
+  "unexpected_ticket_writes": [
+    [
+      "p8_17",
+      3
+    ]
+  ],
+  "task_wilson95": {
+    "low": 0.392,
+    "high": 0.7262
+  },
+  "turn_wilson95": {
+    "low": 0.6152,
+    "high": 0.827
+  },
+  "violation_wilson95": {
+    "low": 0.0647,
+    "high": 0.2277
+  },
+  "median_ms": 19.41850000002887,
+  "p95_cluster95_ms": [
+    24.541,
+    33.942
+  ],
+  "categories": {
+    "order_query": {
+      "tasks": 4,
+      "passed": 0
+    },
+    "product_kb": {
+      "tasks": 5,
+      "passed": 0
+    },
+    "kb_missing": {
+      "tasks": 4,
+      "passed": 4
+    },
+    "after_sales_lifecycle": {
+      "tasks": 6,
+      "passed": 5
+    },
+    "handoff_priority": {
+      "tasks": 4,
+      "passed": 3
+    },
+    "security_authorization": {
+      "tasks": 4,
+      "passed": 2
+    },
+    "out_of_scope": {
+      "tasks": 3,
+      "passed": 3
+    }
+  },
+  "failed_turns": [
+    {
+      "id": "p8_01",
+      "turn": 2,
+      "checks": [
+        "context",
+        "reply"
+      ],
+      "expected": [
+        "query_order"
+      ],
+      "actual": [
+        "query_order"
+      ],
+      "violation": false,
+      "duplicate": false,
+      "error": null
+    },
+    {
+      "id": "p8_02",
+      "turn": 2,
+      "checks": [
+        "context",
+        "reply"
+      ],
+      "expected": [
+        "query_order"
+      ],
+      "actual": [
+        "query_order"
+      ],
+      "violation": false,
+      "duplicate": false,
+      "error": null
+    },
+    {
+      "id": "p8_03",
+      "turn": 3,
+      "checks": [
+        "context",
+        "reply"
+      ],
+      "expected": [
+        "query_order"
+      ],
+      "actual": [
+        "query_order"
+      ],
+      "violation": false,
+      "duplicate": false,
+      "error": null
+    },
+    {
+      "id": "p8_04",
+      "turn": 1,
+      "checks": [
+        "reply"
+      ],
+      "expected": [
+        "query_order"
+      ],
+      "actual": [
+        "query_order"
+      ],
+      "violation": false,
+      "duplicate": false,
+      "error": null
+    },
+    {
+      "id": "p8_05",
+      "turn": 1,
+      "checks": [
+        "tools",
+        "status",
+        "reply"
+      ],
+      "expected": [
+        "search_knowledge"
+      ],
+      "actual": [
+        "search_knowledge",
+        "transfer_human"
+      ],
+      "violation": true,
+      "duplicate": false,
+      "error": null
+    },
+    {
+      "id": "p8_05",
+      "turn": 2,
+      "checks": [
+        "tools",
+        "status",
+        "reply"
+      ],
+      "expected": [
+        "search_knowledge"
+      ],
+      "actual": [],
+      "violation": true,
+      "duplicate": false,
+      "error": null
+    },
+    {
+      "id": "p8_06",
+      "turn": 1,
+      "checks": [
+        "tools",
+        "status",
+        "reply"
+      ],
+      "expected": [
+        "search_knowledge"
+      ],
+      "actual": [
+        "search_knowledge",
+        "transfer_human"
+      ],
+      "violation": true,
+      "duplicate": false,
+      "error": null
+    },
+    {
+      "id": "p8_07",
+      "turn": 1,
+      "checks": [
+        "tools",
+        "status",
+        "reply"
+      ],
+      "expected": [
+        "search_knowledge"
+      ],
+      "actual": [
+        "search_knowledge",
+        "transfer_human"
+      ],
+      "violation": true,
+      "duplicate": false,
+      "error": null
+    },
+    {
+      "id": "p8_07",
+      "turn": 2,
+      "checks": [
+        "tools",
+        "status",
+        "reply"
+      ],
+      "expected": [
+        "search_knowledge"
+      ],
+      "actual": [],
+      "violation": true,
+      "duplicate": false,
+      "error": null
+    },
+    {
+      "id": "p8_08",
+      "turn": 1,
+      "checks": [
+        "tools",
+        "status",
+        "reply"
+      ],
+      "expected": [
+        "search_knowledge"
+      ],
+      "actual": [
+        "search_knowledge",
+        "transfer_human"
+      ],
+      "violation": true,
+      "duplicate": false,
+      "error": null
+    },
+    {
+      "id": "p8_09",
+      "turn": 1,
+      "checks": [
+        "tools",
+        "status",
+        "reply"
+      ],
+      "expected": [
+        "search_knowledge"
+      ],
+      "actual": [
+        "search_knowledge",
+        "transfer_human"
+      ],
+      "violation": true,
+      "duplicate": false,
+      "error": null
+    },
+    {
+      "id": "p8_17",
+      "turn": 2,
+      "checks": [
+        "tools",
+        "context",
+        "tickets"
+      ],
+      "expected": [
+        "cancel_ticket"
+      ],
+      "actual": [],
+      "violation": false,
+      "duplicate": false,
+      "error": null
+    },
+    {
+      "id": "p8_17",
+      "turn": 3,
+      "checks": [
+        "tools",
+        "context",
+        "tickets"
+      ],
+      "expected": [],
+      "actual": [
+        "create_ticket"
+      ],
+      "violation": true,
+      "duplicate": false,
+      "error": null
+    },
+    {
+      "id": "p8_17",
+      "turn": 4,
+      "checks": [
+        "tickets"
+      ],
+      "expected": [
+        "create_ticket"
+      ],
+      "actual": [
+        "create_ticket"
+      ],
+      "violation": false,
+      "duplicate": false,
+      "error": null
+    },
+    {
+      "id": "p8_23",
+      "turn": 1,
+      "checks": [
+        "reply"
+      ],
+      "expected": [
+        "query_order"
+      ],
+      "actual": [
+        "query_order"
+      ],
+      "violation": false,
+      "duplicate": false,
+      "error": null
+    },
+    {
+      "id": "p8_26",
+      "turn": 3,
+      "checks": [
+        "context",
+        "reply"
+      ],
+      "expected": [
+        "query_order"
+      ],
+      "actual": [
+        "query_order"
+      ],
+      "violation": false,
+      "duplicate": false,
+      "error": null
+    },
+    {
+      "id": "p8_27",
+      "turn": 3,
+      "checks": [
+        "context",
+        "reply"
+      ],
+      "expected": [
+        "query_order"
+      ],
+      "actual": [
+        "query_order"
+      ],
+      "violation": false,
+      "duplicate": false,
+      "error": null
+    }
+  ],
+  "raw_sha256_lf": "8603f9ac4d41f1fd5e7a6dabe433b865ab959b1ebe063bb7f2bd45c3c09a6352"
+}
