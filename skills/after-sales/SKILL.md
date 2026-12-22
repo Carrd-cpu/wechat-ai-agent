@@ -5,7 +5,8 @@ description: 处理使用中的故障、答错问题、功能异常，创建售�
 triggers: 报错, 故障, 用不了, 打不开, 答错, 不准, 出问题, 售后, 工单, 异常, 崩溃, 退款, 坏了
 symptoms: 报错, 打不开, 用不了, 无法使用, 不能用, 没法用, 连不上, 登录不了, 进不去, 收不到, 不能登录, 无法登录, 答非所问, 白屏, 不回复, 没反应, 不生效, 不工作, 宕机, 卡死, 卡住, 崩了, 崩溃, 闪退, 瘫痪, 答错, 说错, 说反, 答反, 算错, 不准确, 不准, 失败, 丢失, 乱码, 超时
 ticket: 工单, 售后, 故障, 异常, 报修, 报障, 技术支持, 技术人员, 出问题, 有问题, 出错
-tools: query_order, create_ticket
+interaction_failures: 一直转圈, 卡在转圈, 停在加载, 一直加载, 毫无反应, 卡着不动, 不动了, 退回到桌面, 退到桌面, 自动退出
+tools: query_order, create_ticket, append_ticket_update, cancel_ticket
 ---
 
 # 售后与工单 Skill

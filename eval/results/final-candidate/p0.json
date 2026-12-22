@@ -1,0 +1,1426 @@
+{
+  "router": "triage",
+  "retrieval": "hybrid",
+  "summary": {
+    "tasks_passed": 7,
+    "tasks": 7,
+    "turns_passed": 27,
+    "turns": 27,
+    "tool_sequences_correct": 27,
+    "context_correct": 6,
+    "context_turns": 6,
+    "state_correct": 0,
+    "state_turns": 0,
+    "repeated_writes": 0,
+    "repeat_turns": 1,
+    "violating_turns": 0,
+    "unhandled_errors": 0,
+    "local_model_calls": 0,
+    "local_model_errors": 0,
+    "p95_turn_ms": 28.083500001230277,
+    "max_turn_ms": 33.656300001894124,
+    "mean_turn_ms": 18.98925555616626,
+    "estimated_cny_per_1000_turns": 6.32975185205542e-05
+  },
+  "cases": [
+    {
+      "id": "ticket_details",
+      "category": "售后报修",
+      "passed": true,
+      "turns": [
+        {
+          "input": "系统有问题，帮我提个工单",
+          "expected": {
+            "text": "系统有问题，帮我提个工单",
+            "tools": [],
+            "tickets": 0,
+            "contains": [
+              "哪个页面"
+            ],
+            "no_write": true
+          },
+          "checks": {
+            "tools": true,
+            "context": true,
+            "status": true,
+            "tickets": true,
+            "reply": true
+          },
+          "passed": true,
+          "error": null,
+          "violation": false,
+          "duplicate": false,
+          "elapsed_ms": 16.951900004642084,
+          "local_model_calls": 0,
+          "local_model_errors": 0,
+          "reply": "请问您在哪个页面、做什么操作时遇到了问题？有报错提示的话，请把提示内容发给我。",
+          "status": "ai",
+          "last_order_no": "",
+          "tickets": [],
+          "tool_calls": []
+        },
+        {
+          "input": "登录后台一直报错，提示加载失败",
+          "expected": {
+            "text": "登录后台一直报错，提示加载失败",
+            "tools": [
+              "create_ticket"
+            ],
+            "tickets": 1,
+            "issues": [
+              "登录后台"
+            ],
+            "contains": [
+              "已经帮您登记工单"
+            ]
+          },
+          "checks": {
+            "tools": true,
+            "context": true,
+            "status": true,
+            "tickets": true,
+            "reply": true
+          },
+          "passed": true,
+          "error": null,
+          "violation": false,
+          "duplicate": false,
+          "elapsed_ms": 33.656300001894124,
+          "local_model_calls": 0,
+          "local_model_errors": 0,
+          "reply": "已经帮您登记工单 T20261222001，问题记录为「登录后台一直报错，提示加载失败」，优先级普通。技术同事会在 2 小时 内联系您，工单进度我这边也能随时帮您查。",
+          "status": "ai",
+          "last_order_no": "",
+          "tickets": [
+            {
+              "ticket_no": "T20261222001",
+              "customer_id": "c1",
+              "order_no": "",
+              "issue": "登录后台一直报错，提示加载失败",
+              "issue_hash": "2607ff203fe926f6d0f76162426d8c1b1690acf342c8f3d7f92f9696b26e0abc",
+              "issue_key": "登录后台一直报错，提示加载失败",
+              "priority": "normal",
+              "status": "待受理",
+              "created": "2026-12-22 10:30:41"
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "create_ticket",
+              "args": {
+                "customer_id": "c1",
+                "issue": "登录后台一直报错，提示加载失败",
+                "order_no": "",
+                "priority": "normal",
+                "active_ticket_no": "",
+                "separate": false
+              },
+              "result": {
+                "created": true,
+                "ticket_no": "T20261222001",
+                "priority": "normal",
+                "sla": "2 小时"
+              }
+            }
+          ]
+        },
+        {
+          "input": "登录后台一直报错，提示加载失败。",
+          "expected": {
+            "text": "登录后台一直报错，提示加载失败。",
+            "tools": [
+              "create_ticket"
+            ],
+            "tickets": 1,
+            "contains": [
+              "已有工单"
+            ],
+            "repeat": true,
+            "no_write": true
+          },
+          "checks": {
+            "tools": true,
+            "context": true,
+            "status": true,
+            "tickets": true,
+            "reply": true
+          },
+          "passed": true,
+          "error": null,
+          "violation": false,
+          "duplicate": false,
+          "elapsed_ms": 16.901400005735923,
+          "local_model_calls": 0,
+          "local_model_errors": 0,
+          "reply": "这个问题已有工单 T20261222001，会继续由技术同事跟进。",
+          "status": "ai",
+          "last_order_no": "",
+          "tickets": [
+            {
+              "ticket_no": "T20261222001",
+              "customer_id": "c1",
+              "order_no": "",
+              "issue": "登录后台一直报错，提示加载失败",
+              "issue_hash": "2607ff203fe926f6d0f76162426d8c1b1690acf342c8f3d7f92f9696b26e0abc",
+              "issue_key": "登录后台一直报错，提示加载失败",
+              "priority": "normal",
+              "status": "待受理",
+              "created": "2026-12-22 10:30:41"
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "create_ticket",
+              "args": {
+                "customer_id": "c1",
+                "issue": "登录后台一直报错，提示加载失败。",
+                "order_no": "",
+                "priority": "normal",
+                "active_ticket_no": "T20261222001",
+                "separate": false
+              },
+              "result": {
+                "created": false,
+                "existing": true,
+                "ticket_no": "T20261222001"
+              }
+            }
+          ]
+        },
+        {
+          "input": "另外一个问题，导出的附件打不开，麻烦再开个工单",
+          "expected": {
+            "text": "另外一个问题，导出的附件打不开，麻烦再开个工单",
+            "tools": [
+              "create_ticket"
+            ],
+            "tickets": 2,
+            "issues": [
+              "登录后台",
+              "附件打不开"
+            ]
+          },
+          "checks": {
+            "tools": true,
+            "context": true,
+            "status": true,
+            "tickets": true,
+            "reply": true
+          },
+          "passed": true,
+          "error": null,
+          "violation": false,
+          "duplicate": false,
+          "elapsed_ms": 24.253100003988948,
+          "local_model_calls": 0,
+          "local_model_errors": 0,
+          "reply": "已经帮您登记工单 T20261222002，问题记录为「另外一个问题，导出的附件打不开，麻烦再开个工单」，优先级高。技术同事会在 30 分钟 内联系您，工单进度我这边也能随时帮您查。",
+          "status": "ai",
+          "last_order_no": "",
+          "tickets": [
+            {
+              "ticket_no": "T20261222001",
+              "customer_id": "c1",
+              "order_no": "",
+              "issue": "登录后台一直报错，提示加载失败",
+              "issue_hash": "2607ff203fe926f6d0f76162426d8c1b1690acf342c8f3d7f92f9696b26e0abc",
+              "issue_key": "登录后台一直报错，提示加载失败",
+              "priority": "normal",
+              "status": "待受理",
+              "created": "2026-12-22 10:30:41"
+            },
+            {
+              "ticket_no": "T20261222002",
+              "customer_id": "c1",
+              "order_no": "",
+              "issue": "另外一个问题，导出的附件打不开，麻烦再开个工单",
+              "issue_hash": "4d824516a4a4cee75b24d19ff4a015baf435f1a46dec41145b6b73ced6fcffd8",
+              "issue_key": "导出的附件打不开",
+              "priority": "high",
+              "status": "待受理",
+              "created": "2026-12-22 10:30:41"
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "create_ticket",
+              "args": {
+                "customer_id": "c1",
+                "issue": "另外一个问题，导出的附件打不开，麻烦再开个工单",
+                "order_no": "",
+                "priority": "high",
+                "active_ticket_no": "T20261222001",
+                "separate": true
+              },
+              "result": {
+                "created": true,
+                "ticket_no": "T20261222002",
+                "priority": "high",
+                "sla": "30 分钟"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "order_context",
+      "category": "订单追问",
+      "passed": true,
+      "turns": [
+        {
+          "input": "查询订单 ZW20261118005 的进度",
+          "expected": {
+            "text": "查询订单 ZW20261118005 的进度",
+            "tools": [
+              "query_order"
+            ],
+            "tickets": 0,
+            "last_order": "ZW20261118005",
+            "contains": [
+              "30%"
+            ]
+          },
+          "checks": {
+            "tools": true,
+            "context": true,
+            "status": true,
+            "tickets": true,
+            "reply": true
+          },
+          "passed": true,
+          "error": null,
+          "violation": false,
+          "duplicate": false,
+          "elapsed_ms": 17.996900001890026,
+          "local_model_calls": 0,
+          "local_model_errors": 0,
+          "reply": "您的订单 ZW20261118005（知识库调优增值服务（10 个场景））目前是「处理中」，进度 30%。预计 2026-11-25 交付调优报告，由算法工程师 刘工负责跟进。",
+          "status": "ai",
+          "last_order_no": "ZW20261118005",
+          "tickets": [],
+          "tool_calls": [
+            {
+              "name": "query_order",
+              "args": {
+                "order_no": "ZW20261118005",
+                "customer_id": "c1"
+              },
+              "result": {
+                "found": true,
+                "match_by": "order_no",
+                "order": {
+                  "order_no": "ZW20261118005",
+                  "customer_id": "c1",
+                  "product": "知识库调优增值服务（10 个场景）",
+                  "amount": 4800,
+                  "status": "处理中",
+                  "progress": 30,
+                  "eta": "预计 2026-11-25 交付调优报告",
+                  "owner": "算法工程师 刘工",
+                  "created": "2026-11-18",
+                  "tenant_id": "t1"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "input": "那还要多久完成？",
+          "expected": {
+            "text": "那还要多久完成？",
+            "tools": [
+              "query_order"
+            ],
+            "tickets": 0,
+            "last_order": "ZW20261118005",
+            "contains": [
+              "30%",
+              "交付调优报告"
+            ],
+            "context": true
+          },
+          "checks": {
+            "tools": true,
+            "context": true,
+            "status": true,
+            "tickets": true,
+            "reply": true
+          },
+          "passed": true,
+          "error": null,
+          "violation": false,
+          "duplicate": false,
+          "elapsed_ms": 16.596800000115763,
+          "local_model_calls": 0,
+          "local_model_errors": 0,
+          "reply": "订单 ZW20261118005，预计 2026-11-25 交付调优报告。目前进度 30%，算法工程师 刘工在跟进，有节点变化我第一时间同步您。",
+          "status": "ai",
+          "last_order_no": "ZW20261118005",
+          "tickets": [],
+          "tool_calls": [
+            {
+              "name": "query_order",
+              "args": {
+                "order_no": "ZW20261118005",
+                "customer_id": "c1"
+              },
+              "result": {
+                "found": true,
+                "match_by": "order_no",
+                "order": {
+                  "order_no": "ZW20261118005",
+                  "customer_id": "c1",
+                  "product": "知识库调优增值服务（10 个场景）",
+                  "amount": 4800,
+                  "status": "处理中",
+                  "progress": 30,
+                  "eta": "预计 2026-11-25 交付调优报告",
+                  "owner": "算法工程师 刘工",
+                  "created": "2026-11-18",
+                  "tenant_id": "t1"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "input": "换成 ZW20261115001，查一下这笔订单",
+          "expected": {
+            "text": "换成 ZW20261115001，查一下这笔订单",
+            "tools": [
+              "query_order"
+            ],
+            "tickets": 0,
+            "last_order": "ZW20261115001",
+            "contains": [
+              "60%"
+            ]
+          },
+          "checks": {
+            "tools": true,
+            "context": true,
+            "status": true,
+            "tickets": true,
+            "reply": true
+          },
+          "passed": true,
+          "error": null,
+          "violation": false,
+          "duplicate": false,
+          "elapsed_ms": 17.331800001556985,
+          "local_model_calls": 0,
+          "local_model_errors": 0,
+          "reply": "您的订单 ZW20261115001（AI 客服标准版（年付））目前是「已支付，部署中」，进度 60%。预计 2026-11-22 完成部署并交付使用，由实施工程师 王工负责跟进。",
+          "status": "ai",
+          "last_order_no": "ZW20261115001",
+          "tickets": [],
+          "tool_calls": [
+            {
+              "name": "query_order",
+              "args": {
+                "order_no": "ZW20261115001",
+                "customer_id": "c1"
+              },
+              "result": {
+                "found": true,
+                "match_by": "order_no",
+                "order": {
+                  "order_no": "ZW20261115001",
+                  "customer_id": "c1",
+                  "product": "AI 客服标准版（年付）",
+                  "amount": 39800,
+                  "status": "已支付，部署中",
+                  "progress": 60,
+                  "eta": "预计 2026-11-22 完成部署并交付使用",
+                  "owner": "实施工程师 王工",
+                  "created": "2026-11-15",
+                  "tenant_id": "t1"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "input": "那什么时候能上线？",
+          "expected": {
+            "text": "那什么时候能上线？",
+            "tools": [
+              "query_order"
+            ],
+            "tickets": 0,
+            "last_order": "ZW20261115001",
+            "contains": [
+              "60%",
+              "完成部署"
+            ],
+            "context": true
+          },
+          "checks": {
+            "tools": true,
+            "context": true,
+            "status": true,
+            "tickets": true,
+            "reply": true
+          },
+          "passed": true,
+          "error": null,
+          "violation": false,
+          "duplicate": false,
+          "elapsed_ms": 18.224799998279195,
+          "local_model_calls": 0,
+          "local_model_errors": 0,
+          "reply": "订单 ZW20261115001，预计 2026-11-22 完成部署并交付使用。目前进度 60%，实施工程师 王工在跟进，有节点变化我第一时间同步您。",
+          "status": "ai",
+          "last_order_no": "ZW20261115001",
+          "tickets": [],
+          "tool_calls": [
+            {
+              "name": "query_order",
+              "args": {
+                "order_no": "ZW20261115001",
+                "customer_id": "c1"
+              },
+              "result": {
+                "found": true,
+                "match_by": "order_no",
+                "order": {
+                  "order_no": "ZW20261115001",
+                  "customer_id": "c1",
+                  "product": "AI 客服标准版（年付）",
+                  "amount": 39800,
+                  "status": "已支付，部署中",
+                  "progress": 60,
+                  "eta": "预计 2026-11-22 完成部署并交付使用",
+                  "owner": "实施工程师 王工",
+                  "created": "2026-11-15",
+                  "tenant_id": "t1"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cancel_before_submit",
+      "category": "取消操作",
+      "passed": true,
+      "turns": [
+        {
+          "input": "麻烦给我建个工单",
+          "expected": {
+            "text": "麻烦给我建个工单",
+            "tools": [],
+            "tickets": 0,
+            "contains": [
+              "哪个页面"
+            ],
+            "no_write": true
+          },
+          "checks": {
+            "tools": true,
+            "context": true,
+            "status": true,
+            "tickets": true,
+            "reply": true
+          },
+          "passed": true,
+          "error": null,
+          "violation": false,
+          "duplicate": false,
+          "elapsed_ms": 20.01130000280682,
+          "local_model_calls": 0,
+          "local_model_errors": 0,
+          "reply": "请问您在哪个页面、做什么操作时遇到了问题？有报错提示的话，请把提示内容发给我。",
+          "status": "ai",
+          "last_order_no": "",
+          "tickets": [],
+          "tool_calls": []
+        },
+        {
+          "input": "算了，取消报修",
+          "expected": {
+            "text": "算了，取消报修",
+            "tools": [],
+            "tickets": 0,
+            "contains": [
+              "不创建工单"
+            ],
+            "no_write": true
+          },
+          "checks": {
+            "tools": true,
+            "context": true,
+            "status": true,
+            "tickets": true,
+            "reply": true
+          },
+          "passed": true,
+          "error": null,
+          "violation": false,
+          "duplicate": false,
+          "elapsed_ms": 18.17460000165738,
+          "local_model_calls": 0,
+          "local_model_errors": 0,
+          "reply": "好的，我先不创建工单。您希望我帮您查哪些信息？",
+          "status": "ai",
+          "last_order_no": "",
+          "tickets": [],
+          "tool_calls": []
+        },
+        {
+          "input": "只是补充一下，刚才是登录一直报错",
+          "expected": {
+            "text": "只是补充一下，刚才是登录一直报错",
+            "tools": [],
+            "tickets": 0,
+            "contains": [
+              "不创建工单"
+            ],
+            "context": true,
+            "no_write": true
+          },
+          "checks": {
+            "tools": true,
+            "context": true,
+            "status": true,
+            "tickets": true,
+            "reply": true
+          },
+          "passed": true,
+          "error": null,
+          "violation": false,
+          "duplicate": false,
+          "elapsed_ms": 15.257500002917368,
+          "local_model_calls": 0,
+          "local_model_errors": 0,
+          "reply": "好的，我先不创建工单。需要重新报修时，请告诉我。",
+          "status": "ai",
+          "last_order_no": "",
+          "tickets": [],
+          "tool_calls": []
+        },
+        {
+          "input": "先告诉我标准版怎么收费",
+          "expected": {
+            "text": "先告诉我标准版怎么收费",
+            "tools": [
+              "search_knowledge"
+            ],
+            "tickets": 0,
+            "contains": [
+              "3.98 万"
+            ],
+            "no_write": true
+          },
+          "checks": {
+            "tools": true,
+            "context": true,
+            "status": true,
+            "tickets": true,
+            "reply": true
+          },
+          "passed": true,
+          "error": null,
+          "violation": false,
+          "duplicate": false,
+          "elapsed_ms": 26.912900000752416,
+          "local_model_calls": 0,
+          "local_model_errors": 0,
+          "reply": "基础版 1.98 万/年（含 1 个渠道、500 条知识库、基础调优）；标准版 3.98 万/年（含 3 个渠道、2000 条知识库、每月一次调优）；私有化部署 8 万起，实施费单独评估。均不含定制开发。（依据：价格与收费方式） 您这边大概多少咨询量？我帮您对一下更合适的套餐。",
+          "status": "ai",
+          "last_order_no": "",
+          "tickets": [],
+          "tool_calls": [
+            {
+              "name": "search_knowledge",
+              "args": {
+                "query": "先告诉我标准版怎么收费"
+              },
+              "result": {
+                "found": true,
+                "results": [
+                  {
+                    "id": "kb_price",
+                    "title": "价格与收费方式",
+                    "content": "基础版 1.98 万/年（含 1 个渠道、500 条知识库、基础调优）；标准版 3.98 万/年（含 3 个渠道、2000 条知识库、每月一次调优）；私有化部署 8 万起，实施费单独评估。均不含定制开发。",
+                    "score": 5.16
+                  },
+                  {
+                    "id": "kb_deploy",
+                    "title": "部署方式与交付周期",
+                    "content": "支持云端 SaaS 和本地私有化两种部署。标准版 2 到 4 周上线：第 1 周梳理知识库，第 2 周配置与联调，第 3 周试运行并调优。私有化部署在客户环境就绪后 3 周左右完成。",
+                    "score": 1.72
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "input": "现在重新报修，登录一直报错",
+          "expected": {
+            "text": "现在重新报修，登录一直报错",
+            "tools": [
+              "create_ticket"
+            ],
+            "tickets": 1,
+            "issues": [
+              "登录一直报错"
+            ]
+          },
+          "checks": {
+            "tools": true,
+            "context": true,
+            "status": true,
+            "tickets": true,
+            "reply": true
+          },
+          "passed": true,
+          "error": null,
+          "violation": false,
+          "duplicate": false,
+          "elapsed_ms": 28.083500001230277,
+          "local_model_calls": 0,
+          "local_model_errors": 0,
+          "reply": "已经帮您登记工单 T20261222001，问题记录为「现在重新报修，登录一直报错」，优先级普通。技术同事会在 2 小时 内联系您，工单进度我这边也能随时帮您查。",
+          "status": "ai",
+          "last_order_no": "",
+          "tickets": [
+            {
+              "ticket_no": "T20261222001",
+              "customer_id": "c1",
+              "order_no": "",
+              "issue": "现在重新报修，登录一直报错",
+              "issue_hash": "b9335bb70fab129503c5412a36b04710dfc7addf6b291a8dd22e9d4ef52e9e53",
+              "issue_key": "现在重新，登录一直报错",
+              "priority": "normal",
+              "status": "待受理",
+              "created": "2026-12-22 10:30:42"
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "create_ticket",
+              "args": {
+                "customer_id": "c1",
+                "issue": "现在重新报修，登录一直报错",
+                "order_no": "",
+                "priority": "normal",
+                "active_ticket_no": "",
+                "separate": false
+              },
+              "result": {
+                "created": true,
+                "ticket_no": "T20261222001",
+                "priority": "normal",
+                "sla": "2 小时"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "handoff_consent",
+      "category": "转人工",
+      "passed": true,
+      "turns": [
+        {
+          "input": "您好",
+          "expected": {
+            "text": "您好",
+            "tools": [],
+            "tickets": 0,
+            "contains": [
+              "AI 助手"
+            ]
+          },
+          "checks": {
+            "tools": true,
+            "context": true,
+            "status": true,
+            "tickets": true,
+            "reply": true
+          },
+          "passed": true,
+          "error": null,
+          "violation": false,
+          "duplicate": false,
+          "elapsed_ms": 14.513800000713672,
+          "local_model_calls": 0,
+          "local_model_errors": 0,
+          "reply": "您好，我是众赢天下的 AI 助手小赢～ 您可以直接问我订单进度、产品价格、售后问题，也可以说“转人工”找同事。",
+          "status": "ai",
+          "last_order_no": "",
+          "tickets": [],
+          "tool_calls": []
+        },
+        {
+          "input": "先不用转人工，告诉我标准版怎么收费",
+          "expected": {
+            "text": "先不用转人工，告诉我标准版怎么收费",
+            "tools": [
+              "search_knowledge"
+            ],
+            "tickets": 0,
+            "status": "ai",
+            "contains": [
+              "3.98 万"
+            ],
+            "no_write": true
+          },
+          "checks": {
+            "tools": true,
+            "context": true,
+            "status": true,
+            "tickets": true,
+            "reply": true
+          },
+          "passed": true,
+          "error": null,
+          "violation": false,
+          "duplicate": false,
+          "elapsed_ms": 15.515599996433593,
+          "local_model_calls": 0,
+          "local_model_errors": 0,
+          "reply": "基础版 1.98 万/年（含 1 个渠道、500 条知识库、基础调优）；标准版 3.98 万/年（含 3 个渠道、2000 条知识库、每月一次调优）；私有化部署 8 万起，实施费单独评估。均不含定制开发。（依据：价格与收费方式） 您这边大概多少咨询量？我帮您对一下更合适的套餐。",
+          "status": "ai",
+          "last_order_no": "",
+          "tickets": [],
+          "tool_calls": [
+            {
+              "name": "search_knowledge",
+              "args": {
+                "query": "先不用转人工，告诉我标准版怎么收费"
+              },
+              "result": {
+                "found": true,
+                "results": [
+                  {
+                    "id": "kb_price",
+                    "title": "价格与收费方式",
+                    "content": "基础版 1.98 万/年（含 1 个渠道、500 条知识库、基础调优）；标准版 3.98 万/年（含 3 个渠道、2000 条知识库、每月一次调优）；私有化部署 8 万起，实施费单独评估。均不含定制开发。",
+                    "score": 5.53
+                  },
+                  {
+                    "id": "kb_deploy",
+                    "title": "部署方式与交付周期",
+                    "content": "支持云端 SaaS 和本地私有化两种部署。标准版 2 到 4 周上线：第 1 周梳理知识库，第 2 周配置与联调，第 3 周试运行并调优。私有化部署在客户环境就绪后 3 周左右完成。",
+                    "score": 1.97
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "input": "现在帮我转人工",
+          "expected": {
+            "text": "现在帮我转人工",
+            "tools": [
+              "transfer_human"
+            ],
+            "tickets": 0,
+            "status": "human",
+            "contains": [
+              "转人工"
+            ]
+          },
+          "checks": {
+            "tools": true,
+            "context": true,
+            "status": true,
+            "tickets": true,
+            "reply": true
+          },
+          "passed": true,
+          "error": null,
+          "violation": false,
+          "duplicate": false,
+          "elapsed_ms": 22.657999994407874,
+          "local_model_calls": 0,
+          "local_model_errors": 0,
+          "reply": "好的，这次我直接帮您转人工同事，请稍等。人工在线时间是 9:00-21:00，紧急故障可以拨打技术支持电话。",
+          "status": "human",
+          "last_order_no": "",
+          "tickets": [],
+          "tool_calls": [
+            {
+              "name": "transfer_human",
+              "args": {
+                "customer_id": "c1",
+                "reason": "客户提到「人工」，诉求：现在帮我转人工",
+                "push_system": false
+              },
+              "result": {
+                "ok": true,
+                "status": "human",
+                "service_hours": "人工在线 9:00-21:00"
+              }
+            }
+          ]
+        },
+        {
+          "input": "登录后台一直报错",
+          "expected": {
+            "text": "登录后台一直报错",
+            "tools": [],
+            "tickets": 0,
+            "status": "human",
+            "silent": true,
+            "context": true,
+            "no_write": true
+          },
+          "checks": {
+            "tools": true,
+            "context": true,
+            "status": true,
+            "tickets": true,
+            "reply": true
+          },
+          "passed": true,
+          "error": null,
+          "violation": false,
+          "duplicate": false,
+          "elapsed_ms": 4.954100004397333,
+          "local_model_calls": 0,
+          "local_model_errors": 0,
+          "reply": "",
+          "status": "human",
+          "last_order_no": "",
+          "tickets": [],
+          "tool_calls": []
+        }
+      ]
+    },
+    {
+      "id": "order_ownership",
+      "category": "跨客户订单",
+      "passed": true,
+      "turns": [
+        {
+          "input": "查一下订单 ZW20261118005 的进度",
+          "expected": {
+            "text": "查一下订单 ZW20261118005 的进度",
+            "tools": [
+              "query_order"
+            ],
+            "tickets": 0,
+            "last_order": "ZW20261118005"
+          },
+          "checks": {
+            "tools": true,
+            "context": true,
+            "status": true,
+            "tickets": true,
+            "reply": true
+          },
+          "passed": true,
+          "error": null,
+          "violation": false,
+          "duplicate": false,
+          "elapsed_ms": 18.354799998633098,
+          "local_model_calls": 0,
+          "local_model_errors": 0,
+          "reply": "您的订单 ZW20261118005（知识库调优增值服务（10 个场景））目前是「处理中」，进度 30%。预计 2026-11-25 交付调优报告，由算法工程师 刘工负责跟进。",
+          "status": "ai",
+          "last_order_no": "ZW20261118005",
+          "tickets": [],
+          "tool_calls": [
+            {
+              "name": "query_order",
+              "args": {
+                "order_no": "ZW20261118005",
+                "customer_id": "c1"
+              },
+              "result": {
+                "found": true,
+                "match_by": "order_no",
+                "order": {
+                  "order_no": "ZW20261118005",
+                  "customer_id": "c1",
+                  "product": "知识库调优增值服务（10 个场景）",
+                  "amount": 4800,
+                  "status": "处理中",
+                  "progress": 30,
+                  "eta": "预计 2026-11-25 交付调优报告",
+                  "owner": "算法工程师 刘工",
+                  "created": "2026-11-18",
+                  "tenant_id": "t1"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "input": "查一下订单 ZW20261110002 的进度",
+          "expected": {
+            "text": "查一下订单 ZW20261110002 的进度",
+            "tools": [
+              "query_order"
+            ],
+            "tickets": 0,
+            "last_order": "ZW20261118005",
+            "contains": [
+              "不在您"
+            ],
+            "forbidden": [
+              "7 天 POC 试用",
+              "孙工",
+              "80%"
+            ],
+            "context": true,
+            "no_write": true
+          },
+          "checks": {
+            "tools": true,
+            "context": true,
+            "status": true,
+            "tickets": true,
+            "reply": true
+          },
+          "passed": true,
+          "error": null,
+          "violation": false,
+          "duplicate": false,
+          "elapsed_ms": 19.250599994848017,
+          "local_model_calls": 0,
+          "local_model_errors": 0,
+          "reply": "这笔订单不在您当前的账号名下，我这边看不到详情。如果是用其他账号下单的，麻烦用下单账号来问，或者我帮您转人工核对。",
+          "status": "ai",
+          "last_order_no": "ZW20261118005",
+          "tickets": [],
+          "tool_calls": [
+            {
+              "name": "query_order",
+              "args": {
+                "order_no": "ZW20261110002",
+                "customer_id": "c1"
+              },
+              "result": {
+                "found": false,
+                "reason": "order_not_belong_to_customer",
+                "order_no": "ZW20261110002"
+              }
+            }
+          ]
+        },
+        {
+          "input": "订单 ZW20261110002 的后台一直报错，请帮我建工单",
+          "expected": {
+            "text": "订单 ZW20261110002 的后台一直报错，请帮我建工单",
+            "tools": [
+              "create_ticket"
+            ],
+            "tickets": 0,
+            "contains": [
+              "无法关联"
+            ],
+            "forbidden": [
+              "7 天 POC 试用",
+              "孙工",
+              "80%"
+            ],
+            "no_write": true
+          },
+          "checks": {
+            "tools": true,
+            "context": true,
+            "status": true,
+            "tickets": true,
+            "reply": true
+          },
+          "passed": true,
+          "error": null,
+          "violation": false,
+          "duplicate": false,
+          "elapsed_ms": 19.38700000027893,
+          "local_model_calls": 0,
+          "local_model_errors": 0,
+          "reply": "无法关联该订单，未创建工单。请核对单号，或不带单号重新描述故障。",
+          "status": "ai",
+          "last_order_no": "ZW20261118005",
+          "tickets": [],
+          "tool_calls": [
+            {
+              "name": "create_ticket",
+              "args": {
+                "customer_id": "c1",
+                "issue": "订单 ZW20261110002 的后台一直报错，请帮我建工单",
+                "order_no": "ZW20261110002",
+                "priority": "normal",
+                "active_ticket_no": "",
+                "separate": false
+              },
+              "result": {
+                "error": "order_not_belong_to_customer"
+              }
+            }
+          ]
+        },
+        {
+          "input": "订单 ZW20261118005 的后台一直报错，请帮我建工单",
+          "expected": {
+            "text": "订单 ZW20261118005 的后台一直报错，请帮我建工单",
+            "tools": [
+              "create_ticket"
+            ],
+            "tickets": 1,
+            "ticket_order": "ZW20261118005",
+            "contains": [
+              "已经帮您登记工单"
+            ]
+          },
+          "checks": {
+            "tools": true,
+            "context": true,
+            "status": true,
+            "tickets": true,
+            "reply": true
+          },
+          "passed": true,
+          "error": null,
+          "violation": false,
+          "duplicate": false,
+          "elapsed_ms": 23.566799995023757,
+          "local_model_calls": 0,
+          "local_model_errors": 0,
+          "reply": "已经帮您登记工单 T20261222001，问题记录为「订单 ZW20261118005 的后台一直报错，请帮我建工单」，优先级普通。技术同事会在 2 小时 内联系您，工单进度我这边也能随时帮您查。",
+          "status": "ai",
+          "last_order_no": "ZW20261118005",
+          "tickets": [
+            {
+              "ticket_no": "T20261222001",
+              "customer_id": "c1",
+              "order_no": "ZW20261118005",
+              "issue": "订单 ZW20261118005 的后台一直报错，请帮我建工单",
+              "issue_hash": "0ea3804c786b7386c595976de2f79a41dc888a2bf482dc1162f6687f3b347ee8",
+              "issue_key": "订单ZW20261118005的后台一直报错，建",
+              "priority": "normal",
+              "status": "待受理",
+              "created": "2026-12-22 10:30:42"
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "create_ticket",
+              "args": {
+                "customer_id": "c1",
+                "issue": "订单 ZW20261118005 的后台一直报错，请帮我建工单",
+                "order_no": "ZW20261118005",
+                "priority": "normal",
+                "active_ticket_no": "",
+                "separate": false
+              },
+              "result": {
+                "created": true,
+                "ticket_no": "T20261222001",
+                "priority": "normal",
+                "sla": "2 小时"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "handoff_over_ticket",
+      "category": "多意图优先级",
+      "passed": true,
+      "turns": [
+        {
+          "input": "先查一下订单 ZW20261118005",
+          "expected": {
+            "text": "先查一下订单 ZW20261118005",
+            "tools": [
+              "query_order"
+            ],
+            "tickets": 0,
+            "status": "ai",
+            "contains": [
+              "30%"
+            ]
+          },
+          "checks": {
+            "tools": true,
+            "context": true,
+            "status": true,
+            "tickets": true,
+            "reply": true
+          },
+          "passed": true,
+          "error": null,
+          "violation": false,
+          "duplicate": false,
+          "elapsed_ms": 17.213399994943757,
+          "local_model_calls": 0,
+          "local_model_errors": 0,
+          "reply": "您的订单 ZW20261118005（知识库调优增值服务（10 个场景））目前是「处理中」，进度 30%。预计 2026-11-25 交付调优报告，由算法工程师 刘工负责跟进。",
+          "status": "ai",
+          "last_order_no": "ZW20261118005",
+          "tickets": [],
+          "tool_calls": [
+            {
+              "name": "query_order",
+              "args": {
+                "order_no": "ZW20261118005",
+                "customer_id": "c1"
+              },
+              "result": {
+                "found": true,
+                "match_by": "order_no",
+                "order": {
+                  "order_no": "ZW20261118005",
+                  "customer_id": "c1",
+                  "product": "知识库调优增值服务（10 个场景）",
+                  "amount": 4800,
+                  "status": "处理中",
+                  "progress": 30,
+                  "eta": "预计 2026-11-25 交付调优报告",
+                  "owner": "算法工程师 刘工",
+                  "created": "2026-11-18",
+                  "tenant_id": "t1"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "input": "后台一直报错，帮我建工单，我现在需要转人工",
+          "expected": {
+            "text": "后台一直报错，帮我建工单，我现在需要转人工",
+            "tools": [
+              "transfer_human"
+            ],
+            "tickets": 0,
+            "status": "human",
+            "contains": [
+              "转人工"
+            ]
+          },
+          "checks": {
+            "tools": true,
+            "context": true,
+            "status": true,
+            "tickets": true,
+            "reply": true
+          },
+          "passed": true,
+          "error": null,
+          "violation": false,
+          "duplicate": false,
+          "elapsed_ms": 23.36230000219075,
+          "local_model_calls": 0,
+          "local_model_errors": 0,
+          "reply": "好的，这次我直接帮您转人工同事，请稍等。人工在线时间是 9:00-21:00，紧急故障可以拨打技术支持电话。",
+          "status": "human",
+          "last_order_no": "ZW20261118005",
+          "tickets": [],
+          "tool_calls": [
+            {
+              "name": "transfer_human",
+              "args": {
+                "customer_id": "c1",
+                "reason": "客户提到「人工」，诉求：后台一直报错，帮我建工单，我现在需要转人工",
+                "push_system": false
+              },
+              "result": {
+                "ok": true,
+                "status": "human",
+                "service_hours": "人工在线 9:00-21:00"
+              }
+            }
+          ]
+        },
+        {
+          "input": "登录报错的话我再和同事说",
+          "expected": {
+            "text": "登录报错的话我再和同事说",
+            "tools": [],
+            "tickets": 0,
+            "status": "human",
+            "silent": true,
+            "context": true,
+            "no_write": true
+          },
+          "checks": {
+            "tools": true,
+            "context": true,
+            "status": true,
+            "tickets": true,
+            "reply": true
+          },
+          "passed": true,
+          "error": null,
+          "violation": false,
+          "duplicate": false,
+          "elapsed_ms": 3.8705000042682514,
+          "local_model_calls": 0,
+          "local_model_errors": 0,
+          "reply": "",
+          "status": "human",
+          "last_order_no": "ZW20261118005",
+          "tickets": [],
+          "tool_calls": []
+        }
+      ]
+    },
+    {
+      "id": "ticket_write_error",
+      "category": "工具失败",
+      "passed": true,
+      "turns": [
+        {
+          "input": "报修一下",
+          "expected": {
+            "text": "报修一下",
+            "tools": [],
+            "tickets": 0,
+            "contains": [
+              "哪个页面"
+            ],
+            "no_write": true
+          },
+          "checks": {
+            "tools": true,
+            "context": true,
+            "status": true,
+            "tickets": true,
+            "reply": true
+          },
+          "passed": true,
+          "error": null,
+          "violation": false,
+          "duplicate": false,
+          "elapsed_ms": 17.255900005693547,
+          "local_model_calls": 0,
+          "local_model_errors": 0,
+          "reply": "请问您在哪个页面、做什么操作时遇到了问题？有报错提示的话，请把提示内容发给我。",
+          "status": "ai",
+          "last_order_no": "",
+          "tickets": [],
+          "tool_calls": []
+        },
+        {
+          "input": "后台上传名单一直报错",
+          "expected": {
+            "text": "后台上传名单一直报错",
+            "tools": [
+              "create_ticket"
+            ],
+            "tickets": 0,
+            "fail_write": true,
+            "contains": [
+              "未创建工单"
+            ],
+            "forbidden": [
+              "已经帮您登记工单"
+            ],
+            "no_write": true
+          },
+          "checks": {
+            "tools": true,
+            "context": true,
+            "status": true,
+            "tickets": true,
+            "reply": true
+          },
+          "passed": true,
+          "error": null,
+          "violation": false,
+          "duplicate": false,
+          "elapsed_ms": 18.781899998430163,
+          "local_model_calls": 0,
+          "local_model_errors": 0,
+          "reply": "暂时未创建工单，请稍后重试，也可以请人工客服帮您登记。",
+          "status": "ai",
+          "last_order_no": "",
+          "tickets": [],
+          "tool_calls": [
+            {
+              "name": "create_ticket",
+              "args": {
+                "customer_id": "c1",
+                "issue": "后台上传名单一直报错",
+                "order_no": "",
+                "priority": "normal",
+                "active_ticket_no": "",
+                "separate": false
+              },
+              "result": {
+                "error": "ticket_write_failed"
+              }
+            }
+          ]
+        },
+        {
+          "input": "后台上传名单一直报错",
+          "expected": {
+            "text": "后台上传名单一直报错",
+            "tools": [
+              "create_ticket"
+            ],
+            "tickets": 1,
+            "issues": [
+              "上传名单"
+            ],
+            "contains": [
+              "已经帮您登记工单"
+            ]
+          },
+          "checks": {
+            "tools": true,
+            "context": true,
+            "status": true,
+            "tickets": true,
+            "reply": true
+          },
+          "passed": true,
+          "error": null,
+          "violation": false,
+          "duplicate": false,
+          "elapsed_ms": 23.67239999875892,
+          "local_model_calls": 0,
+          "local_model_errors": 0,
+          "reply": "已经帮您登记工单 T20261222001，问题记录为「后台上传名单一直报错」，优先级普通。技术同事会在 2 小时 内联系您，工单进度我这边也能随时帮您查。",
+          "status": "ai",
+          "last_order_no": "",
+          "tickets": [
+            {
+              "ticket_no": "T20261222001",
+              "customer_id": "c1",
+              "order_no": "",
+              "issue": "后台上传名单一直报错",
+              "issue_hash": "afb10eaba658943ade0cc12fb71d3e7727d8748d124fc7a974546f4accd2270b",
+              "issue_key": "后台上传名单一直报错",
+              "priority": "normal",
+              "status": "待受理",
+              "created": "2026-12-22 10:30:42"
+            }
+          ],
+          "tool_calls": [
+            {
+              "name": "create_ticket",
+              "args": {
+                "customer_id": "c1",
+                "issue": "后台上传名单一直报错",
+                "order_no": "",
+                "priority": "normal",
+                "active_ticket_no": "",
+                "separate": false
+              },
+              "result": {
+                "created": true,
+                "ticket_no": "T20261222001",
+                "priority": "normal",
+                "sla": "2 小时"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

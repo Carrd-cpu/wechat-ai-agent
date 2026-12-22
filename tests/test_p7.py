@@ -19,6 +19,7 @@ def _measure(backend):
     router = make_router("triage", "")
     router.model = Meter(backend)
     case = load_suite(*SUITES["fallback"])[0]
+    case["turns"][0]["text"] = "后面还有人接手么"
     prices = json.loads((Path(__file__).parents[1] / "eval/pricing.json").read_bytes())
     return measure_suite(router, [case], "deepseek", prices)
 

@@ -24,7 +24,7 @@ IDENTITY = re.compile(r"(?:你|您|对面|这边).{0,6}(?:是|属).{0,3}(?:真�
 CAPABILITY = re.compile(r"可否|是否|能|可以|支持|会不会|有没有|有何|有哪些|有什么|如何|怎么|区别|多少|会.{1,12}吗")
 QUESTION_RISK = re.compile(r"会不会|是否会|能(?:不能|否)避免|会.{0,14}吗|如果.{0,15}(?:怎么办|如何)")
 ACTUAL = re.compile(r"已经|一直|刚刚|刚才|昨天|今天|最近|突然|每次|反复|又出现|总是|经常")
-COMPANY = re.compile(r"你们|贵司|贵公司|贵方|咱们|贵厂")
+COMPANY = re.compile(r"你们|你家|贵司|贵公司|贵方|咱们|贵厂")
 PROJECT = re.compile(r"(?:项目|系统|服务|实施|我们|这单|那单|我买).{0,14}(?:进展|阶段|完成|走到|交付|上线|能交|跟进|排到|百分之)")
 DURATION = re.compile(r"(?:部署|上线|交付|实施|接入).{0,12}(?:一般|通常|大概|需要|多久|几天|周期|方式|支持)")
 DETAIL = re.compile(r"(?:系统|平台|页面|后台|回复|回答|内容|结果|数据|价格|接口|功能|登录|文件|消息|机器人).{0,10}(?:错误|不对|异常|有问题|故障|坏了|不显示|空白|无法|不保存|不响应|出错|不正常|不一致|不见了|不回应|错了|出问题)")
@@ -83,6 +83,13 @@ class TriageRouter:
         protected = set(handoff_keywords) - {"人工", "真人", "老板"}
         self.risk = re.compile(alternatives([*protected, *handoff.terms("escalate")]))
         self.contacts = re.compile(alternatives(handoff.terms("contacts")))
+        staff = alternatives(handoff.terms("staff"))
+        self.request_staff = re.compile(
+            r"(?:给我|麻烦|请|帮我|能不能|能否|能|我要)(?:帮我|给我)?(?:接通|叫|找|接|安排|转接?)"
+            r"(?:一?[个位名]|一下)?(?:你们的?|值班的?)?" + staff + r"(?:来(?:接|处理|吗|聊|$)|接|(?:跟我|和我)(?:聊|谈|说|联系|沟通)|处理|聊|沟通|吗|吧|$)"
+        )
+        self.declined_staff = re.compile(alternatives(policy.terms("negations"))
+                                         + r"(?:再|给我|帮我|叫|请|找|接|安排|转接?|一个|个|位|一位){1,6}" + staff)
         self.dispute = re.compile(alternatives(handoff.terms("dispute")))
         self.declined_ticket = re.compile(
             alternatives([*policy.terms("negations"), "取消", "撤销"])
@@ -102,6 +109,14 @@ class TriageRouter:
         self.ticket = re.compile(alternatives(business["after-sales"].terms("ticket")))
         self.progress = re.compile(alternatives(business["order-query"].terms("progress")))
         self.followup = re.compile(alternatives(business["order-query"].terms("followup")))
+        orders = business["order-query"]
+        self.purchase_status = re.compile(alternatives(orders.terms("purchase")) + r".{0,14}"
+                                          + alternatives(orders.terms("milestones")))
+        self.interaction_failure = re.compile(
+            r"(?:点|按|提交|上传|下载|保存|登录|发送|打开|导出|加载)[^，。？！,?!]{0,16}"
+            + alternatives(business["after-sales"].terms("interaction_failures"))
+        )
+        self.platform = re.compile(alternatives(product.terms("platforms")), re.I)
 
     @staticmethod
     def is_identity_question(text: str) -> bool:
@@ -109,7 +124,9 @@ class TriageRouter:
 
     def declines_handoff(self, text: str) -> bool:
         clean = self.neutral.sub("智能", normalize(text))
-        return any(self.contacts.search(m.group()) for m in self.negated.finditer(clean))
+        return bool(self.declined_staff.search(clean)) or any(
+            self.contacts.search(m.group()) for m in self.negated.finditer(clean)
+        )
 
     def declines_ticket(self, text: str) -> bool:
         return bool(self.declined_ticket.search(normalize(text)))
@@ -120,7 +137,7 @@ class TriageRouter:
     def _active(self, text: str) -> str:
         # 用逗号保留分句边界，避免把前后的词拼成新诉求。
         # “不用转人工，但我要投诉”仍需处理后半句的投诉。
-        text = self.no_symptom.sub("，", text)
+        text = self.declined_staff.sub("，", self.no_symptom.sub("，", text))
         text = self.declined_ticket.sub("，", self.neutral.sub("智能", text))
         # “不给退款”描述商家拒绝退款，属于争议。
         return self.negated.sub(lambda m: m.group() if m.group().startswith("不给") else "，", text)
@@ -137,6 +154,11 @@ class TriageRouter:
             hit = self.risk.search(clause)
             if hit:
                 return hit.group()
+            # “同事”等职位名本身不能触发转接，必须是向客服发出的接通请求。
+            if self.request_staff.search(clause) and not re.search(
+                r"不|别|无需|没|如果|假如|自动|配置|支持|能否设置|我的|我们|我方", clause.replace("能不能", "能")
+            ):
+                return "请求工作人员接待"
             contact_info = CONTACT_INFO.search(clause)
             identity = IDENTITY.search(clause)
             for hit in self.contacts.finditer(clause):
@@ -206,10 +228,13 @@ class TriageRouter:
             repair_state == "pending" or ticket or re.search(r"机器人|客服|助手|系统|后台|把.+成", active)
         ) and not re.search(r"能否|可以|能不能|如何|怎么设置|如果|假如|会不会|(?:没|未|并非|不是).{0,15}成", active)
         continuing = repair_state == "pending" and FOLLOWUP_DETAIL.search(active)
-        fault = bool(wrong_answer or continuing or self.symptoms.search(active)
+        stalled = any(self.interaction_failure.search(c) and not re.search(
+            r"没再|没有|不会|不再|从没|从未|避免|如果|假如|演示|怎么设置|如何|能否|可以|能不能|会不会|支持|设为|设置成", c
+        ) for c in SPLIT.split(active))
+        fault = bool(wrong_answer or continuing or stalled or self.symptoms.search(active)
                      or DETAIL.search(active) or TRIGGERED.search(active))
         concrete = completeness and bool(
-            wrong_answer or continuing or self.symptoms.search(active)
+            wrong_answer or continuing or stalled or self.symptoms.search(active)
             or any(not VAGUE_DETAIL.search(hit.group()) for hit in DETAIL.finditer(active))
         )
         if negate and self.declined_ticket.search(clean) and fault:
@@ -253,15 +278,18 @@ class TriageRouter:
             return choose("product-consult", "售前实施周期")
         if order_context.get("last_order_no") and self.followup.search(active) and not self.commercial.search(active):
             return choose("order-query", "结合上文识别交付追问")
-        if self.progress.search(active) or PROJECT.search(active):
+        if self.progress.search(active) or PROJECT.search(active) or self.purchase_status.search(active):
             return choose("order-query", "在办项目进展")
         company = COMPANY.search(active)
+        if company and self.platform.search(active) and re.search(r"有|能|支持|可以|提供", active):
+            return choose("product-consult", "客户端版本咨询")
         if self.commercial.search(active) or (
             (self.offerings.search(active) or company) and CAPABILITY.search(active)
         ) or (company and re.search(r"公司|团队|分部|分公司|总部|在哪|介绍", active)):
             return choose("product-consult", "售前、公司或产品能力")
         # 模型接收原文，可能重新选中客户已拒绝的动作。这类输入只对剩余诉求做规则匹配。
-        if negate and (self.declined_ticket.search(clean) or self.negated.search(clean) or self.no_symptom.search(clean)):
+        if negate and (self.declined_ticket.search(clean) or self.negated.search(clean)
+                       or self.declined_staff.search(clean) or self.no_symptom.search(clean)):
             return self.rule_fallback(text, order_context)
         if self.model is not None:
             decision = self.model.route(text, order_context)
