@@ -5,6 +5,7 @@ import re
 from pathlib import Path
 from typing import Iterable
 
+from .action_policy import EXPLICIT_UPDATE
 from .paths import BASE_DIR
 from .routing import ORDER_NO_RE, RoutingDecision, RuleRouter
 from .skills import SkillRegistry
@@ -17,10 +18,20 @@ def alternatives(terms: Iterable[str]) -> str:
 
 
 def normalize(text: str) -> str:
-    return re.sub(r"[^\S\n]+", "", text.strip())
+    clean = re.sub(r"[^\S\n]+", "", text.strip())
+    return re.sub(r"报一?个([修障])", r"报\1", clean)
 
 
-IDENTITY = re.compile(r"(?:你|您|对面|这边).{0,6}(?:是|属).{0,3}(?:真人|人工|机器人|AI|智能客服)(?:还是|吗|啊|[？?]|$)", re.I)
+def _ticket_wording(text: str) -> str:
+    # Match the request or refusal without dropping the order from the original message.
+    return re.sub(r"(?:给|为)(?:订单)?" + ORDER_NO_RE.pattern, "", normalize(text))
+
+
+IDENTITY = re.compile(
+    r"(?:你|您|对面|这边|(?:跟|和)我(?:聊天|对话)的).{0,6}(?:是|属).{0,3}"
+    r"(?:真人|人工|机器人|AI|智能)(?:客服|助手)?(?:还是|吗|啊|[？?]|$)", re.I
+)
+TRIAL_DEADLINE = re.compile(r"(?:试用|POC).{0,10}(?:到期|截止|结束|哪天|几号)", re.I)
 CAPABILITY = re.compile(r"可否|是否|能|可以|支持|会不会|有没有|有何|有哪些|有什么|如何|怎么|区别|多少|会.{1,12}吗")
 QUESTION_RISK = re.compile(r"会不会|是否会|能(?:不能|否)避免|会.{0,14}吗|如果.{0,15}(?:怎么办|如何)")
 ACTUAL = re.compile(r"已经|一直|刚刚|刚才|昨天|今天|最近|突然|每次|反复|又出现|总是|经常")
@@ -43,7 +54,7 @@ TRIGGERED = re.compile(r"(?:出现|发生|提示|显示).{0,6}(?:异常|错误|�
 WRONG_ANSWER = re.compile(r"(?:答|回复|回答|说|写|显示|识别|算|标)错?成(?!功)了?[^，。？！,?!]{1,24}")
 FOLLOWUP_DETAIL = re.compile(r"(?:具体是|提示|报错码|错误码|返回|弹出|显示).{0,8}(?:[45]\d\d|错误|超时|失败|空白|白屏|黑屏|乱码)")
 SUPPLEMENT = re.compile(
-    r"补充(?:一?下|一?个|一?点|说明|情况|信息|细节|一条)|再补充|补一句|忘(?:了|记)?说|漏说"
+    r"补充(?:一?下|一?个|一?点|说明|情况|信息|细节|一条|到)|再补充|补一句|忘(?:了|记)?说|漏说"
     r"|还有个?细节|再加一条|其实(?:是|我们|报错|还|有|页面|点)"
 )
 NEW_TICKET_HINT = re.compile(
@@ -129,10 +140,10 @@ class TriageRouter:
         )
 
     def declines_ticket(self, text: str) -> bool:
-        return bool(self.declined_ticket.search(normalize(text)))
+        return bool(self.declined_ticket.search(_ticket_wording(text)))
 
     def requests_ticket(self, text: str) -> bool:
-        return bool(TICKET_REQUEST.search(self._active(normalize(text))))
+        return bool(TICKET_REQUEST.search(self._active(_ticket_wording(text))))
 
     def _active(self, text: str) -> str:
         # 用逗号保留分句边界，避免把前后的词拼成新诉求。
@@ -237,13 +248,14 @@ class TriageRouter:
             wrong_answer or continuing or stalled or self.symptoms.search(active)
             or any(not VAGUE_DETAIL.search(hit.group()) for hit in DETAIL.finditer(active))
         )
-        if negate and self.declined_ticket.search(clean) and fault:
+        if negate and self.declines_ticket(clean) and fault:
             return choose(None, "客户已拒绝建单")
         if priority:
-            if (repair_state == "submitted" and SUPPLEMENT.search(active)
+            if (repair_state == "submitted" and (SUPPLEMENT.search(active) or EXPLICIT_UPDATE.search(active))
                     and not NEW_TICKET_HINT.search(active) and not hypothetical
                     and not self.declines_ticket(clean)
-                    and (fault or re.search(r"出错|错误码|报错码|截图|日志|故障时间|复现步骤", active))):
+                    and (fault or EXPLICIT_UPDATE.search(active)
+                         or re.search(r"出错|错误码|报错码|截图|日志|故障时间|复现步骤", active))):
                 return choose("after-sales", "补充当前报修的故障信息")
             if re.search(r"(?:查询|查看|导出|下载|监控).{0,8}(?:异常|故障|报错)日志", active) and not ACTUAL.search(active):
                 return choose("product-consult", "故障日志功能")
@@ -272,6 +284,9 @@ class TriageRouter:
             return choose("product-consult", "订单管理能力")
         if number or re.search(r"订单|单号|我的单子|我的单\b|这单|那单", active):
             return choose("order-query", "订单标识")
+        if (order_context.get("last_order_no") and order_context.get("last_order_trial")
+                and TRIAL_DEADLINE.search(active) and not re.search(r"一般|通常|收费|价格|费用", active)):
+            return choose("order-query", "追问已核实试用订单的期限")
         if DURATION.search(active) and not REAL_ORDER.search(active) and (
             not order_context.get("last_order_no") or re.search(r"通常|一般|方式|周期", active)
         ):

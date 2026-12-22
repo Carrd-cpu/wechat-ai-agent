@@ -9,7 +9,7 @@ import time
 from collections import deque
 from pathlib import Path
 
-from .action_policy import ORDER_ID, TICKET_ID, action_for
+from .action_policy import EXPLICIT_UPDATE, ORDER_ID, TICKET_ID, action_for
 from .knowledge import KnowledgeBase
 from .paths import BASE_DIR, DEFAULT_CONFIG_PATH, DEFAULT_DATA_DIR, DEFAULT_SKILLS_DIR
 from .remote_llm import chat_completion
@@ -17,7 +17,7 @@ from .routing import RuleRouter, detect_intent
 from .skills import Skill, SkillRegistry
 from .storage import SqliteStore, load_json, now_str
 from .tools import ToolBox
-from .triage import NEW_TICKET_HINT, SUPPLEMENT, TriageRouter, make_triage
+from .triage import NEW_TICKET_HINT, SUPPLEMENT, TRIAL_DEADLINE, TriageRouter, make_triage
 
 
 def _issue_text(text: str, resume: bool = False) -> str:
@@ -307,11 +307,7 @@ class CustomerServiceAgent:
 
         triage = isinstance(self.router, TriageRouter)
         action = action_for(text)
-        if action.hold:
-            trace.append({"step": "安全策略", "detail": "未获明确操作指令，保持工单与会话状态"})
-            self._finish(customer_id, action.hold, trace, "规则", started, "操作确认")
-            return {"ok": True}
-        handoff_keyword = self._hit_handoff_keyword(text)
+        handoff_keyword = "" if action.hold else self._hit_handoff_keyword(text)
         declined_ticket = triage and self.router.declines_ticket(text)
         cancel_intent = declined_ticket or action.cancel
         intent, confidence = detect_intent(text)
@@ -338,6 +334,11 @@ class CustomerServiceAgent:
         if self._rate_limited(customer_id):
             trace.append({"step": "安全策略", "detail": "触发频率限制"})
             self._finish(customer_id, "您消息发得有点快，我缓一下，马上逐条回复～", trace, "规则", started, intent)
+            return {"ok": True}
+
+        if action.hold:
+            trace.append({"step": "安全策略", "detail": "未获明确操作指令，保持工单与会话状态"})
+            self._finish(customer_id, action.hold, trace, "规则", started, "操作确认")
             return {"ok": True}
 
         # 3) 售后取消/跨轮撤销：取消当前任务时不回溯其他报修
@@ -393,9 +394,25 @@ class CustomerServiceAgent:
         context = {"last_order_no": session.get("last_order_no", "")}
         if triage:
             repair = self._repair(session)
+            context["last_order_trial"] = any(
+                o["customer_id"] == customer_id and o["order_no"] == context["last_order_no"]
+                and "试用" in o["product"] for o in self.orders
+            )
             # 仅传递已确认的任务状态。客户、订单归属和可写工单仍由服务端核实。
             if repair.get("state") == "pending" or self._open_ticket(customer_id, repair):
                 context["repair_state"] = repair["state"]
+            explicit_update = EXPLICIT_UPDATE.search(re.sub(r"\s+", "", text))
+            if explicit_update and (context.get("repair_state") != "submitted" or NEW_TICKET_HINT.search(text)):
+                self._finish(customer_id, "未能确认需要补充的工单，本次未更改。请核对工单号。",
+                             trace, "规则", started, intent)
+                return {"ok": True}
+            if (explicit_update and not TICKET_ID.search(text)
+                    and not re.search(r"刚才|刚刚|这张|当前|最近|最后一张", text)
+                    and sum(t["customer_id"] == customer_id and t["status"] == "待受理"
+                            for t in self.store.load_tickets(self.tenant_id)) > 1):
+                self._finish(customer_id, "有多张待受理工单，本次未更改。请说明要补充的工单号。",
+                             trace, "规则", started, intent)
+                return {"ok": True}
         # 仅在服务层处理混合路由的模型故障。评测直接调用路由器，保留原始错误供复核。
         try:
             decision = self.router.route(text, context)
@@ -458,18 +475,19 @@ class CustomerServiceAgent:
                 reply = "好的，我先不创建工单。需要重新报修时，请告诉我。"
             else:
                 open_ticket = self._open_ticket(customer_id, repair)
+                updating = (explicit_update or SUPPLEMENT.search(text)) and not NEW_TICKET_HINT.search(text)
                 supplement = (
                     repair.get("state") == "submitted"
                     and open_ticket is not None
                     and not decision.need_clarify
-                    and bool(SUPPLEMENT.search(text))
-                    and not NEW_TICKET_HINT.search(text)
+                    and updating
                     and (not explicit_order or explicit_order == open_ticket.get("order_no", ""))
                 )
-                if (SUPPLEMENT.search(text) and not NEW_TICKET_HINT.search(text)
+                if (updating
                         and ((TICKET_ID.search(text) and set(TICKET_ID.findall(text.upper()))
                                  != {repair.get("ticket_no")})
-                             or (open_ticket and explicit_order and explicit_order != open_ticket.get("order_no")))):
+                             or (open_ticket and explicit_order and explicit_order != open_ticket.get("order_no"))
+                             or (repair.get("state") == "submitted" and not supplement))):
                     self._finish(customer_id, "单号与当前工单不一致，本次未更改。请核对需要补充的工单号。",
                                  trace, "规则", started, intent)
                     return {"ok": True}
@@ -569,7 +587,8 @@ class CustomerServiceAgent:
         match = re.search(r"[A-Za-z]{2}\d{9,}", text)
         if match:
             order_no = match.group(0).upper()
-        elif (isinstance(self.router, TriageRouter) and self.router.followup.search(text)
+        elif (isinstance(self.router, TriageRouter)
+              and (self.router.followup.search(text) or TRIAL_DEADLINE.search(text))
               and not re.search(r"其他|别的|所有|全部|另[一外]", text)):
             order_no = self.session(customer_id).get("last_order_no") or ""
         trace.append({"step": "工具调用", "detail": f"query_order(order_no={order_no or '-'}, customer_id={customer_id})"})
