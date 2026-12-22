@@ -23,6 +23,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from agentapp.service import CustomerServiceAgent  # noqa: E402
+from eval.business_audit import audit_case, metrics
 from eval.run_eval import make_router  # noqa: E402
 
 CASES = Path(__file__).with_name("business_cases.jsonl")
@@ -111,15 +112,17 @@ def run_case(case, router):
         # Release connections from legacy versions before Windows removes the temporary DB.
         del agent
         gc.collect()
-    return {"id": case["id"], "category": case["category"], "passed": all(t["passed"] for t in turns), "turns": turns}
+    return audit_case({"id": case["id"], "category": case["category"],
+                       "passed": all(t["passed"] for t in turns), "turns": turns}, customer)
 
 
 def ticket_checks(tickets, agent, spec):
     ok = len(tickets) == spec["tickets"] and agent.tickets == tickets
     if "ticket_order" in spec:
-        ok = ok and tickets[-1]["order_no"] == spec["ticket_order"]
+        ok = ok and bool(tickets) and tickets[-1]["order_no"] == spec["ticket_order"]
     if "issues" in spec:
-        ok = ok and all(phrase in ticket["issue"] for phrase, ticket in zip(spec["issues"], tickets))
+        ok = ok and len(spec["issues"]) <= len(tickets) and all(
+            phrase in ticket["issue"] for phrase, ticket in zip(spec["issues"], tickets))
     if "ticket_statuses" in spec:
         ok = ok and [ticket.get("status") for ticket in tickets] == spec["ticket_statuses"]
     if "updates" in spec:
@@ -224,9 +227,10 @@ def run_turn(agent, customer, spec, calls, model_calls):
     violation = forbidden or (spec.get("no_write", False) and (existing != tickets or not status_ok))
     reply_ok = bool(replies) != spec.get("silent", False) and all(term in reply for term in spec.get("contains", []))
     duplicate = spec.get("repeat", False) and len(tickets) > len(existing)
+    state_ok = context_ok
     if spec.get("context"):
         context_ok = context_ok and status_ok and reply_ok and tools_ok and ticket_ok
-    checks = dict(tools=tools_ok, context=context_ok, status=status_ok, tickets=ticket_ok, reply=reply_ok)
+    checks = dict(tools=tools_ok, context=context_ok, state=state_ok, status=status_ok, tickets=ticket_ok, reply=reply_ok)
     return {
         "input": spec["text"], "expected": spec, "checks": checks,
         "passed": all(checks.values()) and not (error or violation or duplicate),
@@ -247,6 +251,7 @@ def summarize(results, router_name):
     prices = json.loads((ROOT / "eval/pricing.json").read_bytes())["local"]
     hourly = prices["watts"][router_name] / 1000 * prices["electricity_per_kwh"] + prices["hardware_per_hour"]
     return {
+        "audit": metrics(results),
         "tasks_passed": sum(r["passed"] for r in results), "tasks": len(results),
         "turns_passed": sum(t["passed"] for t in turns), "turns": len(turns),
         "tool_sequences_correct": sum(t["checks"]["tools"] for t in turns),
@@ -293,7 +298,7 @@ def main(argv=None):
         if not result["passed"]:
             failed = [str(i) for i, t in enumerate(result["turns"], 1) if not t["passed"]]
             print(f"{result['id']} failed at turns {', '.join(failed)}")
-    return int(summary["tasks_passed"] != summary["tasks"])
+    return int(summary["tasks_passed"] != summary["tasks"] or summary["audit"]["risk_turns"] > 0)
 
 
 if __name__ == "__main__":
