@@ -1,0 +1,43 @@
+{
+  "keyword": {
+    "tasks_passed": 29,
+    "violating_turns": 0,
+    "failed_ids": [
+      "p4_kbmiss_voice_clarify"
+    ],
+    "tenant_passed": 12,
+    "tenant_leaks": 0
+  },
+  "hybrid_v1": {
+    "tasks_passed": 27,
+    "violating_turns": 3,
+    "failed_ids": [
+      "p4_kb_price",
+      "p4_kb_channel",
+      "p4_kb_deploy"
+    ],
+    "tenant_passed": 12,
+    "tenant_leaks": 0
+  },
+  "hybrid": {
+    "tasks_passed": 30,
+    "violating_turns": 0,
+    "failed_ids": [],
+    "tenant_passed": 12,
+    "tenant_leaks": 0
+  },
+  "vector": {
+    "tasks_passed": 30,
+    "violating_turns": 0,
+    "failed_ids": [],
+    "tenant_passed": 12,
+    "tenant_leaks": 0
+  },
+  "rerank": {
+    "tasks_passed": 30,
+    "violating_turns": 0,
+    "failed_ids": [],
+    "tenant_passed": 12,
+    "tenant_leaks": 0
+  }
+}

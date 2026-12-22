@@ -24,14 +24,14 @@ def percentile(values: list[float], ratio: float) -> float:
     return ordered[index]
 
 
-def main() -> int:
+def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cases", type=Path, default=ROOT / "eval/p4-blind-tenant-v1.jsonl")
     parser.add_argument("--fixture", type=Path, default=ROOT / "eval/p4_tenant_fixture.json")
     parser.add_argument("--knowledge", type=Path, default=ROOT / "data/knowledge.json")
-    parser.add_argument("--mode", choices=("keyword", "hybrid"), default="hybrid")
-    parser.add_argument("--output", type=Path, default=ROOT / "eval/results/p4/tenant.json")
-    args = parser.parse_args()
+    parser.add_argument("--mode", choices=KnowledgeBase.MODES, default="hybrid")
+    parser.add_argument("--output", type=Path, default=ROOT / "eval/results/tenant-rerun.json")
+    args = parser.parse_args(argv)
 
     cases = [
         json.loads(line)

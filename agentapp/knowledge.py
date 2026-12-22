@@ -1,4 +1,4 @@
-"""Knowledge retrieval: keyword + character-bigram baseline and lexical hybrid mode."""
+"""Tenant-scoped lexical retrieval with optional local dense ranking."""
 
 from __future__ import annotations
 
@@ -104,8 +104,33 @@ def _keyword_part(query_norm: str, keywords: list[str]) -> float:
     return score
 
 
+def _specific_evidence(query: str, item: dict) -> bool:
+    """Long questions dilute bigram coverage. Require both a topic and an intent."""
+    keywords = set(item.get("keywords", []))
+    if "价格" in keywords and re.search(r"价格|年费|预算", query):
+        return bool(re.search(r"(?:这套|你们的?|贵司的?)(?:智能客服|系统|产品|软件)|基础版|标准版|私有化部署", query))
+    if "接入" in keywords and re.search(r"能接|接入|对接|支持|能.{0,4}接|接到", query):
+        return any(len(k) >= 2 and k in query for k in keywords - {"渠道", "接入", "对接"})
+    if "部署" in keywords and re.search(r"多久|几周|几天|周期|多长时间", query):
+        return len({k for k in keywords if k in query} - {"多久", "周期"}) >= 2
+    return False
+
+
+def _unsupported_scope(query: str, item: dict) -> bool:
+    """Do not quote general terms for an unsupported edition, discount or channel."""
+    evidence = _normalize(item.get("title", "") + item.get("content", "") + "".join(item.get("keywords", [])))
+    for term in re.findall(r"折扣|打折|优惠|开源|驻场|钉钉|飞书|收银系统|发票抬头|按月|月付|月费", query):
+        if term not in evidence:
+            return True
+    # A named edition must be present in the same source as its answer.
+    for match in re.finditer(r"([\u4e00-\u9fffA-Za-z0-9]{2}版)(?!本)", query):
+        if match.group() not in evidence:
+            return True
+    return False
+
+
 class KnowledgeBase:
-    MODES = ("keyword", "hybrid")
+    MODES = ("keyword", "hybrid_v1", "hybrid", "vector", "rerank")
 
     def __init__(self, items: list[dict], mode: str = "hybrid"):
         if mode not in self.MODES:
@@ -186,13 +211,23 @@ class KnowledgeBase:
             for token in set(tokens):
                 df[token] = df.get(token, 0) + 1
 
-        scored: list[tuple[dict, float]] = []
-        for item, doc_tokens in docs:
+        semantic = self.mode in ("vector", "rerank")
+        if semantic:
+            from .semantic import relevance, similarities
+            passages = [item["title"] + " " + item.get("content", "") for item in items]
+            dense = similarities(query, passages)
+        candidates = []
+        for i, (item, doc_tokens) in enumerate(docs):
             if not doc_tokens:
                 continue
             coverage = len(query_unique & set(doc_tokens)) / len(query_unique)
-            # One matching generic word is not enough evidence to answer.
-            if coverage < 0.4:
+            if self.mode != "hybrid_v1" and _unsupported_scope(query_norm, item):
+                continue
+            supported = coverage >= 0.4
+            if self.mode != "hybrid_v1":
+                supported = supported or _specific_evidence(query_norm, item)
+            # Cosine may recall weak lexical matches, but cannot override scope/number checks.
+            if not supported and not (semantic and dense[i] >= 0.62 and coverage > 0):
                 continue
             # Quantity questions need an actual number in the cited entry.
             if _asks_quantity(query) and not re.search(r"\d", item.get("content", "")):
@@ -211,7 +246,14 @@ class KnowledgeBase:
             keyword = _keyword_part(query_norm, item.get("keywords", []))
             bm25_part = 3.0 * bm25 / (bm25 + 5.0)
             score = keyword + bm25_part + 1.5 * coverage
+            if semantic:
+                score += 4.0 * (dense[i] - 0.45)
             if score >= threshold:
-                scored.append((item, round(score, 2)))
-        scored.sort(key=lambda pair: pair[1], reverse=True)
-        return scored[:top_k]
+                candidates.append((i, round(score, 2)))
+        candidates.sort(key=lambda pair: pair[1], reverse=True)
+        if self.mode == "rerank" and candidates:
+            short = candidates[:max(4, top_k)]
+            scores = relevance(query, [passages[i] for i, _ in short])
+            candidates = [(i, score + 5.0 * rel) for (i, score), rel in zip(short, scores)]
+            candidates.sort(key=lambda pair: pair[1], reverse=True)
+        return [(items[i], round(score, 2)) for i, score in candidates[:top_k]]

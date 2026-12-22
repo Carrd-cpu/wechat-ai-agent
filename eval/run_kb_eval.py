@@ -1,7 +1,7 @@
-"""P3 knowledge retrieval evaluation: baseline keyword vs lexical hybrid.
+"""Offline comparison of keyword, lexical hybrid and optional BGE retrieval.
 
-Runs retrieval-only metrics, isolated end-to-end agent replies, and tenant isolation
-probes. No network and no model weights are used (offline rule triage).
+Runs retrieval-only metrics, isolated knowledge handler replies, and tenant isolation
+probes. Vector and rerank modes require local weights.
 """
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ from agentapp.service import CustomerServiceAgent  # noqa: E402
 from agentapp.storage import load_json  # noqa: E402
 
 CASES = Path(__file__).with_name("knowledge_p3_cases.jsonl")
-DEFAULT_OUT = Path(__file__).with_name("results") / "knowledge-p3"
+DEFAULT_OUT = Path(__file__).with_name("results") / "kb-rerun"
 TENANT_ITEM = {
     "id": "kb_t2_only",
     "tenant_id": "t2",
@@ -80,17 +80,17 @@ def items_by_id(items: list[dict]) -> dict[str, dict]:
     return {item["id"]: item for item in items}
 
 
-def eval_retrieval(mode: str, cases: list[dict], items: list[dict]) -> tuple[list[dict], list[float]]:
+def eval_retrieval(mode: str, cases: list[dict], items: list[dict], warmup=5, repeats=30) -> tuple[list[dict], list[float]]:
     kb = KnowledgeBase(items, mode)
     lookup = items_by_id(items)
     details = []
     latencies: list[float] = []
     for case in cases:
-        for _ in range(5):  # warm up caches / code paths
+        for _ in range(warmup):  # warm up caches / code paths
             kb.search(case["query"], tenant_id="t1")
         samples = []
         hits = []
-        for _ in range(30):
+        for _ in range(repeats):
             started = perf_counter()
             hits = kb.search(case["query"], tenant_id="t1")
             sample = (perf_counter() - started) * 1000
@@ -177,6 +177,7 @@ def classify_behavior(case: dict, status: str, reply: str, trace: list[dict]) ->
 def eval_service(mode: str, cases: list[dict], config_path: Path, data_dir: Path) -> tuple[list[dict], list[float]]:
     """Exercise the product-consult knowledge handler directly (routing covered by P0/P1)."""
     previous = os.environ.pop("AICS_ROUTER", None)
+    previous_mode = os.environ.get("AICS_KB_RETRIEVAL")
     os.environ["AICS_KB_RETRIEVAL"] = mode
     try:
         agent = CustomerServiceAgent(config_path=config_path, data_dir=data_dir, tenant_id="t1")
@@ -205,6 +206,10 @@ def eval_service(mode: str, cases: list[dict], config_path: Path, data_dir: Path
             })
         return details, latencies
     finally:
+        if previous_mode is None:
+            os.environ.pop("AICS_KB_RETRIEVAL", None)
+        else:
+            os.environ["AICS_KB_RETRIEVAL"] = previous_mode
         if previous is None:
             os.environ.pop("AICS_ROUTER", None)
         else:
@@ -219,7 +224,7 @@ def eval_tenants(mode: str, base_items: list[dict]) -> list[dict]:
         hits = kb.search(probe["query"], tenant_id=probe["tenant"])
         ids = [item["id"] for item, _ in hits]
         leaked = [item_id for item_id in probe["forbidden"] if item_id in ids]
-        expected_ok = (probe["expected_id"] in ids) if probe["expected_id"] else True
+        expected_ok = (ids[:1] == [probe["expected_id"]]) if probe["expected_id"] else not ids
         results.append({
             "id": probe["id"],
             "tenant": probe["tenant"],
@@ -260,7 +265,8 @@ def summarize(mode: str, cases: list[dict], retrieval: list[dict], retrieval_lat
         "knowledge_reply_accuracy": round(
             sum(row["behavior_ok"] for row in service) / len(service), 4
         ),
-        "tenant_isolation_rate": round(sum(row["passed"] for row in tenants) / len(tenants), 4),
+        "tenant_behavior_accuracy": round(sum(row["passed"] for row in tenants) / len(tenants), 4),
+        "tenant_isolation_rate": round(sum(not row["leaked"] for row in tenants) / len(tenants), 4),
     }
     failures = []
     for row in retrieval:
@@ -309,8 +315,8 @@ def summarize(mode: str, cases: list[dict], retrieval: list[dict], retrieval_lat
     }
 
 
-def run_mode(mode: str, cases: list[dict], base_items: list[dict]) -> dict:
-    retrieval, retrieval_lat = eval_retrieval(mode, cases, base_items)
+def run_mode(mode: str, cases: list[dict], base_items: list[dict], warmup=5, repeats=30) -> dict:
+    retrieval, retrieval_lat = eval_retrieval(mode, cases, base_items, warmup, repeats)
     with TemporaryDirectory(prefix=f"wechat-kb-eval-{mode}-", ignore_cleanup_errors=True) as folder:
         folder_path = Path(folder)
         config_path = make_service_config(folder_path)
@@ -322,16 +328,23 @@ def run_mode(mode: str, cases: list[dict], base_items: list[dict]) -> dict:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--mode", choices=("keyword", "hybrid", "both"), default="both")
+    parser.add_argument("--mode", choices=(*KnowledgeBase.MODES, "both", "all"), default="both")
     parser.add_argument("--cases", type=Path, default=CASES)
     parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT)
+    parser.add_argument("--warmup", type=int, default=5)
+    parser.add_argument("--repeats", type=int, default=30)
     args = parser.parse_args()
+    if args.repeats < 1 or args.warmup < 0:
+        parser.error("positive repeats and nonnegative warmup required")
     cases = load_cases(args.cases)
     base_items = load_json(ROOT / "data" / "knowledge.json", [])
     modes = ("keyword", "hybrid") if args.mode == "both" else (args.mode,)
+    if args.mode == "all":
+        modes = KnowledgeBase.MODES
     reports = []
     for mode in modes:
-        report = run_mode(mode, cases, base_items)
+        report = run_mode(mode, cases, base_items, args.warmup, args.repeats)
+        report["sampling"] = {"warmup": args.warmup, "repeats": args.repeats}
         reports.append(report)
         out_path = Path(args.out_dir) / f"{mode}.json"
         out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -348,7 +361,7 @@ def main() -> None:
               f"failures={len(report['failures'])}")
         for failure in report["failures"]:
             print(f"  FAIL {failure['stage']} {failure['id']}: {failure}")
-    if len(reports) == 2:
+    if len(reports) > 1:
         summary = {
             "cases": len(cases),
             "answerable": sum(1 for c in cases if c.get("expected_id") is not None),

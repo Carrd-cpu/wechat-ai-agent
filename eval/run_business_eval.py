@@ -8,6 +8,7 @@ import gc
 import inspect
 import json
 import math
+import os
 from pathlib import Path
 import shutil
 import sqlite3
@@ -262,14 +263,14 @@ def summarize(results, router_name):
     }
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--router", choices=("triage", "triage_v5"), default="triage")
     parser.add_argument("--model-dir", default="G:/AI/models/Qwen3-1.7B-base")
     parser.add_argument("--adapter-dir")
     parser.add_argument("--cases", type=Path, default=CASES)
     parser.add_argument("--output", type=Path)
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     cases = [json.loads(line) for line in args.cases.read_text(encoding="utf-8").splitlines() if line.strip()]
     router = make_router(args.router, args.model_dir, args.adapter_dir)
     if router.model is not None:
@@ -280,7 +281,12 @@ def main():
     summary = summarize(results, args.router)
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
-        payload = {"router": args.router, "summary": summary, "cases": results}
+        mode = os.environ.get("AICS_KB_RETRIEVAL") or json.loads((ROOT / "config.json").read_bytes()).get(
+            "knowledge", {}).get("retrieval", "hybrid")
+        if mode in {"vector", "rerank"}:
+            # The CPU-only triage power assumption does not apply to GPU retrieval.
+            summary["estimated_cny_per_1000_turns"] = None
+        payload = {"router": args.router, "retrieval": mode, "summary": summary, "cases": results}
         args.output.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(summary, ensure_ascii=False, indent=2))
     for result in results:

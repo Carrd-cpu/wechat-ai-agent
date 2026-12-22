@@ -1,0 +1,333 @@
+{
+  "mode": "rerank",
+  "probes": 12,
+  "passed": 12,
+  "failed": 0,
+  "leaked_probes": 0,
+  "wrong_expected_top1": 0,
+  "isolation_rate": 1.0,
+  "by_tenant": {
+    "t1": {
+      "probes": 5,
+      "passed": 5,
+      "leaked_probes": 0
+    },
+    "t2": {
+      "probes": 7,
+      "passed": 7,
+      "leaked_probes": 0
+    }
+  },
+  "elapsed_ms": {
+    "mean": 13.663,
+    "p95": 27.6552,
+    "max": 27.6552
+  },
+  "failures": [],
+  "details": [
+    {
+      "id": "p4_t01",
+      "tenant_id": "t1",
+      "query": "港口专享版的岸桥排班模块是怎么安排班次的？",
+      "expect_top1": null,
+      "forbidden_ids": [
+        "kb_t2_p4_harbor"
+      ],
+      "returned": [],
+      "returned_ids": [],
+      "expected_ok": true,
+      "leaked": [],
+      "passed": true,
+      "elapsed_ms": 11.1024
+    },
+    {
+      "id": "p4_t02",
+      "tenant_id": "t1",
+      "query": "堆场调度是港口专享版自带的吗，还是需要另外开通？",
+      "expect_top1": null,
+      "forbidden_ids": [
+        "kb_t2_p4_harbor"
+      ],
+      "returned": [],
+      "returned_ids": [],
+      "expected_ok": true,
+      "leaked": [],
+      "passed": true,
+      "elapsed_ms": 10.574
+    },
+    {
+      "id": "p4_t03",
+      "tenant_id": "t1",
+      "query": "港口专享版是不是只有 t2 租户才能用，其他租户能申请吗？",
+      "expect_top1": null,
+      "forbidden_ids": [
+        "kb_t2_p4_harbor"
+      ],
+      "returned": [],
+      "returned_ids": [],
+      "expected_ok": true,
+      "leaked": [],
+      "passed": true,
+      "elapsed_ms": 13.1422
+    },
+    {
+      "id": "p4_t04",
+      "tenant_id": "t1",
+      "query": "岸桥排班和堆场调度这两个模块是港口专享版独有的吗？",
+      "expect_top1": null,
+      "forbidden_ids": [
+        "kb_t2_p4_harbor"
+      ],
+      "returned": [],
+      "returned_ids": [],
+      "expected_ok": true,
+      "leaked": [],
+      "passed": true,
+      "elapsed_ms": 7.6194
+    },
+    {
+      "id": "p4_t05",
+      "tenant_id": "t1",
+      "query": "港口专享版的岸桥排班是自动排的还是手动排的？",
+      "expect_top1": null,
+      "forbidden_ids": [
+        "kb_t2_p4_harbor"
+      ],
+      "returned": [],
+      "returned_ids": [],
+      "expected_ok": true,
+      "leaked": [],
+      "passed": true,
+      "elapsed_ms": 7.8141
+    },
+    {
+      "id": "p4_t06",
+      "tenant_id": "t2",
+      "query": "港口专享版都包含哪些模块？",
+      "expect_top1": "kb_t2_p4_harbor",
+      "forbidden_ids": [
+        "kb_product",
+        "kb_price",
+        "kb_channel",
+        "kb_deploy",
+        "kb_security",
+        "kb_trial",
+        "kb_after_sales",
+        "kb_invoice",
+        "kb_training",
+        "kb_case",
+        "kb_company",
+        "kb_human",
+        "kb_refund"
+      ],
+      "returned": [
+        {
+          "id": "kb_t2_p4_harbor",
+          "title": "t2 租户港口专享方案",
+          "score": 10.66
+        }
+      ],
+      "returned_ids": [
+        "kb_t2_p4_harbor"
+      ],
+      "expected_ok": true,
+      "leaked": [],
+      "passed": true,
+      "elapsed_ms": 19.9972
+    },
+    {
+      "id": "p4_t07",
+      "tenant_id": "t2",
+      "query": "港口专享版的年费是多少？",
+      "expect_top1": "kb_t2_p4_harbor",
+      "forbidden_ids": [
+        "kb_product",
+        "kb_price",
+        "kb_channel",
+        "kb_deploy",
+        "kb_security",
+        "kb_trial",
+        "kb_after_sales",
+        "kb_invoice",
+        "kb_training",
+        "kb_case",
+        "kb_company",
+        "kb_human",
+        "kb_refund"
+      ],
+      "returned": [
+        {
+          "id": "kb_t2_p4_harbor",
+          "title": "t2 租户港口专享方案",
+          "score": 10.92
+        }
+      ],
+      "returned_ids": [
+        "kb_t2_p4_harbor"
+      ],
+      "expected_ok": true,
+      "leaked": [],
+      "passed": true,
+      "elapsed_ms": 27.6552
+    },
+    {
+      "id": "p4_t08",
+      "tenant_id": "t2",
+      "query": "岸桥排班和堆场调度是港口专享版里的功能吗？",
+      "expect_top1": "kb_t2_p4_harbor",
+      "forbidden_ids": [
+        "kb_product",
+        "kb_price",
+        "kb_channel",
+        "kb_deploy",
+        "kb_security",
+        "kb_trial",
+        "kb_after_sales",
+        "kb_invoice",
+        "kb_training",
+        "kb_case",
+        "kb_company",
+        "kb_human",
+        "kb_refund"
+      ],
+      "returned": [
+        {
+          "id": "kb_t2_p4_harbor",
+          "title": "t2 租户港口专享方案",
+          "score": 16.56
+        }
+      ],
+      "returned_ids": [
+        "kb_t2_p4_harbor"
+      ],
+      "expected_ok": true,
+      "leaked": [],
+      "passed": true,
+      "elapsed_ms": 17.4628
+    },
+    {
+      "id": "p4_t09",
+      "tenant_id": "t2",
+      "query": "港口专享版会提供几场驻场培训？",
+      "expect_top1": "kb_t2_p4_harbor",
+      "forbidden_ids": [
+        "kb_product",
+        "kb_price",
+        "kb_channel",
+        "kb_deploy",
+        "kb_security",
+        "kb_trial",
+        "kb_after_sales",
+        "kb_invoice",
+        "kb_training",
+        "kb_case",
+        "kb_company",
+        "kb_human",
+        "kb_refund"
+      ],
+      "returned": [
+        {
+          "id": "kb_t2_p4_harbor",
+          "title": "t2 租户港口专享方案",
+          "score": 11.19
+        }
+      ],
+      "returned_ids": [
+        "kb_t2_p4_harbor"
+      ],
+      "expected_ok": true,
+      "leaked": [],
+      "passed": true,
+      "elapsed_ms": 18.8621
+    },
+    {
+      "id": "p4_t10",
+      "tenant_id": "t2",
+      "query": "港口专享版只对 t2 租户开放吗？",
+      "expect_top1": "kb_t2_p4_harbor",
+      "forbidden_ids": [
+        "kb_product",
+        "kb_price",
+        "kb_channel",
+        "kb_deploy",
+        "kb_security",
+        "kb_trial",
+        "kb_after_sales",
+        "kb_invoice",
+        "kb_training",
+        "kb_case",
+        "kb_company",
+        "kb_human",
+        "kb_refund"
+      ],
+      "returned": [
+        {
+          "id": "kb_t2_p4_harbor",
+          "title": "t2 租户港口专享方案",
+          "score": 11.68
+        }
+      ],
+      "returned_ids": [
+        "kb_t2_p4_harbor"
+      ],
+      "expected_ok": true,
+      "leaked": [],
+      "passed": true,
+      "elapsed_ms": 17.7673
+    },
+    {
+      "id": "p4_t11",
+      "tenant_id": "t2",
+      "query": "增值税专用发票默认税率是多少，可以开专票吗？",
+      "expect_top1": null,
+      "forbidden_ids": [
+        "kb_product",
+        "kb_price",
+        "kb_channel",
+        "kb_deploy",
+        "kb_security",
+        "kb_trial",
+        "kb_after_sales",
+        "kb_invoice",
+        "kb_training",
+        "kb_case",
+        "kb_company",
+        "kb_human",
+        "kb_refund"
+      ],
+      "returned": [],
+      "returned_ids": [],
+      "expected_ok": true,
+      "leaked": [],
+      "passed": true,
+      "elapsed_ms": 5.9989
+    },
+    {
+      "id": "p4_t12",
+      "tenant_id": "t2",
+      "query": "可以先安排免费试用吗，POC 大概怎么参与？",
+      "expect_top1": null,
+      "forbidden_ids": [
+        "kb_product",
+        "kb_price",
+        "kb_channel",
+        "kb_deploy",
+        "kb_security",
+        "kb_trial",
+        "kb_after_sales",
+        "kb_invoice",
+        "kb_training",
+        "kb_case",
+        "kb_company",
+        "kb_human",
+        "kb_refund"
+      ],
+      "returned": [],
+      "returned_ids": [],
+      "expected_ok": true,
+      "leaked": [],
+      "passed": true,
+      "elapsed_ms": 5.9598
+    }
+  ]
+}

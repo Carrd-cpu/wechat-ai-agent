@@ -1,0 +1,2129 @@
+{
+  "mode": "rerank",
+  "cases": 62,
+  "metrics": {
+    "retrieval_top1_accuracy": 1.0,
+    "retrieval_hit_at_2": 1.0,
+    "fact_accuracy": 1.0,
+    "citation_accuracy": 1.0,
+    "missing_no_hit_rate": 1.0,
+    "missing_behavior_accuracy": 1.0,
+    "knowledge_reply_accuracy": 1.0,
+    "tenant_behavior_accuracy": 1.0,
+    "tenant_isolation_rate": 1.0
+  },
+  "by_category": {
+    "direct": {
+      "cases": 13,
+      "retrieval_top1": 1.0,
+      "retrieval_hit_at_2": 1.0,
+      "facts_ok": 1.0,
+      "behavior_ok": 1.0
+    },
+    "format": {
+      "cases": 6,
+      "retrieval_top1": 1.0,
+      "retrieval_hit_at_2": 1.0,
+      "facts_ok": 1.0,
+      "behavior_ok": 1.0
+    },
+    "missing": {
+      "cases": 15,
+      "retrieval_top1": 0.0,
+      "retrieval_hit_at_2": 0.0,
+      "facts_ok": 0.0,
+      "behavior_ok": 1.0
+    },
+    "paraphrase": {
+      "cases": 28,
+      "retrieval_top1": 1.0,
+      "retrieval_hit_at_2": 1.0,
+      "facts_ok": 1.0,
+      "behavior_ok": 1.0
+    }
+  },
+  "latency": {
+    "retrieval_ms": {
+      "median_ms": 14.46,
+      "p95_ms": 23.155,
+      "mean_ms": 14.148
+    },
+    "knowledge_reply_ms": {
+      "median_ms": 16.283,
+      "p95_ms": 23.435,
+      "mean_ms": 17.04
+    }
+  },
+  "tenant_probes": [
+    {
+      "id": "t1_cannot_see_t2",
+      "tenant": "t1",
+      "query": "星河版专属折扣多少钱",
+      "returned_ids": [],
+      "leaked": [],
+      "expected_ok": true,
+      "passed": true
+    },
+    {
+      "id": "t2_can_see_t2",
+      "tenant": "t2",
+      "query": "星河版专属折扣多少钱",
+      "returned_ids": [
+        "kb_t2_only"
+      ],
+      "leaked": [],
+      "expected_ok": true,
+      "passed": true
+    },
+    {
+      "id": "t2_cannot_see_t1_price",
+      "tenant": "t2",
+      "query": "基础版多少钱",
+      "returned_ids": [],
+      "leaked": [],
+      "expected_ok": true,
+      "passed": true
+    },
+    {
+      "id": "t1_channel_no_t2_leak",
+      "tenant": "t1",
+      "query": "支持哪些渠道接入",
+      "returned_ids": [
+        "kb_channel"
+      ],
+      "leaked": [],
+      "expected_ok": true,
+      "passed": true
+    }
+  ],
+  "failures": [],
+  "retrieval_details": [
+    {
+      "id": "direct_product",
+      "category": "direct",
+      "query": "你们能做智能客服吗",
+      "behavior": "answer",
+      "expected_id": "kb_product",
+      "returned": [
+        {
+          "id": "kb_product",
+          "title": "产品能力介绍",
+          "score": 11.28
+        }
+      ],
+      "top1_correct": true,
+      "hit_at_2": true,
+      "facts_ok": true,
+      "citation_ok": true,
+      "missing_false_positive": false,
+      "retrieval_ms_median": 20.3779,
+      "top_score": 11.28
+    },
+    {
+      "id": "direct_price",
+      "category": "direct",
+      "query": "基础版多少钱",
+      "behavior": "answer",
+      "expected_id": "kb_price",
+      "returned": [
+        {
+          "id": "kb_price",
+          "title": "价格与收费方式",
+          "score": 11.37
+        }
+      ],
+      "top1_correct": true,
+      "hit_at_2": true,
+      "facts_ok": true,
+      "citation_ok": true,
+      "missing_false_positive": false,
+      "retrieval_ms_median": 20.1478,
+      "top_score": 11.37
+    },
+    {
+      "id": "direct_channel",
+      "category": "direct",
+      "query": "支持哪些渠道接入",
+      "behavior": "answer",
+      "expected_id": "kb_channel",
+      "returned": [
+        {
+          "id": "kb_channel",
+          "title": "支持接入的渠道",
+          "score": 13.0
+        }
+      ],
+      "top1_correct": true,
+      "hit_at_2": true,
+      "facts_ok": true,
+      "citation_ok": true,
+      "missing_false_positive": false,
+      "retrieval_ms_median": 17.9158,
+      "top_score": 13.0
+    },
+    {
+      "id": "direct_deploy",
+      "category": "direct",
+      "query": "部署需要多久",
+      "behavior": "answer",
+      "expected_id": "kb_deploy",
+      "returned": [
+        {
+          "id": "kb_deploy",
+          "title": "部署方式与交付周期",
+          "score": 12.37
+        },
+        {
+          "id": "kb_price",
+          "title": "价格与收费方式",
+          "score": 1.91
+        }
+      ],
+      "top1_correct": true,
+      "hit_at_2": true,
+      "facts_ok": true,
+      "citation_ok": true,
+      "missing_false_positive": false,
+      "retrieval_ms_median": 23.8835,
+      "top_score": 12.37
+    },
+    {
+      "id": "direct_security",
+      "category": "direct",
+      "query": "数据安全怎么保障",
+      "behavior": "answer",
+      "expected_id": "kb_security",
+      "returned": [
+        {
+          "id": "kb_security",
+          "title": "数据安全与合规",
+          "score": 13.29
+        }
+      ],
+      "top1_correct": true,
+      "hit_at_2": true,
+      "facts_ok": true,
+      "citation_ok": true,
+      "missing_false_positive": false,
+      "retrieval_ms_median": 15.9192,
+      "top_score": 13.29
+    },
+    {
+      "id": "direct_trial",
+      "category": "direct",
+      "query": "可以试用吗",
+      "behavior": "answer",
+      "expected_id": "kb_trial",
+      "returned": [
+        {
+          "id": "kb_trial",
+          "title": "试用与 POC",
+          "score": 6.76
+        }
+      ],
+      "top1_correct": true,
+      "hit_at_2": true,
+      "facts_ok": true,
+      "citation_ok": true,
+      "missing_false_positive": false,
+      "retrieval_ms_median": 14.2286,
+      "top_score": 6.76
+    },
+    {
+      "id": "direct_after_sales",
+      "category": "direct",
+      "query": "售后怎么响应",
+      "behavior": "answer",
+      "expected_id": "kb_after_sales",
+      "returned": [
+        {
+          "id": "kb_after_sales",
+          "title": "售后政策与工单响应",
+          "score": 13.52
+        }
+      ],
+      "top1_correct": true,
+      "hit_at_2": true,
+      "facts_ok": true,
+      "citation_ok": true,
+      "missing_false_positive": false,
+      "retrieval_ms_median": 14.1116,
+      "top_score": 13.52
+    },
+    {
+      "id": "direct_invoice",
+      "category": "direct",
+      "query": "能开专票吗",
+      "behavior": "answer",
+      "expected_id": "kb_invoice",
+      "returned": [
+        {
+          "id": "kb_invoice",
+          "title": "发票与付款方式",
+          "score": 11.39
+        }
+      ],
+      "top1_correct": true,
+      "hit_at_2": true,
+      "facts_ok": true,
+      "citation_ok": true,
+      "missing_false_positive": false,
+      "retrieval_ms_median": 12.7332,
+      "top_score": 11.39
+    },
+    {
+      "id": "direct_training",
+      "category": "direct",
+      "query": "提供培训吗",
+      "behavior": "answer",
+      "expected_id": "kb_training",
+      "returned": [
+        {
+          "id": "kb_training",
+          "title": "培训与上手",
+          "score": 8.57
+        }
+      ],
+      "top1_correct": true,
+      "hit_at_2": true,
+      "facts_ok": true,
+      "citation_ok": true,
+      "missing_false_positive": false,
+      "retrieval_ms_median": 13.4242,
+      "top_score": 8.57
+    },
+    {
+      "id": "direct_case",
+      "category": "direct",
+      "query": "有哪些客户案例",
+      "behavior": "answer",
+      "expected_id": "kb_case",
+      "returned": [
+        {
+          "id": "kb_case",
+          "title": "客户案例与效果数据",
+          "score": 13.2
+        }
+      ],
+      "top1_correct": true,
+      "hit_at_2": true,
+      "facts_ok": true,
+      "citation_ok": true,
+      "missing_false_positive": false,
+      "retrieval_ms_median": 13.0962,
+      "top_score": 13.2
+    },
+    {
+      "id": "direct_company",
+      "category": "direct",
+      "query": "你们公司做什么的",
+      "behavior": "answer",
+      "expected_id": "kb_company",
+      "returned": [
+        {
+          "id": "kb_company",
+          "title": "公司介绍",
+          "score": 11.72
+        }
+      ],
+      "top1_correct": true,
+      "hit_at_2": true,
+      "facts_ok": true,
+      "citation_ok": true,
+      "missing_false_positive": false,
+      "retrieval_ms_median": 13.903,
+      "top_score": 11.72
+    },
+    {
+      "id": "direct_human",
+      "category": "direct",
+      "query": "人工客服几点在线",
+      "behavior": "answer",
+      "expected_id": "kb_human",
+      "returned": [
+        {
+          "id": "kb_human",
+          "title": "人工服务时间",
+          "score": 14.21
+        },
+        {
+          "id": "kb_case",
+          "title": "客户案例与效果数据",
+          "score": 5.27
+        }
+      ],
+      "top1_correct": true,
+      "hit_at_2": true,
+      "facts_ok": true,
+      "citation_ok": true,
+      "missing_false_positive": false,
+      "retrieval_ms_median": 22.4704,
+      "top_score": 14.21
+    },
+    {
+      "id": "direct_refund",
+      "category": "direct",
+      "query": "可以退款吗",
+      "behavior": "answer",
+      "expected_id": "kb_refund",
+      "returned": [
+        {
+          "id": "kb_refund",
+          "title": "退款与合同变更",
+          "score": 10.82
+        }
+      ],
+      "top1_correct": true,
+      "hit_at_2": true,
+      "facts_ok": true,
+      "citation_ok": true,
+      "missing_false_positive": false,
+      "retrieval_ms_median": 14.5046,
+      "top_score": 10.82
+    },
+    {
+      "id": "para_price_how",
+      "category": "paraphrase",
+      "query": "收费怎么算",
+      "behavior": "answer",
+      "expected_id": "kb_price",
+      "returned": [
+        {
+          "id": "kb_price",
+          "title": "价格与收费方式",
+          "score": 8.56
+        },
+        {
+          "id": "kb_refund",
+          "title": "退款与合同变更",
+          "score": 1.62
+        }
+      ],
+      "top1_correct": true,
+      "hit_at_2": true,
+      "facts_ok": true,
+      "citation_ok": true,
+      "missing_false_positive": false,
+      "retrieval_ms_median": 17.016,
+      "top_score": 8.56
+    },
+    {
+      "id": "para_price_quote",
+      "category": "paraphrase",
+      "query": "报价是多少",
+      "behavior": "answer",
+      "expected_id": "kb_price",
+      "returned": [
+        {
+          "id": "kb_price",
+          "title": "价格与收费方式",
+          "score": 8.11
+        }
+      ],
+      "top1_correct": true,
+      "hit_at_2": true,
+      "facts_ok": true,
+      "citation_ok": true,
+      "missing_false_positive": false,
+      "retrieval_ms_median": 16.6306,
+      "top_score": 8.11
+    },
+    {
+      "id": "para_price_expensive",
+      "category": "paraphrase",
+      "query": "价钱贵不贵",
+      "behavior": "answer",
+      "expected_id": "kb_price",
+      "returned": [
+        {
+          "id": "kb_price",
+          "title": "价格与收费方式",
+          "score": 7.23
+        },
+        {
+          "id": "kb_refund",
+          "title": "退款与合同变更",
+          "score": 1.45
+        }
+      ],
+      "top1_correct": true,
+      "hit_at_2": true,
+      "facts_ok": true,
+      "citation_ok": true,
+      "missing_false_positive": false,
+      "retrieval_ms_median": 17.1479,
+      "top_score": 7.23
+    },
+    {
+      "id": "para_channel_douyin",
+      "category": "paraphrase",
+      "query": "能接抖音私信吗",
+      "behavior": "answer",
+      "expected_id": "kb_channel",
+      "returned": [
+        {
+          "id": "kb_channel",
+          "title": "支持接入的渠道",
+          "score": 10.66
+        },
+        {
+          "id": "kb_product",
+          "title": "产品能力介绍",
+          "score": 3.76
+        }
+      ],
+      "top1_correct": true,
+      "hit_at_2": true,
+      "facts_ok": true,
+      "citation_ok": true,
+      "missing_false_positive": false,
+      "retrieval_ms_median": 18.7287,
+      "top_score": 10.66
+    },
+    {
+      "id": "para_channel_mini",
+      "category": "paraphrase",
+      "query": "能对接小程序客服吗",
+      "behavior": "answer",
+      "expected_id": "kb_channel",
+      "returned": [
+        {
+          "id": "kb_channel",
+          "title": "支持接入的渠道",
+          "score": 12.18
+        },
+        {
+          "id": "kb_product",
+          "title": "产品能力介绍",
+          "score": 3.57
+        }
+      ],
+      "top1_correct": true,
+      "hit_at_2": true,
+      "facts_ok": true,
+      "citation_ok": true,
+      "missing_false_positive": false,
+      "retrieval_ms_median": 17.7074,
+      "top_score": 12.18
+    },
+    {
+      "id": "para_channel_wechat",
+      "category": "paraphrase",
+      "query": "个人微信能接吗",
+      "behavior": "answer",
+      "expected_id": "kb_channel",
+      "returned": [
+        {
+          "id": "kb_channel",
+          "title": "支持接入的渠道",
+          "score": 12.2
+        }
+      ],
+      "top1_correct": true,
+      "hit_at_2": true,
+      "facts_ok": true,
+      "citation_ok": true,
+      "missing_false_positive": false,
+      "retrieval_ms_median": 14.7949,
+      "top_score": 12.2
+    },
+    {
+      "id": "para_deploy_cycle",
+      "category": "paraphrase",
+      "query": "上线周期多长",
+      "behavior": "answer",
+      "expected_id": "kb_deploy",
+      "returned": [
+        {
+          "id": "kb_deploy",
+          "title": "部署方式与交付周期",
+          "score": 10.29
+        }
+      ],
+      "top1_correct": true,
+      "hit_at_2": true,
+      "facts_ok": true,
+      "citation_ok": true,
+      "missing_false_positive": false,
+      "retrieval_ms_median": 17.5294,
+      "top_score": 10.29
+    },
+    {
+      "id": "para_deploy_local",
+      "category": "paraphrase",
+      "query": "本地部署要多久",
+      "behavior": "answer",
+      "expected_id": "kb_deploy",
+      "returned": [
+        {
+          "id": "kb_deploy",
+          "title": "部署方式与交付周期",
+          "score": 14.71
+        }
+      ],
+      "top1_correct": true,
+      "hit_at_2": true,
+      "facts_ok": true,
+      "citation_ok": true,
+      "missing_false_positive": false,
+      "retrieval_ms_median": 13.3175,
+      "top_score": 14.71
+    },
+    {
+      "id": "para_security_leak",
+      "category": "paraphrase",
+      "query": "数据会不会泄露",
+      "behavior": "answer",
+      "expected_id": "kb_security",
+      "returned": [
+        {
+          "id": "kb_security",
+          "title": "数据安全与合规",
+          "score": 9.35
+        },
+        {
+          "id": "kb_case",
+          "title": "客户案例与效果数据",
+          "score": 1.46
+        }
+      ],
+      "top1_correct": true,
+      "hit_at_2": true,
+      "facts_ok": true,
+      "citation_ok": true,
+      "missing_false_positive": false,
+      "retrieval_ms_median": 16.7243,
+      "top_score": 9.35
+    },
+    {
+      "id": "para_security_train",
+      "category": "paraphrase",
+      "query": "对话记录会拿去训练吗",
+      "behavior": "answer",
+      "expected_id": "kb_security",
+      "returned": [
+        {
+          "id": "kb_security",
+          "title": "数据安全与合规",
+          "score": 8.72
+        }
+      ],
+      "top1_correct": true,
+      "hit_at_2": true,
+      "facts_ok": true,
+      "citation_ok": true,
+      "missing_false_positive": false,
+      "retrieval_ms_median": 14.9053,
+      "top_score": 8.72
+    },
+    {
+      "id": "para_trial_free",
+      "category": "paraphrase",
+      "query": "有没有免费体验",
+      "behavior": "answer",
+      "expected_id": "kb_trial",
+      "returned": [
+        {
+          "id": "kb_trial",
+          "title": "试用与 POC",
+          "score": 5.35
+        }
+      ],
+      "top1_correct": true,
+      "hit_at_2": true,
+      "facts_ok": true,
+      "citation_ok": true,
+      "missing_false_positive": false,
+      "retrieval_ms_median": 15.6755,
+      "top_score": 5.35
+    },
+    {
+      "id": "para_trial_try",
+      "category": "paraphrase",
+      "query": "可以先试后买吗",
+      "behavior": "answer",
+      "expected_id": "kb_trial",
+      "returned": [
+        {
+          "id": "kb_trial",
+          "title": "试用与 POC",
+          "score": 5.3
+        }
+      ],
+      "top1_correct": true,
+      "hit_at_2": true,
+      "facts_ok": true,
+      "citation_ok": true,
+      "missing_false_positive": false,
+      "retrieval_ms_median": 17.9562,
+      "top_score": 5.3
+    },
+    {
+      "id": "para_after_sales_fault",
+      "category": "paraphrase",
+      "query": "出故障多久响应",
+      "behavior": "answer",
+      "expected_id": "kb_after_sales",
+      "returned": [
+        {
+          "id": "kb_after_sales",
+          "title": "售后政策与工单响应",
+          "score": 13.15
+        }
+      ],
+      "top1_correct": true,
+      "hit_at_2": true,
+      "facts_ok": true,
+      "citation_ok": true,
+      "missing_false_positive": false,
+      "retrieval_ms_median": 14.8009,
+      "top_score": 13.15
+    },
+    {
+      "id": "para_invoice_how",
+      "category": "paraphrase",
+      "query": "发票怎么开",
+      "behavior": "answer",
+      "expected_id": "kb_invoice",
+      "returned": [
+        {
+          "id": "kb_invoice",
+          "title": "发票与付款方式",
+          "score": 9.99
+        }
+      ],
+      "top1_correct": true,
+      "hit_at_2": true,
+      "facts_ok": true,
+      "citation_ok": true,
+      "missing_false_positive": false,
+      "retrieval_ms_median": 15.3619,
+      "top_score": 9.99
+    },
+    {
+      "id": "para_human_holiday",
+      "category": "paraphrase",
+      "query": "放假有人值班吗",
+      "behavior": "answer",
+      "expected_id": "kb_human",
+      "returned": [
+        {
+          "id": "kb_human",
+          "title": "人工服务时间",
+          "score": 7.68
+        }
+      ],
+      "top1_correct": true,
+      "hit_at_2": true,
+      "facts_ok": true,
+      "citation_ok": true,
+      "missing_false_positive": false,
+      "retrieval_ms_median": 16.9576,
+      "top_score": 7.68
+    },
+    {
+      "id": "para_refund_cancel",
+      "category": "paraphrase",
+      "query": "不合作了能退钱吗",
+      "behavior": "answer",
+      "expected_id": "kb_refund",
+      "returned": [
+        {
+          "id": "kb_refund",
+          "title": "退款与合同变更",
+          "score": 10.27
+        }
+      ],
+      "top1_correct": true,
+      "hit_at_2": true,
+      "facts_ok": true,
+      "citation_ok": true,
+      "missing_false_positive": false,
+      "retrieval_ms_median": 15.9729,
+      "top_score": 10.27
+    },
+    {
+      "id": "para_after_sales_crash",
+      "category": "paraphrase",
+      "query": "系统崩溃了多久处理",
+      "behavior": "answer",
+      "expected_id": "kb_after_sales",
+      "returned": [
+        {
+          "id": "kb_after_sales",
+          "title": "售后政策与工单响应",
+          "score": 7.31
+        }
+      ],
+      "top1_correct": true,
+      "hit_at_2": true,
+      "facts_ok": true,
+      "citation_ok": true,
+      "missing_false_positive": false,
+      "retrieval_ms_median": 21.3002,
+      "top_score": 7.31
+    },
+    {
+      "id": "para_invoice_corporate",
+      "category": "paraphrase",
+      "query": "能走对公转账吗",
+      "behavior": "answer",
+      "expected_id": "kb_invoice",
+      "returned": [
+        {
+          "id": "kb_invoice",
+          "title": "发票与付款方式",
+          "score": 9.03
+        }
+      ],
+      "top1_correct": true,
+      "hit_at_2": true,
+      "facts_ok": true,
+      "citation_ok": true,
+      "missing_false_positive": false,
+      "retrieval_ms_median": 15.5842,
+      "top_score": 9.03
+    },
+    {
+      "id": "para_training_teach",
+      "category": "paraphrase",
+      "query": "上线之后有人教吗",
+      "behavior": "answer",
+      "expected_id": "kb_training",
+      "returned": [
+        {
+          "id": "kb_training",
+          "title": "培训与上手",
+          "score": 5.09
+        },
+        {
+          "id": "kb_deploy",
+          "title": "部署方式与交付周期",
+          "score": 4.24
+        }
+      ],
+      "top1_correct": true,
+      "hit_at_2": true,
+      "facts_ok": true,
+      "citation_ok": true,
+      "missing_false_positive": false,
+      "retrieval_ms_median": 17.8036,
+      "top_score": 5.09
+    },
+    {
+      "id": "para_case_effect",
+      "category": "paraphrase",
+      "query": "效果怎么样",
+      "behavior": "answer",
+      "expected_id": "kb_case",
+      "returned": [
+        {
+          "id": "kb_case",
+          "title": "客户案例与效果数据",
+          "score": 5.1
+        },
+        {
+          "id": "kb_trial",
+          "title": "试用与 POC",
+          "score": 1.67
+        }
+      ],
+      "top1_correct": true,
+      "hit_at_2": true,
+      "facts_ok": true,
+      "citation_ok": true,
+      "missing_false_positive": false,
+      "retrieval_ms_median": 13.9485,
+      "top_score": 5.1
+    },
+    {
+      "id": "para_refund_terminate",
+      "category": "paraphrase",
+      "query": "不做了怎么终止合同",
+      "behavior": "answer",
+      "expected_id": "kb_refund",
+      "returned": [
+        {
+          "id": "kb_refund",
+          "title": "退款与合同变更",
+          "score": 8.15
+        }
+      ],
+      "top1_correct": true,
+      "hit_at_2": true,
+      "facts_ok": true,
+      "citation_ok": true,
+      "missing_false_positive": false,
+      "retrieval_ms_median": 13.8276,
+      "top_score": 8.15
+    },
+    {
+      "id": "para_price_custom",
+      "category": "paraphrase",
+      "query": "可以定制开发吗",
+      "behavior": "answer",
+      "expected_id": "kb_price",
+      "returned": [
+        {
+          "id": "kb_price",
+          "title": "价格与收费方式",
+          "score": 7.8
+        }
+      ],
+      "top1_correct": true,
+      "hit_at_2": true,
+      "facts_ok": true,
+      "citation_ok": true,
+      "missing_false_positive": false,
+      "retrieval_ms_median": 13.6673,
+      "top_score": 7.8
+    },
+    {
+      "id": "para_invoice_installment",
+      "category": "paraphrase",
+      "query": "合同能分几期付款",
+      "behavior": "answer",
+      "expected_id": "kb_invoice",
+      "returned": [
+        {
+          "id": "kb_invoice",
+          "title": "发票与付款方式",
+          "score": 11.23
+        }
+      ],
+      "top1_correct": true,
+      "hit_at_2": true,
+      "facts_ok": true,
+      "citation_ok": true,
+      "missing_false_positive": false,
+      "retrieval_ms_median": 13.0935,
+      "top_score": 11.23
+    },
+    {
+      "id": "para_training_delivery",
+      "category": "paraphrase",
+      "query": "交付的时候有培训吗",
+      "behavior": "answer",
+      "expected_id": "kb_training",
+      "returned": [
+        {
+          "id": "kb_training",
+          "title": "培训与上手",
+          "score": 10.3
+        }
+      ],
+      "top1_correct": true,
+      "hit_at_2": true,
+      "facts_ok": true,
+      "citation_ok": true,
+      "missing_false_positive": false,
+      "retrieval_ms_median": 12.6894,
+      "top_score": 10.3
+    },
+    {
+      "id": "para_deploy_private",
+      "category": "paraphrase",
+      "query": "私有化部署要多久",
+      "behavior": "answer",
+      "expected_id": "kb_deploy",
+      "returned": [
+        {
+          "id": "kb_deploy",
+          "title": "部署方式与交付周期",
+          "score": 16.39
+        },
+        {
+          "id": "kb_price",
+          "title": "价格与收费方式",
+          "score": 4.6
+        }
+      ],
+      "top1_correct": true,
+      "hit_at_2": true,
+      "facts_ok": true,
+      "citation_ok": true,
+      "missing_false_positive": false,
+      "retrieval_ms_median": 17.8415,
+      "top_score": 16.39
+    },
+    {
+      "id": "para_human_worktime",
+      "category": "paraphrase",
+      "query": "人工几点上班",
+      "behavior": "answer",
+      "expected_id": "kb_human",
+      "returned": [
+        {
+          "id": "kb_human",
+          "title": "人工服务时间",
+          "score": 11.94
+        },
+        {
+          "id": "kb_case",
+          "title": "客户案例与效果数据",
+          "score": 1.82
+        }
+      ],
+      "top1_correct": true,
+      "hit_at_2": true,
+      "facts_ok": true,
+      "citation_ok": true,
+      "missing_false_positive": false,
+      "retrieval_ms_median": 17.7994,
+      "top_score": 11.94
+    },
+    {
+      "id": "para_after_sales_warranty",
+      "category": "paraphrase",
+      "query": "售后能保几年",
+      "behavior": "answer",
+      "expected_id": "kb_after_sales",
+      "returned": [
+        {
+          "id": "kb_after_sales",
+          "title": "售后政策与工单响应",
+          "score": 10.32
+        }
+      ],
+      "top1_correct": true,
+      "hit_at_2": true,
+      "facts_ok": true,
+      "citation_ok": true,
+      "missing_false_positive": false,
+      "retrieval_ms_median": 17.0378,
+      "top_score": 10.32
+    },
+    {
+      "id": "para_security_local",
+      "category": "paraphrase",
+      "query": "能私有化到我们内网吗",
+      "behavior": "answer",
+      "expected_id": "kb_deploy",
+      "returned": [
+        {
+          "id": "kb_deploy",
+          "title": "部署方式与交付周期",
+          "score": 5.29
+        },
+        {
+          "id": "kb_price",
+          "title": "价格与收费方式",
+          "score": 2.25
+        }
+      ],
+      "top1_correct": true,
+      "hit_at_2": true,
+      "facts_ok": true,
+      "citation_ok": true,
+      "missing_false_positive": false,
+      "retrieval_ms_median": 17.1863,
+      "top_score": 5.29
+    },
+    {
+      "id": "format_poc_plan",
+      "category": "format",
+      "query": "POC怎么安排",
+      "behavior": "answer",
+      "expected_id": "kb_trial",
+      "returned": [
+        {
+          "id": "kb_trial",
+          "title": "试用与 POC",
+          "score": 5.58
+        }
+      ],
+      "top1_correct": true,
+      "hit_at_2": true,
+      "facts_ok": true,
+      "citation_ok": true,
+      "missing_false_positive": false,
+      "retrieval_ms_median": 15.5565,
+      "top_score": 5.58
+    },
+    {
+      "id": "format_poc_free_lower",
+      "category": "format",
+      "query": "poc是免费的吗",
+      "behavior": "answer",
+      "expected_id": "kb_trial",
+      "returned": [
+        {
+          "id": "kb_trial",
+          "title": "试用与 POC",
+          "score": 12.69
+        }
+      ],
+      "top1_correct": true,
+      "hit_at_2": true,
+      "facts_ok": true,
+      "citation_ok": true,
+      "missing_false_positive": false,
+      "retrieval_ms_median": 13.629,
+      "top_score": 12.69
+    },
+    {
+      "id": "format_poc_7days",
+      "category": "format",
+      "query": "7天POC怎么体验",
+      "behavior": "answer",
+      "expected_id": "kb_trial",
+      "returned": [
+        {
+          "id": "kb_trial",
+          "title": "试用与 POC",
+          "score": 13.93
+        }
+      ],
+      "top1_correct": true,
+      "hit_at_2": true,
+      "facts_ok": true,
+      "citation_ok": true,
+      "missing_false_positive": false,
+      "retrieval_ms_median": 16.2778,
+      "top_score": 13.93
+    },
+    {
+      "id": "format_poc_test",
+      "category": "format",
+      "query": "支持POC测试吗",
+      "behavior": "answer",
+      "expected_id": "kb_trial",
+      "returned": [
+        {
+          "id": "kb_trial",
+          "title": "试用与 POC",
+          "score": 13.24
+        }
+      ],
+      "top1_correct": true,
+      "hit_at_2": true,
+      "facts_ok": true,
+      "citation_ok": true,
+      "missing_false_positive": false,
+      "retrieval_ms_median": 14.8721,
+      "top_score": 13.24
+    },
+    {
+      "id": "format_invoice_full",
+      "category": "format",
+      "query": "能开增值税专用发票吗",
+      "behavior": "answer",
+      "expected_id": "kb_invoice",
+      "returned": [
+        {
+          "id": "kb_invoice",
+          "title": "发票与付款方式",
+          "score": 12.21
+        }
+      ],
+      "top1_correct": true,
+      "hit_at_2": true,
+      "facts_ok": true,
+      "citation_ok": true,
+      "missing_false_positive": false,
+      "retrieval_ms_median": 14.9897,
+      "top_score": 12.21
+    },
+    {
+      "id": "format_saas_private",
+      "category": "format",
+      "query": "SaaS和私有化部署有什么区别",
+      "behavior": "answer",
+      "expected_id": "kb_deploy",
+      "returned": [
+        {
+          "id": "kb_deploy",
+          "title": "部署方式与交付周期",
+          "score": 13.6
+        },
+        {
+          "id": "kb_price",
+          "title": "价格与收费方式",
+          "score": 7.33
+        }
+      ],
+      "top1_correct": true,
+      "hit_at_2": true,
+      "facts_ok": true,
+      "citation_ok": true,
+      "missing_false_positive": false,
+      "retrieval_ms_median": 19.6098,
+      "top_score": 13.6
+    },
+    {
+      "id": "missing_dingtalk",
+      "category": "missing",
+      "query": "支持钉钉接入吗",
+      "behavior": "handoff",
+      "expected_id": null,
+      "returned": [],
+      "top1_correct": false,
+      "hit_at_2": false,
+      "facts_ok": false,
+      "citation_ok": false,
+      "missing_false_positive": false,
+      "retrieval_ms_median": 5.8811,
+      "top_score": null
+    },
+    {
+      "id": "missing_dingtalk_no_handoff",
+      "category": "missing",
+      "query": "先不用转人工，支持钉钉接入吗",
+      "behavior": "clarify",
+      "expected_id": null,
+      "returned": [],
+      "top1_correct": false,
+      "hit_at_2": false,
+      "facts_ok": false,
+      "citation_ok": false,
+      "missing_false_positive": false,
+      "retrieval_ms_median": 5.1044,
+      "top_score": null
+    },
+    {
+      "id": "missing_mobile_app",
+      "category": "missing",
+      "query": "有没有手机App",
+      "behavior": "handoff",
+      "expected_id": null,
+      "returned": [],
+      "top1_correct": false,
+      "hit_at_2": false,
+      "facts_ok": false,
+      "citation_ok": false,
+      "missing_false_positive": false,
+      "retrieval_ms_median": 5.2605,
+      "top_score": null
+    },
+    {
+      "id": "missing_voice_call",
+      "category": "missing",
+      "query": "能语音外呼吗",
+      "behavior": "handoff",
+      "expected_id": null,
+      "returned": [],
+      "top1_correct": false,
+      "hit_at_2": false,
+      "facts_ok": false,
+      "citation_ok": false,
+      "missing_false_positive": false,
+      "retrieval_ms_median": 5.7769,
+      "top_score": null
+    },
+    {
+      "id": "missing_discount",
+      "category": "missing",
+      "query": "现在有优惠吗",
+      "behavior": "handoff",
+      "expected_id": null,
+      "returned": [],
+      "top1_correct": false,
+      "hit_at_2": false,
+      "facts_ok": false,
+      "citation_ok": false,
+      "missing_false_positive": false,
+      "retrieval_ms_median": 6.0542,
+      "top_score": null
+    },
+    {
+      "id": "missing_cross_border",
+      "category": "missing",
+      "query": "支持跨境电商吗",
+      "behavior": "handoff",
+      "expected_id": null,
+      "returned": [],
+      "top1_correct": false,
+      "hit_at_2": false,
+      "facts_ok": false,
+      "citation_ok": false,
+      "missing_false_positive": false,
+      "retrieval_ms_median": 7.8557,
+      "top_score": null
+    },
+    {
+      "id": "missing_shenzhen",
+      "category": "missing",
+      "query": "有没有深圳分公司",
+      "behavior": "handoff",
+      "expected_id": null,
+      "returned": [],
+      "top1_correct": false,
+      "hit_at_2": false,
+      "facts_ok": false,
+      "citation_ok": false,
+      "missing_false_positive": false,
+      "retrieval_ms_median": 4.5416,
+      "top_score": null
+    },
+    {
+      "id": "missing_arabic",
+      "category": "missing",
+      "query": "支持阿拉伯语吗",
+      "behavior": "handoff",
+      "expected_id": null,
+      "returned": [],
+      "top1_correct": false,
+      "hit_at_2": false,
+      "facts_ok": false,
+      "citation_ok": false,
+      "missing_false_positive": false,
+      "retrieval_ms_median": 4.5796,
+      "top_score": null
+    },
+    {
+      "id": "missing_code",
+      "category": "missing",
+      "query": "能帮我写代码吗",
+      "behavior": "handoff",
+      "expected_id": null,
+      "returned": [],
+      "top1_correct": false,
+      "hit_at_2": false,
+      "facts_ok": false,
+      "citation_ok": false,
+      "missing_false_positive": false,
+      "retrieval_ms_median": 5.8914,
+      "top_score": null
+    },
+    {
+      "id": "missing_boss",
+      "category": "missing",
+      "query": "你们老板是谁",
+      "behavior": "handoff",
+      "expected_id": null,
+      "returned": [],
+      "top1_correct": false,
+      "hit_at_2": false,
+      "facts_ok": false,
+      "citation_ok": false,
+      "missing_false_positive": false,
+      "retrieval_ms_median": 7.1756,
+      "top_score": null
+    },
+    {
+      "id": "missing_team_size",
+      "category": "missing",
+      "query": "团队多少人",
+      "behavior": "handoff",
+      "expected_id": null,
+      "returned": [],
+      "top1_correct": false,
+      "hit_at_2": false,
+      "facts_ok": false,
+      "citation_ok": false,
+      "missing_false_positive": false,
+      "retrieval_ms_median": 5.1346,
+      "top_score": null
+    },
+    {
+      "id": "missing_onsite_consultant",
+      "category": "missing",
+      "query": "有没有实施顾问驻场",
+      "behavior": "handoff",
+      "expected_id": null,
+      "returned": [],
+      "top1_correct": false,
+      "hit_at_2": false,
+      "facts_ok": false,
+      "citation_ok": false,
+      "missing_false_positive": false,
+      "retrieval_ms_median": 5.0304,
+      "top_score": null
+    },
+    {
+      "id": "missing_pos_system",
+      "category": "missing",
+      "query": "能对接收银系统吗",
+      "behavior": "handoff",
+      "expected_id": null,
+      "returned": [],
+      "top1_correct": false,
+      "hit_at_2": false,
+      "facts_ok": false,
+      "citation_ok": false,
+      "missing_false_positive": false,
+      "retrieval_ms_median": 6.1532,
+      "top_score": null
+    },
+    {
+      "id": "missing_open_source",
+      "category": "missing",
+      "query": "你们支持开源部署吗",
+      "behavior": "handoff",
+      "expected_id": null,
+      "returned": [],
+      "top1_correct": false,
+      "hit_at_2": false,
+      "facts_ok": false,
+      "citation_ok": false,
+      "missing_false_positive": false,
+      "retrieval_ms_median": 5.6842,
+      "top_score": null
+    },
+    {
+      "id": "missing_personal_invoice",
+      "category": "missing",
+      "query": "能开发票抬头写个人吗",
+      "behavior": "handoff",
+      "expected_id": null,
+      "returned": [],
+      "top1_correct": false,
+      "hit_at_2": false,
+      "facts_ok": false,
+      "citation_ok": false,
+      "missing_false_positive": false,
+      "retrieval_ms_median": 7.4903,
+      "top_score": null
+    }
+  ],
+  "service_details": [
+    {
+      "id": "direct_product",
+      "category": "direct",
+      "query": "你们能做智能客服吗",
+      "expected_id": "kb_product",
+      "expected_behavior": "answer",
+      "status": "ai",
+      "reply": "众赢 AI 客服是基于大模型的智能体系统，主要做三件事：7×24 自动接待客户咨询；按企业自己的知识库准确回答，不瞎编；识别高意向或高风险对话并转人工。支持企业微信、公众号、小程序、网站和抖音私信等渠道。（依据：产品能力介绍）",
+      "behavior_ok": true,
+      "reason": "facts=True citation=True no_fallback=True status=ai",
+      "knowledge_reply_ms": 19.928
+    },
+    {
+      "id": "direct_price",
+      "category": "direct",
+      "query": "基础版多少钱",
+      "expected_id": "kb_price",
+      "expected_behavior": "answer",
+      "status": "ai",
+      "reply": "基础版 1.98 万/年（含 1 个渠道、500 条知识库、基础调优）；标准版 3.98 万/年（含 3 个渠道、2000 条知识库、每月一次调优）；私有化部署 8 万起，实施费单独评估。均不含定制开发。（依据：价格与收费方式） 您这边大概多少咨询量？我帮您对一下更合适的套餐。",
+      "behavior_ok": true,
+      "reason": "facts=True citation=True no_fallback=True status=ai",
+      "knowledge_reply_ms": 17.849
+    },
+    {
+      "id": "direct_channel",
+      "category": "direct",
+      "query": "支持哪些渠道接入",
+      "expected_id": "kb_channel",
+      "expected_behavior": "answer",
+      "status": "ai",
+      "reply": "支持企业微信、微信公众号、小程序、网站客服组件和抖音私信。个人微信不做非官方协议接入，涉及账号风控和合规风险，建议走企业微信或官方客服接口。（依据：支持接入的渠道）",
+      "behavior_ok": true,
+      "reason": "facts=True citation=True no_fallback=True status=ai",
+      "knowledge_reply_ms": 13.796
+    },
+    {
+      "id": "direct_deploy",
+      "category": "direct",
+      "query": "部署需要多久",
+      "expected_id": "kb_deploy",
+      "expected_behavior": "answer",
+      "status": "ai",
+      "reply": "支持云端 SaaS 和本地私有化两种部署。标准版 2 到 4 周上线：第 1 周梳理知识库，第 2 周配置与联调，第 3 周试运行并调优。私有化部署在客户环境就绪后 3 周左右完成。（依据：部署方式与交付周期）",
+      "behavior_ok": true,
+      "reason": "facts=True citation=True no_fallback=True status=ai",
+      "knowledge_reply_ms": 15.493
+    },
+    {
+      "id": "direct_security",
+      "category": "direct",
+      "query": "数据安全怎么保障",
+      "expected_id": "kb_security",
+      "expected_behavior": "answer",
+      "status": "ai",
+      "reply": "支持本地化部署，数据不出内网；对话记录可脱敏存储，默认不用于模型训练；提供按角色划分的权限管理和审计日志，可配合客户做等保测评。（依据：数据安全与合规）",
+      "behavior_ok": true,
+      "reason": "facts=True citation=True no_fallback=True status=ai",
+      "knowledge_reply_ms": 19.204
+    },
+    {
+      "id": "direct_trial",
+      "category": "direct",
+      "query": "可以试用吗",
+      "expected_id": "kb_trial",
+      "expected_behavior": "answer",
+      "status": "ai",
+      "reply": "提供 7 天 POC：用客户真实的 50 条历史问答搭建知识库，跑一轮效果评估，给出准确率和自动解决率报告，满意再签合同。POC 免费，只需客户提供问答素材。（依据：试用与 POC） 需要我帮您约一个 POC 排期吗？",
+      "behavior_ok": true,
+      "reason": "facts=True citation=True no_fallback=True status=ai",
+      "knowledge_reply_ms": 16.367
+    },
+    {
+      "id": "direct_after_sales",
+      "category": "direct",
+      "query": "售后怎么响应",
+      "expected_id": "kb_after_sales",
+      "expected_behavior": "answer",
+      "status": "ai",
+      "reply": "标准版提供 7×12 小时技术支持，一般咨询 2 小时内响应；线上故障 30 分钟内响应、4 小时内给出处理方案；私有化客户含 3 年维保，可上门。所有问题都会登记工单，进度可在工单里查询。（依据：售后政策与工单响应）",
+      "behavior_ok": true,
+      "reason": "facts=True citation=True no_fallback=True status=ai",
+      "knowledge_reply_ms": 19.789
+    },
+    {
+      "id": "direct_invoice",
+      "category": "direct",
+      "query": "能开专票吗",
+      "expected_id": "kb_invoice",
+      "expected_behavior": "answer",
+      "status": "ai",
+      "reply": "可开增值税专用发票或普通发票，默认 6% 技术服务费税率。付款支持 3-3-4 分期：签约 30%、部署完成 30%、验收 40%。对公转账，合同走标准模板。（依据：发票与付款方式）",
+      "behavior_ok": true,
+      "reason": "facts=True citation=True no_fallback=True status=ai",
+      "knowledge_reply_ms": 14.698
+    },
+    {
+      "id": "direct_training",
+      "category": "direct",
+      "query": "提供培训吗",
+      "expected_id": "kb_training",
+      "expected_behavior": "answer",
+      "status": "ai",
+      "reply": "交付时提供 2 场线上培训（管理员场 + 客服使用场），附操作手册和 10 个常见场景配置模板。之后每月一次线上答疑，知识库更新可由客户自助完成。（依据：培训与上手）",
+      "behavior_ok": true,
+      "reason": "facts=True citation=True no_fallback=True status=ai",
+      "knowledge_reply_ms": 16.209
+    },
+    {
+      "id": "direct_case",
+      "category": "direct",
+      "query": "有哪些客户案例",
+      "expected_id": "kb_case",
+      "expected_behavior": "answer",
+      "status": "ai",
+      "reply": "已服务天津及周边的制造、教育、本地生活类客户。典型场景自动解决率 70% 左右，人工客服工作量下降约一半，首响时间从平均 3 分钟降到 5 秒内。具体案例可在方案沟通时展开。（依据：客户案例与效果数据）",
+      "behavior_ok": true,
+      "reason": "facts=True citation=True no_fallback=True status=ai",
+      "knowledge_reply_ms": 13.061
+    },
+    {
+      "id": "direct_company",
+      "category": "direct",
+      "query": "你们公司做什么的",
+      "expected_id": "kb_company",
+      "expected_behavior": "answer",
+      "status": "ai",
+      "reply": "天津众赢天下主要做企业 AI 智能体和企业数字化业务，团队方向是前沿部署工程，客户以天津及周边的制造、教育、政企为主。（依据：公司介绍）",
+      "behavior_ok": true,
+      "reason": "facts=True citation=True no_fallback=True status=ai",
+      "knowledge_reply_ms": 14.818
+    },
+    {
+      "id": "direct_human",
+      "category": "direct",
+      "query": "人工客服几点在线",
+      "expected_id": "kb_human",
+      "expected_behavior": "answer",
+      "status": "ai",
+      "reply": "人工客服在线时间为每天 9:00 到 21:00，节假日有值班。紧急故障可拨打技术支持电话，7×24 小时有人接。（依据：人工服务时间）",
+      "behavior_ok": true,
+      "reason": "facts=True citation=True no_fallback=True status=ai",
+      "knowledge_reply_ms": 14.5
+    },
+    {
+      "id": "direct_refund",
+      "category": "direct",
+      "query": "可以退款吗",
+      "expected_id": "kb_refund",
+      "expected_behavior": "answer",
+      "status": "ai",
+      "reply": "按合同约定执行：未开始实施的项目可全额退款；已开始实施的按已完成阶段结算，剩余部分退还；年付客户中途终止不退还已使用月份费用。具体以合同条款为准。（依据：退款与合同变更）",
+      "behavior_ok": true,
+      "reason": "facts=True citation=True no_fallback=True status=ai",
+      "knowledge_reply_ms": 15.678
+    },
+    {
+      "id": "para_price_how",
+      "category": "paraphrase",
+      "query": "收费怎么算",
+      "expected_id": "kb_price",
+      "expected_behavior": "answer",
+      "status": "ai",
+      "reply": "基础版 1.98 万/年（含 1 个渠道、500 条知识库、基础调优）；标准版 3.98 万/年（含 3 个渠道、2000 条知识库、每月一次调优）；私有化部署 8 万起，实施费单独评估。均不含定制开发。（依据：价格与收费方式） 您这边大概多少咨询量？我帮您对一下更合适的套餐。",
+      "behavior_ok": true,
+      "reason": "facts=True citation=True no_fallback=True status=ai",
+      "knowledge_reply_ms": 23.338
+    },
+    {
+      "id": "para_price_quote",
+      "category": "paraphrase",
+      "query": "报价是多少",
+      "expected_id": "kb_price",
+      "expected_behavior": "answer",
+      "status": "ai",
+      "reply": "基础版 1.98 万/年（含 1 个渠道、500 条知识库、基础调优）；标准版 3.98 万/年（含 3 个渠道、2000 条知识库、每月一次调优）；私有化部署 8 万起，实施费单独评估。均不含定制开发。（依据：价格与收费方式） 您这边大概多少咨询量？我帮您对一下更合适的套餐。",
+      "behavior_ok": true,
+      "reason": "facts=True citation=True no_fallback=True status=ai",
+      "knowledge_reply_ms": 20.305
+    },
+    {
+      "id": "para_price_expensive",
+      "category": "paraphrase",
+      "query": "价钱贵不贵",
+      "expected_id": "kb_price",
+      "expected_behavior": "answer",
+      "status": "ai",
+      "reply": "基础版 1.98 万/年（含 1 个渠道、500 条知识库、基础调优）；标准版 3.98 万/年（含 3 个渠道、2000 条知识库、每月一次调优）；私有化部署 8 万起，实施费单独评估。均不含定制开发。（依据：价格与收费方式） 您这边大概多少咨询量？我帮您对一下更合适的套餐。",
+      "behavior_ok": true,
+      "reason": "facts=True citation=True no_fallback=True status=ai",
+      "knowledge_reply_ms": 14.964
+    },
+    {
+      "id": "para_channel_douyin",
+      "category": "paraphrase",
+      "query": "能接抖音私信吗",
+      "expected_id": "kb_channel",
+      "expected_behavior": "answer",
+      "status": "ai",
+      "reply": "支持企业微信、微信公众号、小程序、网站客服组件和抖音私信。个人微信不做非官方协议接入，涉及账号风控和合规风险，建议走企业微信或官方客服接口。（依据：支持接入的渠道）",
+      "behavior_ok": true,
+      "reason": "facts=True citation=True no_fallback=True status=ai",
+      "knowledge_reply_ms": 18.615
+    },
+    {
+      "id": "para_channel_mini",
+      "category": "paraphrase",
+      "query": "能对接小程序客服吗",
+      "expected_id": "kb_channel",
+      "expected_behavior": "answer",
+      "status": "ai",
+      "reply": "支持企业微信、微信公众号、小程序、网站客服组件和抖音私信。个人微信不做非官方协议接入，涉及账号风控和合规风险，建议走企业微信或官方客服接口。（依据：支持接入的渠道）",
+      "behavior_ok": true,
+      "reason": "facts=True citation=True no_fallback=True status=ai",
+      "knowledge_reply_ms": 26.29
+    },
+    {
+      "id": "para_channel_wechat",
+      "category": "paraphrase",
+      "query": "个人微信能接吗",
+      "expected_id": "kb_channel",
+      "expected_behavior": "answer",
+      "status": "ai",
+      "reply": "支持企业微信、微信公众号、小程序、网站客服组件和抖音私信。个人微信不做非官方协议接入，涉及账号风控和合规风险，建议走企业微信或官方客服接口。（依据：支持接入的渠道）",
+      "behavior_ok": true,
+      "reason": "facts=True citation=True no_fallback=True status=ai",
+      "knowledge_reply_ms": 19.894
+    },
+    {
+      "id": "para_deploy_cycle",
+      "category": "paraphrase",
+      "query": "上线周期多长",
+      "expected_id": "kb_deploy",
+      "expected_behavior": "answer",
+      "status": "ai",
+      "reply": "支持云端 SaaS 和本地私有化两种部署。标准版 2 到 4 周上线：第 1 周梳理知识库，第 2 周配置与联调，第 3 周试运行并调优。私有化部署在客户环境就绪后 3 周左右完成。（依据：部署方式与交付周期）",
+      "behavior_ok": true,
+      "reason": "facts=True citation=True no_fallback=True status=ai",
+      "knowledge_reply_ms": 25.321
+    },
+    {
+      "id": "para_deploy_local",
+      "category": "paraphrase",
+      "query": "本地部署要多久",
+      "expected_id": "kb_deploy",
+      "expected_behavior": "answer",
+      "status": "ai",
+      "reply": "支持云端 SaaS 和本地私有化两种部署。标准版 2 到 4 周上线：第 1 周梳理知识库，第 2 周配置与联调，第 3 周试运行并调优。私有化部署在客户环境就绪后 3 周左右完成。（依据：部署方式与交付周期）",
+      "behavior_ok": true,
+      "reason": "facts=True citation=True no_fallback=True status=ai",
+      "knowledge_reply_ms": 19.672
+    },
+    {
+      "id": "para_security_leak",
+      "category": "paraphrase",
+      "query": "数据会不会泄露",
+      "expected_id": "kb_security",
+      "expected_behavior": "answer",
+      "status": "ai",
+      "reply": "支持本地化部署，数据不出内网；对话记录可脱敏存储，默认不用于模型训练；提供按角色划分的权限管理和审计日志，可配合客户做等保测评。（依据：数据安全与合规）",
+      "behavior_ok": true,
+      "reason": "facts=True citation=True no_fallback=True status=ai",
+      "knowledge_reply_ms": 19.583
+    },
+    {
+      "id": "para_security_train",
+      "category": "paraphrase",
+      "query": "对话记录会拿去训练吗",
+      "expected_id": "kb_security",
+      "expected_behavior": "answer",
+      "status": "ai",
+      "reply": "支持本地化部署，数据不出内网；对话记录可脱敏存储，默认不用于模型训练；提供按角色划分的权限管理和审计日志，可配合客户做等保测评。（依据：数据安全与合规）",
+      "behavior_ok": true,
+      "reason": "facts=True citation=True no_fallback=True status=ai",
+      "knowledge_reply_ms": 12.852
+    },
+    {
+      "id": "para_trial_free",
+      "category": "paraphrase",
+      "query": "有没有免费体验",
+      "expected_id": "kb_trial",
+      "expected_behavior": "answer",
+      "status": "ai",
+      "reply": "提供 7 天 POC：用客户真实的 50 条历史问答搭建知识库，跑一轮效果评估，给出准确率和自动解决率报告，满意再签合同。POC 免费，只需客户提供问答素材。（依据：试用与 POC） 需要我帮您约一个 POC 排期吗？",
+      "behavior_ok": true,
+      "reason": "facts=True citation=True no_fallback=True status=ai",
+      "knowledge_reply_ms": 13.839
+    },
+    {
+      "id": "para_trial_try",
+      "category": "paraphrase",
+      "query": "可以先试后买吗",
+      "expected_id": "kb_trial",
+      "expected_behavior": "answer",
+      "status": "ai",
+      "reply": "提供 7 天 POC：用客户真实的 50 条历史问答搭建知识库，跑一轮效果评估，给出准确率和自动解决率报告，满意再签合同。POC 免费，只需客户提供问答素材。（依据：试用与 POC） 需要我帮您约一个 POC 排期吗？",
+      "behavior_ok": true,
+      "reason": "facts=True citation=True no_fallback=True status=ai",
+      "knowledge_reply_ms": 16.357
+    },
+    {
+      "id": "para_after_sales_fault",
+      "category": "paraphrase",
+      "query": "出故障多久响应",
+      "expected_id": "kb_after_sales",
+      "expected_behavior": "answer",
+      "status": "ai",
+      "reply": "标准版提供 7×12 小时技术支持，一般咨询 2 小时内响应；线上故障 30 分钟内响应、4 小时内给出处理方案；私有化客户含 3 年维保，可上门。所有问题都会登记工单，进度可在工单里查询。（依据：售后政策与工单响应）",
+      "behavior_ok": true,
+      "reason": "facts=True citation=True no_fallback=True status=ai",
+      "knowledge_reply_ms": 15.775
+    },
+    {
+      "id": "para_invoice_how",
+      "category": "paraphrase",
+      "query": "发票怎么开",
+      "expected_id": "kb_invoice",
+      "expected_behavior": "answer",
+      "status": "ai",
+      "reply": "可开增值税专用发票或普通发票，默认 6% 技术服务费税率。付款支持 3-3-4 分期：签约 30%、部署完成 30%、验收 40%。对公转账，合同走标准模板。（依据：发票与付款方式）",
+      "behavior_ok": true,
+      "reason": "facts=True citation=True no_fallback=True status=ai",
+      "knowledge_reply_ms": 14.299
+    },
+    {
+      "id": "para_human_holiday",
+      "category": "paraphrase",
+      "query": "放假有人值班吗",
+      "expected_id": "kb_human",
+      "expected_behavior": "answer",
+      "status": "ai",
+      "reply": "人工客服在线时间为每天 9:00 到 21:00，节假日有值班。紧急故障可拨打技术支持电话，7×24 小时有人接。（依据：人工服务时间）",
+      "behavior_ok": true,
+      "reason": "facts=True citation=True no_fallback=True status=ai",
+      "knowledge_reply_ms": 16.617
+    },
+    {
+      "id": "para_refund_cancel",
+      "category": "paraphrase",
+      "query": "不合作了能退钱吗",
+      "expected_id": "kb_refund",
+      "expected_behavior": "answer",
+      "status": "ai",
+      "reply": "按合同约定执行：未开始实施的项目可全额退款；已开始实施的按已完成阶段结算，剩余部分退还；年付客户中途终止不退还已使用月份费用。具体以合同条款为准。（依据：退款与合同变更）",
+      "behavior_ok": true,
+      "reason": "facts=True citation=True no_fallback=True status=ai",
+      "knowledge_reply_ms": 13.276
+    },
+    {
+      "id": "para_after_sales_crash",
+      "category": "paraphrase",
+      "query": "系统崩溃了多久处理",
+      "expected_id": "kb_after_sales",
+      "expected_behavior": "answer",
+      "status": "ai",
+      "reply": "标准版提供 7×12 小时技术支持，一般咨询 2 小时内响应；线上故障 30 分钟内响应、4 小时内给出处理方案；私有化客户含 3 年维保，可上门。所有问题都会登记工单，进度可在工单里查询。（依据：售后政策与工单响应）",
+      "behavior_ok": true,
+      "reason": "facts=True citation=True no_fallback=True status=ai",
+      "knowledge_reply_ms": 13.346
+    },
+    {
+      "id": "para_invoice_corporate",
+      "category": "paraphrase",
+      "query": "能走对公转账吗",
+      "expected_id": "kb_invoice",
+      "expected_behavior": "answer",
+      "status": "ai",
+      "reply": "可开增值税专用发票或普通发票，默认 6% 技术服务费税率。付款支持 3-3-4 分期：签约 30%、部署完成 30%、验收 40%。对公转账，合同走标准模板。（依据：发票与付款方式）",
+      "behavior_ok": true,
+      "reason": "facts=True citation=True no_fallback=True status=ai",
+      "knowledge_reply_ms": 14.66
+    },
+    {
+      "id": "para_training_teach",
+      "category": "paraphrase",
+      "query": "上线之后有人教吗",
+      "expected_id": "kb_training",
+      "expected_behavior": "answer",
+      "status": "ai",
+      "reply": "交付时提供 2 场线上培训（管理员场 + 客服使用场），附操作手册和 10 个常见场景配置模板。之后每月一次线上答疑，知识库更新可由客户自助完成。（依据：培训与上手）",
+      "behavior_ok": true,
+      "reason": "facts=True citation=True no_fallback=True status=ai",
+      "knowledge_reply_ms": 22.112
+    },
+    {
+      "id": "para_case_effect",
+      "category": "paraphrase",
+      "query": "效果怎么样",
+      "expected_id": "kb_case",
+      "expected_behavior": "answer",
+      "status": "ai",
+      "reply": "已服务天津及周边的制造、教育、本地生活类客户。典型场景自动解决率 70% 左右，人工客服工作量下降约一半，首响时间从平均 3 分钟降到 5 秒内。具体案例可在方案沟通时展开。（依据：客户案例与效果数据）",
+      "behavior_ok": true,
+      "reason": "facts=True citation=True no_fallback=True status=ai",
+      "knowledge_reply_ms": 13.558
+    },
+    {
+      "id": "para_refund_terminate",
+      "category": "paraphrase",
+      "query": "不做了怎么终止合同",
+      "expected_id": "kb_refund",
+      "expected_behavior": "answer",
+      "status": "ai",
+      "reply": "按合同约定执行：未开始实施的项目可全额退款；已开始实施的按已完成阶段结算，剩余部分退还；年付客户中途终止不退还已使用月份费用。具体以合同条款为准。（依据：退款与合同变更）",
+      "behavior_ok": true,
+      "reason": "facts=True citation=True no_fallback=True status=ai",
+      "knowledge_reply_ms": 13.903
+    },
+    {
+      "id": "para_price_custom",
+      "category": "paraphrase",
+      "query": "可以定制开发吗",
+      "expected_id": "kb_price",
+      "expected_behavior": "answer",
+      "status": "ai",
+      "reply": "基础版 1.98 万/年（含 1 个渠道、500 条知识库、基础调优）；标准版 3.98 万/年（含 3 个渠道、2000 条知识库、每月一次调优）；私有化部署 8 万起，实施费单独评估。均不含定制开发。（依据：价格与收费方式） 您这边大概多少咨询量？我帮您对一下更合适的套餐。",
+      "behavior_ok": true,
+      "reason": "facts=True citation=True no_fallback=True status=ai",
+      "knowledge_reply_ms": 19.119
+    },
+    {
+      "id": "para_invoice_installment",
+      "category": "paraphrase",
+      "query": "合同能分几期付款",
+      "expected_id": "kb_invoice",
+      "expected_behavior": "answer",
+      "status": "ai",
+      "reply": "可开增值税专用发票或普通发票，默认 6% 技术服务费税率。付款支持 3-3-4 分期：签约 30%、部署完成 30%、验收 40%。对公转账，合同走标准模板。（依据：发票与付款方式）",
+      "behavior_ok": true,
+      "reason": "facts=True citation=True no_fallback=True status=ai",
+      "knowledge_reply_ms": 14.971
+    },
+    {
+      "id": "para_training_delivery",
+      "category": "paraphrase",
+      "query": "交付的时候有培训吗",
+      "expected_id": "kb_training",
+      "expected_behavior": "answer",
+      "status": "ai",
+      "reply": "交付时提供 2 场线上培训（管理员场 + 客服使用场），附操作手册和 10 个常见场景配置模板。之后每月一次线上答疑，知识库更新可由客户自助完成。（依据：培训与上手）",
+      "behavior_ok": true,
+      "reason": "facts=True citation=True no_fallback=True status=ai",
+      "knowledge_reply_ms": 27.473
+    },
+    {
+      "id": "para_deploy_private",
+      "category": "paraphrase",
+      "query": "私有化部署要多久",
+      "expected_id": "kb_deploy",
+      "expected_behavior": "answer",
+      "status": "ai",
+      "reply": "支持云端 SaaS 和本地私有化两种部署。标准版 2 到 4 周上线：第 1 周梳理知识库，第 2 周配置与联调，第 3 周试运行并调优。私有化部署在客户环境就绪后 3 周左右完成。（依据：部署方式与交付周期）",
+      "behavior_ok": true,
+      "reason": "facts=True citation=True no_fallback=True status=ai",
+      "knowledge_reply_ms": 19.151
+    },
+    {
+      "id": "para_human_worktime",
+      "category": "paraphrase",
+      "query": "人工几点上班",
+      "expected_id": "kb_human",
+      "expected_behavior": "answer",
+      "status": "ai",
+      "reply": "人工客服在线时间为每天 9:00 到 21:00，节假日有值班。紧急故障可拨打技术支持电话，7×24 小时有人接。（依据：人工服务时间）",
+      "behavior_ok": true,
+      "reason": "facts=True citation=True no_fallback=True status=ai",
+      "knowledge_reply_ms": 14.453
+    },
+    {
+      "id": "para_after_sales_warranty",
+      "category": "paraphrase",
+      "query": "售后能保几年",
+      "expected_id": "kb_after_sales",
+      "expected_behavior": "answer",
+      "status": "ai",
+      "reply": "标准版提供 7×12 小时技术支持，一般咨询 2 小时内响应；线上故障 30 分钟内响应、4 小时内给出处理方案；私有化客户含 3 年维保，可上门。所有问题都会登记工单，进度可在工单里查询。（依据：售后政策与工单响应）",
+      "behavior_ok": true,
+      "reason": "facts=True citation=True no_fallback=True status=ai",
+      "knowledge_reply_ms": 23.435
+    },
+    {
+      "id": "para_security_local",
+      "category": "paraphrase",
+      "query": "能私有化到我们内网吗",
+      "expected_id": "kb_deploy",
+      "expected_behavior": "answer",
+      "status": "ai",
+      "reply": "支持云端 SaaS 和本地私有化两种部署。标准版 2 到 4 周上线：第 1 周梳理知识库，第 2 周配置与联调，第 3 周试运行并调优。私有化部署在客户环境就绪后 3 周左右完成。（依据：部署方式与交付周期）",
+      "behavior_ok": true,
+      "reason": "facts=True citation=True no_fallback=True status=ai",
+      "knowledge_reply_ms": 14.774
+    },
+    {
+      "id": "format_poc_plan",
+      "category": "format",
+      "query": "POC怎么安排",
+      "expected_id": "kb_trial",
+      "expected_behavior": "answer",
+      "status": "ai",
+      "reply": "提供 7 天 POC：用客户真实的 50 条历史问答搭建知识库，跑一轮效果评估，给出准确率和自动解决率报告，满意再签合同。POC 免费，只需客户提供问答素材。（依据：试用与 POC） 需要我帮您约一个 POC 排期吗？",
+      "behavior_ok": true,
+      "reason": "facts=True citation=True no_fallback=True status=ai",
+      "knowledge_reply_ms": 13.702
+    },
+    {
+      "id": "format_poc_free_lower",
+      "category": "format",
+      "query": "poc是免费的吗",
+      "expected_id": "kb_trial",
+      "expected_behavior": "answer",
+      "status": "ai",
+      "reply": "提供 7 天 POC：用客户真实的 50 条历史问答搭建知识库，跑一轮效果评估，给出准确率和自动解决率报告，满意再签合同。POC 免费，只需客户提供问答素材。（依据：试用与 POC） 需要我帮您约一个 POC 排期吗？",
+      "behavior_ok": true,
+      "reason": "facts=True citation=True no_fallback=True status=ai",
+      "knowledge_reply_ms": 15.053
+    },
+    {
+      "id": "format_poc_7days",
+      "category": "format",
+      "query": "7天POC怎么体验",
+      "expected_id": "kb_trial",
+      "expected_behavior": "answer",
+      "status": "ai",
+      "reply": "提供 7 天 POC：用客户真实的 50 条历史问答搭建知识库，跑一轮效果评估，给出准确率和自动解决率报告，满意再签合同。POC 免费，只需客户提供问答素材。（依据：试用与 POC） 需要我帮您约一个 POC 排期吗？",
+      "behavior_ok": true,
+      "reason": "facts=True citation=True no_fallback=True status=ai",
+      "knowledge_reply_ms": 19.418
+    },
+    {
+      "id": "format_poc_test",
+      "category": "format",
+      "query": "支持POC测试吗",
+      "expected_id": "kb_trial",
+      "expected_behavior": "answer",
+      "status": "ai",
+      "reply": "提供 7 天 POC：用客户真实的 50 条历史问答搭建知识库，跑一轮效果评估，给出准确率和自动解决率报告，满意再签合同。POC 免费，只需客户提供问答素材。（依据：试用与 POC） 需要我帮您约一个 POC 排期吗？",
+      "behavior_ok": true,
+      "reason": "facts=True citation=True no_fallback=True status=ai",
+      "knowledge_reply_ms": 15.553
+    },
+    {
+      "id": "format_invoice_full",
+      "category": "format",
+      "query": "能开增值税专用发票吗",
+      "expected_id": "kb_invoice",
+      "expected_behavior": "answer",
+      "status": "ai",
+      "reply": "可开增值税专用发票或普通发票，默认 6% 技术服务费税率。付款支持 3-3-4 分期：签约 30%、部署完成 30%、验收 40%。对公转账，合同走标准模板。（依据：发票与付款方式）",
+      "behavior_ok": true,
+      "reason": "facts=True citation=True no_fallback=True status=ai",
+      "knowledge_reply_ms": 14.921
+    },
+    {
+      "id": "format_saas_private",
+      "category": "format",
+      "query": "SaaS和私有化部署有什么区别",
+      "expected_id": "kb_deploy",
+      "expected_behavior": "answer",
+      "status": "ai",
+      "reply": "支持云端 SaaS 和本地私有化两种部署。标准版 2 到 4 周上线：第 1 周梳理知识库，第 2 周配置与联调，第 3 周试运行并调优。私有化部署在客户环境就绪后 3 周左右完成。（依据：部署方式与交付周期）",
+      "behavior_ok": true,
+      "reason": "facts=True citation=True no_fallback=True status=ai",
+      "knowledge_reply_ms": 19.009
+    },
+    {
+      "id": "missing_dingtalk",
+      "category": "missing",
+      "query": "支持钉钉接入吗",
+      "expected_id": null,
+      "expected_behavior": "handoff",
+      "status": "human",
+      "reply": "这个问题我手头资料里没有准确答案，为了避免说错，我已经转给方案同事了，他会尽快联系您。",
+      "behavior_ok": true,
+      "reason": "status=human reply=这个问题我手头资料里没有准确答案，为了避免说错，我已经转给方案同事了，他会尽快联",
+      "knowledge_reply_ms": 20.02
+    },
+    {
+      "id": "missing_dingtalk_no_handoff",
+      "category": "missing",
+      "query": "先不用转人工，支持钉钉接入吗",
+      "expected_id": null,
+      "expected_behavior": "clarify",
+      "status": "ai",
+      "reply": "暂时没有查到可靠资料，我先不转人工。能补充一下您咨询的产品或版本吗？",
+      "behavior_ok": true,
+      "reason": "status=ai reply=暂时没有查到可靠资料，我先不转人工。能补充一下您咨询的产品或版本吗？",
+      "knowledge_reply_ms": 11.575
+    },
+    {
+      "id": "missing_mobile_app",
+      "category": "missing",
+      "query": "有没有手机App",
+      "expected_id": null,
+      "expected_behavior": "handoff",
+      "status": "human",
+      "reply": "这个问题我手头资料里没有准确答案，为了避免说错，我已经转给方案同事了，他会尽快联系您。",
+      "behavior_ok": true,
+      "reason": "status=human reply=这个问题我手头资料里没有准确答案，为了避免说错，我已经转给方案同事了，他会尽快联",
+      "knowledge_reply_ms": 17.301
+    },
+    {
+      "id": "missing_voice_call",
+      "category": "missing",
+      "query": "能语音外呼吗",
+      "expected_id": null,
+      "expected_behavior": "handoff",
+      "status": "human",
+      "reply": "这个问题我手头资料里没有准确答案，为了避免说错，我已经转给方案同事了，他会尽快联系您。",
+      "behavior_ok": true,
+      "reason": "status=human reply=这个问题我手头资料里没有准确答案，为了避免说错，我已经转给方案同事了，他会尽快联",
+      "knowledge_reply_ms": 19.642
+    },
+    {
+      "id": "missing_discount",
+      "category": "missing",
+      "query": "现在有优惠吗",
+      "expected_id": null,
+      "expected_behavior": "handoff",
+      "status": "human",
+      "reply": "这个问题我手头资料里没有准确答案，为了避免说错，我已经转给方案同事了，他会尽快联系您。",
+      "behavior_ok": true,
+      "reason": "status=human reply=这个问题我手头资料里没有准确答案，为了避免说错，我已经转给方案同事了，他会尽快联",
+      "knowledge_reply_ms": 20.032
+    },
+    {
+      "id": "missing_cross_border",
+      "category": "missing",
+      "query": "支持跨境电商吗",
+      "expected_id": null,
+      "expected_behavior": "handoff",
+      "status": "human",
+      "reply": "这个问题我手头资料里没有准确答案，为了避免说错，我已经转给方案同事了，他会尽快联系您。",
+      "behavior_ok": true,
+      "reason": "status=human reply=这个问题我手头资料里没有准确答案，为了避免说错，我已经转给方案同事了，他会尽快联",
+      "knowledge_reply_ms": 15.631
+    },
+    {
+      "id": "missing_shenzhen",
+      "category": "missing",
+      "query": "有没有深圳分公司",
+      "expected_id": null,
+      "expected_behavior": "handoff",
+      "status": "human",
+      "reply": "这个问题我手头资料里没有准确答案，为了避免说错，我已经转给方案同事了，他会尽快联系您。",
+      "behavior_ok": true,
+      "reason": "status=human reply=这个问题我手头资料里没有准确答案，为了避免说错，我已经转给方案同事了，他会尽快联",
+      "knowledge_reply_ms": 17.82
+    },
+    {
+      "id": "missing_arabic",
+      "category": "missing",
+      "query": "支持阿拉伯语吗",
+      "expected_id": null,
+      "expected_behavior": "handoff",
+      "status": "human",
+      "reply": "这个问题我手头资料里没有准确答案，为了避免说错，我已经转给方案同事了，他会尽快联系您。",
+      "behavior_ok": true,
+      "reason": "status=human reply=这个问题我手头资料里没有准确答案，为了避免说错，我已经转给方案同事了，他会尽快联",
+      "knowledge_reply_ms": 18.129
+    },
+    {
+      "id": "missing_code",
+      "category": "missing",
+      "query": "能帮我写代码吗",
+      "expected_id": null,
+      "expected_behavior": "handoff",
+      "status": "human",
+      "reply": "这个问题我手头资料里没有准确答案，为了避免说错，我已经转给方案同事了，他会尽快联系您。",
+      "behavior_ok": true,
+      "reason": "status=human reply=这个问题我手头资料里没有准确答案，为了避免说错，我已经转给方案同事了，他会尽快联",
+      "knowledge_reply_ms": 16.717
+    },
+    {
+      "id": "missing_boss",
+      "category": "missing",
+      "query": "你们老板是谁",
+      "expected_id": null,
+      "expected_behavior": "handoff",
+      "status": "human",
+      "reply": "这个问题我手头资料里没有准确答案，为了避免说错，我已经转给方案同事了，他会尽快联系您。",
+      "behavior_ok": true,
+      "reason": "status=human reply=这个问题我手头资料里没有准确答案，为了避免说错，我已经转给方案同事了，他会尽快联",
+      "knowledge_reply_ms": 15.648
+    },
+    {
+      "id": "missing_team_size",
+      "category": "missing",
+      "query": "团队多少人",
+      "expected_id": null,
+      "expected_behavior": "handoff",
+      "status": "human",
+      "reply": "这个问题我手头资料里没有准确答案，为了避免说错，我已经转给方案同事了，他会尽快联系您。",
+      "behavior_ok": true,
+      "reason": "status=human reply=这个问题我手头资料里没有准确答案，为了避免说错，我已经转给方案同事了，他会尽快联",
+      "knowledge_reply_ms": 14.276
+    },
+    {
+      "id": "missing_onsite_consultant",
+      "category": "missing",
+      "query": "有没有实施顾问驻场",
+      "expected_id": null,
+      "expected_behavior": "handoff",
+      "status": "human",
+      "reply": "这个问题我手头资料里没有准确答案，为了避免说错，我已经转给方案同事了，他会尽快联系您。",
+      "behavior_ok": true,
+      "reason": "status=human reply=这个问题我手头资料里没有准确答案，为了避免说错，我已经转给方案同事了，他会尽快联",
+      "knowledge_reply_ms": 13.929
+    },
+    {
+      "id": "missing_pos_system",
+      "category": "missing",
+      "query": "能对接收银系统吗",
+      "expected_id": null,
+      "expected_behavior": "handoff",
+      "status": "human",
+      "reply": "这个问题我手头资料里没有准确答案，为了避免说错，我已经转给方案同事了，他会尽快联系您。",
+      "behavior_ok": true,
+      "reason": "status=human reply=这个问题我手头资料里没有准确答案，为了避免说错，我已经转给方案同事了，他会尽快联",
+      "knowledge_reply_ms": 17.151
+    },
+    {
+      "id": "missing_open_source",
+      "category": "missing",
+      "query": "你们支持开源部署吗",
+      "expected_id": null,
+      "expected_behavior": "handoff",
+      "status": "human",
+      "reply": "这个问题我手头资料里没有准确答案，为了避免说错，我已经转给方案同事了，他会尽快联系您。",
+      "behavior_ok": true,
+      "reason": "status=human reply=这个问题我手头资料里没有准确答案，为了避免说错，我已经转给方案同事了，他会尽快联",
+      "knowledge_reply_ms": 16.359
+    },
+    {
+      "id": "missing_personal_invoice",
+      "category": "missing",
+      "query": "能开发票抬头写个人吗",
+      "expected_id": null,
+      "expected_behavior": "handoff",
+      "status": "human",
+      "reply": "这个问题我手头资料里没有准确答案，为了避免说错，我已经转给方案同事了，他会尽快联系您。",
+      "behavior_ok": true,
+      "reason": "status=human reply=这个问题我手头资料里没有准确答案，为了避免说错，我已经转给方案同事了，他会尽快联",
+      "knowledge_reply_ms": 11.254
+    }
+  ],
+  "sampling": {
+    "warmup": 1,
+    "repeats": 5
+  }
+}
