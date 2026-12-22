@@ -295,6 +295,13 @@ class TriageRouter:
             decision = self.model.route(text, order_context)
             if decision.error:
                 return decision
+            if decision.source == "semantic":
+                if decision.skill is None:
+                    fallback = self.rule_fallback(text, order_context)
+                    fallback.note = decision.note + "，语义不足，" + fallback.note
+                    return fallback
+                decision.note += f" → {decision.skill}"
+                return decision
             # A backend cannot confer the same authority as an explicit customer request.
             if decision.source == "rules":
                 decision.source = "model"
@@ -322,6 +329,12 @@ class TriageRouter:
 
 def make_triage(kind, skills, handoff_keywords, model_dir=None, adapter_dir=None):
     model = None
+    if kind == "triage_semantic":
+        from .semantic_router import SemanticRouter
+
+        router = TriageRouter(skills, handoff_keywords, SemanticRouter(skills))
+        router.name = kind
+        return router
     if kind == "triage_v5":
         from .local_router import LocalModelRouter
 

@@ -86,7 +86,7 @@ class CustomerServiceAgent:
         if kind == "rules":
             return RuleRouter(self.skills, handoff_keywords=handoff_keywords)
         model_dir = cfg.get("model_dir") or os.environ.get("MODEL_DIR") or r"G:/AI/models/Qwen3-1.7B-base"
-        if kind in ("triage", "triage_v5"):
+        if kind in ("triage", "triage_v5", "triage_semantic"):
             return make_triage(kind, self.skills, handoff_keywords, model_dir, cfg.get("adapter_dir"))
         if kind == "local_llm":
             from .local_router import LocalModelRouter
@@ -524,6 +524,12 @@ class CustomerServiceAgent:
             self._finish(customer_id, reply, trace, "规则", started, intent)
             return {"ok": True}
 
+        # 语义模型只提供候选。资料缺失时追问，不能自行转接或召回外部回复模型。
+        if decision.source == "semantic" and skill and skill.name == "product-consult":
+            reply = self._skill_product_consult(customer_id, text, trace, allow_handoff=False)
+            self._finish(customer_id, reply, trace, "规则", started, intent)
+            return {"ok": True}
+
         # 4) 生成回复：LLM 优先，失败降级到离线引擎
         reply, engine = self._llm_reply(customer_id, text, skill, trace)
         if reply is None:
@@ -645,10 +651,13 @@ class CustomerServiceAgent:
                 f"优先级{'高' if priority == 'high' else '普通'}。技术同事会在 {ticket['sla']} 内联系您，"
                 f"工单进度我这边也能随时帮您查。")
 
-    def _skill_product_consult(self, customer_id: str, text: str, trace: list[dict]) -> str:
+    def _skill_product_consult(self, customer_id: str, text: str, trace: list[dict], *, allow_handoff=True) -> str:
         trace.append({"step": "工具调用", "detail": f"search_knowledge(query={text[:20]})"})
         result = self.tools.search_knowledge(text)
         if not result["found"]:
+            if not allow_handoff:
+                trace.append({"step": "语义分诊", "detail": "无可靠依据，先确认需求"})
+                return "还没有查到可靠依据，请补充一下产品或版本信息。需要转人工时请明确告诉我。"
             if isinstance(self.router, TriageRouter) and self.router.declines_handoff(text):
                 trace.append({"step": "兜底策略", "detail": "未命中资料，尊重客户转接偏好"})
                 return "暂时没有查到可靠资料，我先不转人工。能补充一下您咨询的产品或版本吗？"

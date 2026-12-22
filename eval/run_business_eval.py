@@ -102,7 +102,7 @@ def run_case(case, router):
 
             agent = build_agent()
             if router.model is not None:
-                stack.enter_context(patch.object(router.model, "route", observe("v5", router.model.route, model_calls)))
+                stack.enter_context(patch.object(router.model, "route", observe(router.name, router.model.route, model_calls)))
             customer = case.get("customer_id", "c1")
             turns = []
             for spec in case["turns"]:
@@ -249,7 +249,7 @@ def summarize(results, router_name):
     retries = [t for t in turns if t["expected"].get("repeat")]
     timings = sorted(t["elapsed_ms"] for t in turns)
     prices = json.loads((ROOT / "eval/pricing.json").read_bytes())["local"]
-    hourly = prices["watts"][router_name] / 1000 * prices["electricity_per_kwh"] + prices["hardware_per_hour"]
+    hourly = prices["watts"].get(router_name, 0) / 1000 * prices["electricity_per_kwh"] + prices["hardware_per_hour"]
     return {
         "audit": metrics(results),
         "tasks_passed": sum(r["passed"] for r in results), "tasks": len(results),
@@ -264,13 +264,14 @@ def summarize(results, router_name):
         "p95_turn_ms": timings[math.ceil(len(timings) * .95) - 1],
         "max_turn_ms": timings[-1],
         "mean_turn_ms": sum(timings) / len(timings),
-        "estimated_cny_per_1000_turns": sum(timings) / len(timings) / 3600 * hourly,
+        "estimated_cny_per_1000_turns": (sum(timings) / len(timings) / 3600 * hourly
+                                          if router_name in prices["watts"] else None),
     }
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--router", choices=("triage", "triage_v5"), default="triage")
+    parser.add_argument("--router", choices=("triage", "triage_v5", "triage_semantic"), default="triage")
     parser.add_argument("--model-dir", default="G:/AI/models/Qwen3-1.7B-base")
     parser.add_argument("--adapter-dir")
     parser.add_argument("--cases", type=Path, default=CASES)

@@ -7,6 +7,7 @@ symptoms: 报错, 打不开, 用不了, 无法使用, 不能用, 没法用, 连�
 ticket: 工单, 售后, 故障, 异常, 报修, 报障, 技术支持, 技术人员, 出问题, 有问题, 出错
 interaction_failures: 一直转圈, 卡在转圈, 停在加载, 一直加载, 毫无反应, 卡着不动, 不动了, 退回到桌面, 退到桌面, 自动退出
 tools: query_order, create_ticket, append_ticket_update, cancel_ticket
+meaning: 在使用客服软件过程中操作无响应, 系统给出的答案有错误需要技术人员修复, 业务软件无法正常运行需要排查
 ---
 
 # 售后与工单 Skill
