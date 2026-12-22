@@ -104,7 +104,7 @@ class TriageRouter:
         self.dispute = re.compile(alternatives(handoff.terms("dispute")))
         self.declined_ticket = re.compile(
             alternatives([*policy.terms("negations"), "取消", "撤销"])
-            + r"(?:再|帮我|给我|提交|开|建|创建|登记|提|报|一个|个|售后|刚才的|这个|这次){0,5}"
+            + r"(?:再|重新|再次|帮我|给我|提交|开|建|创建|登记|提|报|一个|个|售后|刚才的|这个|这次){0,5}"
             + r"(?:工单|报修|报障|建单)"
         )
         self.negated = re.compile(
