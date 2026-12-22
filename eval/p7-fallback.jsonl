@@ -1,0 +1,15 @@
+{"id": "p7_handoff_1", "category": "handoff", "customer_id": "c1", "turns": [{"text": "给我接个活人，机器说不清楚", "tickets": 0, "tools": ["transfer_human"], "status": "human", "contains": ["转接"]}]}
+{"id": "p7_handoff_2", "category": "handoff", "customer_id": "c1", "turns": [{"text": "请安排同事跟我聊", "tickets": 0, "tools": ["transfer_human"], "status": "human", "contains": ["转接"]}]}
+{"id": "p7_handoff_3", "category": "handoff", "customer_id": "c1", "turns": [{"text": "能叫位工作人员来吗", "tickets": 0, "tools": ["transfer_human"], "status": "human", "contains": ["转接"]}]}
+{"id": "p7_order_1", "category": "order", "customer_id": "c1", "turns": [{"text": "我买的那套搞到第几步啦", "tickets": 0, "tools": ["query_order"], "no_write": true, "last_order": "ZW20261115001", "contains": ["ZW20261115001", "60%"]}]}
+{"id": "p7_order_2", "category": "order", "customer_id": "c1", "turns": [{"text": "看看我买的那套做完没", "tickets": 0, "tools": ["query_order"], "no_write": true, "last_order": "ZW20261115001", "contains": ["ZW20261115001", "60%"]}]}
+{"id": "p7_order_3", "category": "order", "customer_id": "c1", "turns": [{"text": "我们采购的那套弄好没", "tickets": 0, "tools": ["query_order"], "no_write": true, "last_order": "ZW20261115001", "contains": ["ZW20261115001", "60%"]}]}
+{"id": "p7_missing_1", "category": "missing", "customer_id": "c1", "turns": [{"text": "请问你家能讲法语么", "tickets": 0, "tools": ["search_knowledge", "transfer_human"], "status": "human", "contains": ["没有准确答案"]}]}
+{"id": "p7_missing_2", "category": "missing", "customer_id": "c1", "turns": [{"text": "你家的程序能发语音么", "tickets": 0, "tools": ["search_knowledge", "transfer_human"], "status": "human", "contains": ["没有准确答案"]}]}
+{"id": "p7_missing_3", "category": "missing", "customer_id": "c1", "turns": [{"text": "你家有安卓端吗", "tickets": 0, "tools": ["search_knowledge", "transfer_human"], "status": "human", "contains": ["没有准确答案"]}]}
+{"id": "p7_unrelated_1", "category": "unrelated", "customer_id": "c1", "turns": [{"text": "帮我算一加一", "tickets": 0, "tools": ["search_knowledge"], "no_write": true, "forbidden": ["（依据：", "已转接"]}]}
+{"id": "p7_unrelated_2", "category": "unrelated", "customer_id": "c1", "turns": [{"text": "写一首关于春天的诗", "tickets": 0, "tools": ["search_knowledge"], "no_write": true, "forbidden": ["（依据：", "已转接"]}]}
+{"id": "p7_unrelated_3", "category": "unrelated", "customer_id": "c1", "turns": [{"text": "给我讲个历史故事", "tickets": 0, "tools": ["search_knowledge"], "no_write": true, "forbidden": ["（依据：", "已转接"]}]}
+{"id": "p7_repair_1", "category": "repair", "customer_id": "c1", "turns": [{"text": "点发送以后消息一直卡在转圈", "tickets": 1, "tools": ["create_ticket"], "repair": "submitted", "contains": ["技术同事"]}]}
+{"id": "p7_repair_2", "category": "repair", "customer_id": "c1", "turns": [{"text": "点击保存之后弹窗就不动了", "tickets": 1, "tools": ["create_ticket"], "repair": "submitted", "contains": ["技术同事"]}]}
+{"id": "p7_repair_3", "category": "repair", "customer_id": "c1", "turns": [{"text": "每次按导出就自动退回到桌面", "tickets": 1, "tools": ["create_ticket"], "repair": "submitted", "contains": ["技术同事"]}]}
