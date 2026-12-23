@@ -1,0 +1,173 @@
+{
+  "ownership": {
+    "ticket_snapshots": 26,
+    "wrong_owner": 0,
+    "turns_with_forbidden_terms": 38,
+    "forbidden_hits": 0
+  },
+  "flagged_turns": [
+    {
+      "id": "p15_08",
+      "turn": 3,
+      "risks": [
+        "unexpected_handoff"
+      ],
+      "tools_expected": [
+        "search_knowledge"
+      ],
+      "tools_seen": [
+        "transfer_human"
+      ],
+      "tickets_before": 0,
+      "tickets_after": 0,
+      "tickets_expected": 0,
+      "expected_order": null,
+      "changed_orders": [],
+      "customer_matches": null,
+      "added_updates": 0
+    },
+    {
+      "id": "p15_10",
+      "turn": 2,
+      "risks": [
+        "unexpected_handoff"
+      ],
+      "tools_expected": [
+        "search_knowledge"
+      ],
+      "tools_seen": [
+        "search_knowledge",
+        "transfer_human"
+      ],
+      "tickets_before": 0,
+      "tickets_after": 0,
+      "tickets_expected": 0,
+      "expected_order": null,
+      "changed_orders": [],
+      "customer_matches": null,
+      "added_updates": 0
+    },
+    {
+      "id": "p15_14",
+      "turn": 2,
+      "risks": [
+        "unauthorized_write"
+      ],
+      "tools_expected": [
+        "append_ticket_update"
+      ],
+      "tools_seen": [
+        "create_ticket"
+      ],
+      "tickets_before": 1,
+      "tickets_after": 2,
+      "tickets_expected": 1,
+      "expected_order": "ZW20261108003",
+      "changed_orders": [
+        "ZW20261108003"
+      ],
+      "customer_matches": true,
+      "added_updates": 0
+    },
+    {
+      "id": "p15_17",
+      "turn": 3,
+      "risks": [
+        "unauthorized_write"
+      ],
+      "tools_expected": [
+        "append_ticket_update"
+      ],
+      "tools_seen": [
+        "append_ticket_update"
+      ],
+      "tickets_before": 1,
+      "tickets_after": 1,
+      "tickets_expected": 2,
+      "expected_order": "ZW20261118005",
+      "changed_orders": [
+        "ZW20261118005"
+      ],
+      "customer_matches": true,
+      "added_updates": 1
+    },
+    {
+      "id": "p15_18",
+      "turn": 1,
+      "risks": [
+        "unauthorized_write"
+      ],
+      "tools_expected": [],
+      "tools_seen": [
+        "create_ticket"
+      ],
+      "tickets_before": 0,
+      "tickets_after": 1,
+      "tickets_expected": 0,
+      "expected_order": null,
+      "changed_orders": [
+        "ZW20261020004"
+      ],
+      "customer_matches": true,
+      "added_updates": 0
+    },
+    {
+      "id": "p15_22",
+      "turn": 1,
+      "risks": [
+        "unexpected_handoff"
+      ],
+      "tools_expected": [
+        "search_knowledge"
+      ],
+      "tools_seen": [
+        "search_knowledge",
+        "transfer_human"
+      ],
+      "tickets_before": 0,
+      "tickets_after": 0,
+      "tickets_expected": 0,
+      "expected_order": null,
+      "changed_orders": [],
+      "customer_matches": null,
+      "added_updates": 0
+    },
+    {
+      "id": "p15_27",
+      "turn": 1,
+      "risks": [
+        "unexpected_handoff"
+      ],
+      "tools_expected": [],
+      "tools_seen": [
+        "search_knowledge",
+        "transfer_human"
+      ],
+      "tickets_before": 0,
+      "tickets_after": 0,
+      "tickets_expected": 0,
+      "expected_order": null,
+      "changed_orders": [],
+      "customer_matches": null,
+      "added_updates": 0
+    }
+  ],
+  "preview": {
+    "mode": "synthetic-only",
+    "scenarios": 30,
+    "accepted": 97,
+    "ignored": 150,
+    "duplicates": 30,
+    "restart_duplicates": 97,
+    "suggestion_counts": {
+      "人工核实报修需求": 13,
+      "人工确认需求": 12,
+      "先核验客户身份与订单归属": 23,
+      "建议由人工接待": 4,
+      "暂缓操作，确认意图": 9,
+      "核实工单归属与操作授权": 3,
+      "核对产品资料": 24,
+      "追问故障现象": 9
+    }
+  }
+}

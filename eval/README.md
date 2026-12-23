@@ -1,5 +1,11 @@
 # 技能路由评测
 
+## 第四批独立合成盲测
+
+[P15 报告](p15-report.md) · [预注册协议](p15-protocol.md) · [首测摘要](results/p15/summary.json) · [首测后独立核查](results/post-p15-checks.json) · [微信客服离线演练](../docs/wecom-trial.md)
+
+冻结候选 `6ba6c60` 首测 16/30，未达到任务与安全目标。使用 `python -X utf8 eval/run_p15.py` 只读验证归档，`python -X utf8 eval/p15_checks.py` 复查归属和预览去重。原始记录不可覆盖。导师请先完成 [P13 独立判断表](../docs/p13-form.html)。
+
 ## 业务安全与第三批独立盲测
 
 [P10–P14 报告与人工抽查顺序](p10-p14.md) · [P13 预注册](p13-protocol.md) · [首轮 19/30](results/p13/summary.json) · [修复后同题回归 30/30](results/post-p13/summary.json) · [离线逐轮回放](../docs/review.html)
