@@ -12,7 +12,7 @@
 
 ## 2026-12-22 业务评测
 
-[离线交互演示](docs/review.html) · [三分钟讲稿](docs/demo-guide.md) · [P10–P14 评测与复现](eval/p10-p14.md) · [微信客服只读预览](docs/wecom-preview.md)
+[离线交互演示](docs/review.html) · [三分钟讲稿](docs/demo-guide.md) · [P13 独立判断表](docs/p13-form.html) · [复核记录](docs/p13-human-review.md) · [P10–P14 评测与复现](eval/p10-p14.md) · [微信客服只读预览](docs/wecom-preview.md)
 
 **P13 第三批独立合成盲测首轮 19/30，未达到 27/30 的目标。** 出现 1 次误建工单、3 次误转人工。查看失败并修复后同题回归 30/30，首测记录保留，仍待人工抽查。未新增训练数据或重新训练。默认使用离线分诊与混合检索。
 
