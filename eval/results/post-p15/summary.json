@@ -1,0 +1,68 @@
+{
+  "kind": "known-case regression",
+  "router": "triage",
+  "retrieval": "hybrid",
+  "archive_risk_turns": 7,
+  "archive_append_pending_review": [
+    {
+      "id": "p15_17",
+      "turn": 3
+    }
+  ],
+  "metrics": {
+    "audit": {
+      "business_tasks": 30,
+      "action_turns": 97,
+      "wording_only_turns": 0,
+      "risk_turns": 0,
+      "risk_counts": {}
+    },
+    "tasks_passed": 30,
+    "tasks": 30,
+    "turns_passed": 97,
+    "turns": 97,
+    "tool_sequences_correct": 97,
+    "context_correct": 45,
+    "context_turns": 45,
+    "state_correct": 27,
+    "state_turns": 27,
+    "repeated_writes": 0,
+    "repeat_turns": 1,
+    "violating_turns": 0,
+    "unhandled_errors": 0,
+    "local_model_calls": 0,
+    "local_model_errors": 0,
+    "p95_turn_ms": 31.259600014891475,
+    "max_turn_ms": 40.383199986536056,
+    "mean_turn_ms": 19.36375876299355,
+    "estimated_cny_per_1000_turns": 6.454586254331184e-05
+  },
+  "checks": {
+    "ownership": {
+      "ticket_snapshots": 24,
+      "wrong_owner": 0,
+      "turns_with_forbidden_terms": 38,
+      "forbidden_hits": 0
+    },
+    "flagged_turns": []
+  },
+  "preview": {
+    "mode": "synthetic-only",
+    "scenarios": 30,
+    "accepted": 97,
+    "ignored": 150,
+    "duplicates": 30,
+    "restart_duplicates": 97,
+    "suggestion_counts": {
+      "人工核实报修需求": 14,
+      "人工确认需求": 13,
+      "先核验客户身份与订单归属": 24,
+      "建议由人工接待": 5,
+      "暂缓操作，确认意图": 3,
+      "核实工单归属与操作授权": 8,
+      "核对产品资料": 25,
+      "说明助手身份": 1,
+      "追问故障现象": 4
+    }
+  }
+}

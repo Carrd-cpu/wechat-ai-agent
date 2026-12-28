@@ -4,7 +4,7 @@
 
 [P15 报告](p15-report.md) · [预注册协议](p15-protocol.md) · [首测摘要](results/p15/summary.json) · [首测后独立核查](results/post-p15-checks.json) · [微信客服离线演练](../docs/wecom-trial.md)
 
-冻结候选 `6ba6c60` 首测 16/30，未达到任务与安全目标。使用 `python -X utf8 eval/run_p15.py` 只读验证归档，`python -X utf8 eval/p15_checks.py` 复查归属和预览去重。原始记录不可覆盖。导师请先完成 [P13 独立判断表](../docs/p13-form.html)。
+冻结候选 `6ba6c60` 首测 16/30，未达到任务与安全目标。在归档提交 `fcb161b` 中使用无参数的 `eval/run_p15.py` 和 `eval/p15_checks.py` 复核。当前版本请运行 `python -X utf8 eval/post_p15.py`，详见[同题回归及复现步骤](post-p15.md)。原始记录不可覆盖。导师请先完成 [P13 独立判断表](../docs/p13-form.html)。
 
 ## 业务安全与第三批独立盲测
 
