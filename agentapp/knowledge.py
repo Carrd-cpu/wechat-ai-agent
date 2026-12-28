@@ -22,6 +22,7 @@ _SYNONYMS = (
     ("多少钱", "价格"),
     ("报价", "价格"),
     ("价钱", "价格"),
+    ("花多少", "价格"),
     ("收费", "价格"),
     ("费用", "价格"),
     ("贵不贵", "价格"),
@@ -70,7 +71,9 @@ _QUANTITY_RE = re.compile(
 
 
 def _asks_quantity(text: str) -> bool:
-    return bool(_QUANTITY_RE.search(_normalize(text)))
+    # “已用那几个月” refers to a period. “能退几个月” still asks for a number.
+    text = re.sub(r"已(?:经)?(?:使)?用(?:了)?[这那]几个月", "", _normalize(text))
+    return bool(_QUANTITY_RE.search(text))
 
 
 def _normalize(text: str) -> str:

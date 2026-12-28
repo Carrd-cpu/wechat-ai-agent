@@ -77,6 +77,13 @@ def repeated_answer_issue(previous: str, text: str) -> bool:
     return bool(old) and old == topics(text) and numbers(text) == numbers(previous)
 
 
+def has_ticket_update(updates: list[dict], text: str) -> bool:
+    """Use the same duplicate check in the write transaction and its receipt."""
+    normalized = normalized_issue_text(text)
+    return any(normalized_issue_text(item.get("text", "")) == normalized
+               or repeated_answer_issue(item.get("text", ""), text) for item in updates)
+
+
 class ToolBox:
     def __init__(self, agent: "CustomerServiceAgent"):
         self.agent = agent
@@ -205,9 +212,7 @@ class ToolBox:
             if ticket.get("customer_id") != customer_id or ticket.get("status") != "待受理":
                 return False
             updates = ticket.setdefault("updates", [])
-            if any(normalized_issue_text(item.get("text", "")) == normalized
-                   or repeated_answer_issue(item.get("text", ""), text)
-                   for item in updates):
+            if has_ticket_update(updates, text):
                 return True
             updates.append({"text": text[:200], "time": now_str()})
             ticket["updated"] = now_str()

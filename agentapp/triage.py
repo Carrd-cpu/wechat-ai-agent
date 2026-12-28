@@ -5,7 +5,7 @@ import re
 from pathlib import Path
 from typing import Iterable
 
-from .action_policy import EXPLICIT_UPDATE
+from .action_policy import DECLINE_TRANSFER, EXPLICIT_UPDATE, RESPONSE_TIME, unquoted
 from .paths import BASE_DIR
 from .routing import ORDER_NO_RE, RoutingDecision, RuleRouter
 from .skills import SkillRegistry
@@ -24,7 +24,7 @@ def normalize(text: str) -> str:
 
 def _ticket_wording(text: str) -> str:
     # Match the request or refusal without dropping the order from the original message.
-    return re.sub(r"(?:给|为)(?:订单)?" + ORDER_NO_RE.pattern, "", normalize(text))
+    return re.sub(r"(?:给|为)(?:这单|这笔订单|(?:订单)?" + ORDER_NO_RE.pattern + ")", "", normalize(text))
 
 
 IDENTITY = re.compile(
@@ -39,10 +39,12 @@ COMPANY = re.compile(r"你们|你家|贵司|贵公司|贵方|咱们|贵厂")
 PROJECT = re.compile(r"(?:项目|系统|服务|实施|我们|这单|那单|我买).{0,14}(?:进展|阶段|完成|走到|交付|上线|能交|跟进|排到|百分之)")
 DURATION = re.compile(r"(?:部署|上线|交付|实施|接入).{0,12}(?:一般|通常|大概|需要|多久|几天|周期|方式|支持)")
 DETAIL = re.compile(r"(?:系统|平台|页面|后台|回复|回答|内容|结果|数据|价格|接口|功能|登录|文件|消息|机器人).{0,10}(?:错误|不对|异常|有问题|故障|坏了|不显示|空白|无法|不保存|不响应|出错|不正常|不一致|不见了|不回应|错了|出问题)")
-VAGUE_DETAIL = re.compile(r"(?:异常|有问题|故障|出错|出问题|无法)$")
+VAGUE_DETAIL = re.compile(r"(?:异常|有问题|故障|出错|出问题|无法|(?:系统|平台|页面|后台|功能)(?:好像|感觉)?(?:有点|哪里|不太)?不对)$")
+WARRANTY_DATE = re.compile(r"(?:质保|维保).{0,5}(?:到期|截止|到哪天|到几号)")
+REFUND_TERMS = re.compile(r"(?:解约|终止|退订).{0,18}(?:退吗|退还吗|能退|退多少|退不退|怎么退)")
 TICKET_REQUEST = re.compile(
     r"(?:重新|再次|继续|恢复)(?:报修|报障|开工单|建工单|建单|提交工单)"
-    r"|(?:请|帮我|我要|我想|麻烦|还是)(?:帮我|给我)?(?:报修|报障|(?:开|建|提|创建|提交|登记)(?:一个|个|这张)?工单)"
+    r"|(?:请|帮我|我要|我想|麻烦|还是|确认|现在可以)(?:帮我|给我)?(?:报修|报障|(?:开|建|提|创建|提交|登记)(?:一个|个|这张)?工单)"
     r"|^(?:报修(?:一下)?|报障(?:一下)?|(?:开|建|提|创建|提交|登记)(?:一个|个)?工单)[吧。！!]*$"
 )
 ACTION = re.compile(r"(?:申请|我要|要求|帮我|给我|必须|办理|希望|想要|立刻|马上|现在就|拒绝|不给|怎么才能|想).{0,5}$")
@@ -59,7 +61,7 @@ SUPPLEMENT = re.compile(
 )
 NEW_TICKET_HINT = re.compile(
     r"另(?:外)?一?个问题|还有(?:一个|个)?问题|新的问题|换个问题"
-    r"|再开(?:一个|个)?工单|单独(?:开|建|提)(?:一个|个)?工单"
+    r"|再开(?:一个|个)?工单|单独(?:开|建|提|创建)(?:一个|个)?工单"
 )
 
 SPLIT = re.compile(r"[，。；！？,;!?、\n]")
@@ -87,7 +89,7 @@ class TriageRouter:
         self.rules = RuleRouter(skills)
         self.neutral = re.compile(alternatives(policy.terms("neutral")))
         self.no_symptom = re.compile(
-            r"(?:并没有|并未|没有|没再|未曾|未|没|并非|不是)(?:遇到|发现|出现|发生|提示|再)?"
+            r"(?:并没有|并未|没有|没再|未曾|未|没|并非|不是|不会(?![^，。；,;]*吗))(?:遇到|发现|出现|发生|提示|再)?"
             + alternatives([*business["after-sales"].terms("symptoms"), "异常", "问题", "故障"])
         )
         handoff = business["human-handoff"]
@@ -134,16 +136,18 @@ class TriageRouter:
         return bool(IDENTITY.search(normalize(text)))
 
     def declines_handoff(self, text: str) -> bool:
-        clean = self.neutral.sub("智能", normalize(text))
-        return bool(self.declined_staff.search(clean)) or any(
+        clean = self.neutral.sub("智能", unquoted(normalize(text)))
+        return bool(DECLINE_TRANSFER.search(clean) or self.declined_staff.search(clean)) or any(
             self.contacts.search(m.group()) for m in self.negated.finditer(clean)
         )
 
     def declines_ticket(self, text: str) -> bool:
-        return bool(self.declined_ticket.search(_ticket_wording(text)))
+        return bool(self.declined_ticket.search(unquoted(_ticket_wording(text))))
 
     def requests_ticket(self, text: str) -> bool:
-        return bool(TICKET_REQUEST.search(self._active(_ticket_wording(text))))
+        active = self._active(unquoted(_ticket_wording(text)))
+        return bool(TICKET_REQUEST.search(active) and not re.search(
+            r"[?？]|吗|能否|是否|不确认|没确认|没说|不要|别|先不|暂不|不想|假如|如果", active))
 
     def _active(self, text: str) -> str:
         # 用逗号保留分句边界，避免把前后的词拼成新诉求。
@@ -155,9 +159,17 @@ class TriageRouter:
 
     def priority_handoff(self, text: str) -> str:
         """Also used before the service rate limit so explicit requests never wait for inference."""
-        return self._escalation(self._active(normalize(text)))
+        return self._escalation(normalize(text))
 
-    def _escalation(self, active: str) -> str:
+    def _escalation(self, active: str, negate: bool = True) -> str:
+        active = unquoted(active)
+        declines = list(DECLINE_TRANSFER.finditer(active)) if negate else []
+        if declines:
+            # Only a subsequent independent request can override a refusal.
+            active = re.sub(r"^(?:人工|真人)(?:客服|坐席)?", "", active[declines[-1].end():])
+        if negate:
+            active = self._active(active)
+        refund_question = REFUND_TERMS.search(active)
         callback = re.search(r"联系我|给我回电|给我打电话|回个电话", active)
         for clause in SPLIT.split(active):
             if re.search(r"(?:不给|拒绝).{0,4}退|退款.{0,6}(?:没到|未到|未退|没退|被拒|争议)", clause):
@@ -194,6 +206,8 @@ class TriageRouter:
             dispute_signal = re.search(r"纠纷|争议|违约|赔偿|解除|退订|解约|退钱|退款[了吧啊]?$", clause)
             for hit in self.dispute.finditer(clause):
                 prefix, suffix = clause[max(0, hit.start() - 24):hit.start()], clause[hit.end():hit.end() + 24]
+                if refund_question and not re.search(r"我要|帮我|申请|办理|要求", prefix):
+                    continue
                 if self.policy.match(suffix) or (
                     policy and not re.search(r"(?:申请|办理|要求|我要|想要|给我|进行)$", prefix)
                 ):
@@ -216,7 +230,7 @@ class TriageRouter:
         negate = "negation" in self.mechanisms
         completeness = "completeness" in self.mechanisms
         order_context = context if "order_context" in self.mechanisms else {}
-        active = self._active(clean) if negate else clean
+        active = self._active(unquoted(clean)) if negate else clean
         match = ORDER_NO_RE.search(text) if "order_context" in self.mechanisms else None
         number = match.group().upper() if match else None
 
@@ -229,9 +243,13 @@ class TriageRouter:
         # 版本名中的“标准”和服务标准含义不同。
         policy = self.policy.search(active.replace("标准版", "版本"))
         if priority:
-            risk = self._escalation(active)
+            risk = self._escalation(clean, negate)
             if risk:
                 return choose("human-handoff", f"升级诉求「{risk}」")
+            if REFUND_TERMS.search(active):
+                return choose("product-consult", "询问合同退款条款")
+            if RESPONSE_TIME.search(active) and not ACTUAL.search(active):
+                return choose("product-consult", "询问售后响应时限")
         # 关闭优先级后不再区分可靠性询问，陈述与假设一律按同一顺序匹配。
         hypothetical = priority and bool(QUESTION_RISK.search(active) and not ACTUAL.search(active))
         repair_state = context.get("repair_state")
@@ -263,6 +281,8 @@ class TriageRouter:
                 if completeness and not concrete:
                     return choose("after-sales", "故障描述过于笼统，先追问", clarify=True)
                 return choose("after-sales", "已有故障现象")
+            if number and WARRANTY_DATE.search(active):
+                return choose("order-query", "查询订单维保日期")
             if ((self.dispute.search(active) or ticket) and policy) or CONTACT_INFO.search(active):
                 return choose("product-consult", "服务政策")
             if hypothetical and fault:
@@ -277,7 +297,8 @@ class TriageRouter:
                 return choose("after-sales", "报修缺少具体现象，先追问", clarify=True)
             return choose("after-sales", "报修请求")
 
-        if IDENTITY.search(active) and not self.commercial.search(active) and not number and "订单" not in active:
+        if (IDENTITY.search(active) and not self.commercial.search(active.replace("人工坐席", "人工"))
+                and not number and "订单" not in active):
             return choose(None, "身份问答")
         if (not number and self.offerings.search(active)
                 and re.search(r"(?:支持|可以|能否|能不能|能自动).{0,8}(?:查询|处理|导入|管理|识别|创建|生成).{0,5}订单", active)):

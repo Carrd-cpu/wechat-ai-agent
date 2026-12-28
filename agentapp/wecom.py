@@ -9,7 +9,7 @@ import sqlite3
 from typing import Callable
 from urllib.parse import urlencode
 
-from .action_policy import EXPLICIT_UPDATE, action_for
+from .action_policy import action_for
 from .knowledge import KnowledgeBase
 from .paths import DEFAULT_CONFIG_PATH, DEFAULT_SKILLS_DIR
 from .skills import SkillRegistry
@@ -88,7 +88,7 @@ class Advisor:
         action = action_for(text)
         if action.hold:
             return {"suggestion": "暂缓操作，确认意图"}
-        if action.cancel or EXPLICIT_UPDATE.search("".join(text.split())):
+        if action.cancel or action.append or action.abandon_draft:
             return {"suggestion": "核实工单归属与操作授权"}
         decision = self.router.route(text)
         if decision.skill == "order-query":
